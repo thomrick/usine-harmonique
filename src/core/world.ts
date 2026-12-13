@@ -1,7 +1,7 @@
 import type { LevelDefinition } from "./config/levels";
 import type { ScaleDefinition } from "./config/scales";
 import { cellIndex, inBounds, type GridSize } from "./grid";
-import type { Machine, PlaceableKind } from "./machines";
+import { clearMerger, type Machine, type PlaceableKind } from "./machines";
 import type { MusicNoteToken } from "./types";
 
 /** Particule posée sur une machine porteuse (tapis ou transpositeur). */
@@ -51,6 +51,13 @@ function putFixed(world: World, machine: Machine): void {
   world.machines[cellIndex(world, machine.x, machine.y)] = machine;
 }
 
+/** Nouvel identifiant de particule, unique dans la partie. */
+export function createTokenId(world: World): string {
+  const id = `n${world.nextTokenId}`;
+  world.nextTokenId += 1;
+  return id;
+}
+
 export function machineAt(world: World, x: number, y: number): Machine | null {
   if (!inBounds(world, x, y)) return null;
   return world.machines[cellIndex(world, x, y)] ?? null;
@@ -68,6 +75,7 @@ export function resetRun(world: World): void {
   for (const machine of world.machines) {
     if (machine?.kind === "source") machine.held = null;
     if (machine?.kind === "splitter") machine.nextSide = "LEFT";
+    if (machine?.kind === "merger") clearMerger(machine);
     if (machine?.kind === "collector") {
       machine.progress = 0;
       machine.completed = false;

@@ -8,6 +8,7 @@ const KIND_LABEL: Readonly<Record<PlaceableKind, string>> = {
   belt: "Tapis",
   transposer: "Transpositeur",
   splitter: "Diviseur",
+  merger: "Fusionneur",
 };
 
 export function placeMachine(
@@ -49,18 +50,22 @@ export function rotateMachine(world: World, x: number, y: number): Result<Direct
   return setMachineDirection(world, x, y, rotateClockwise(found.value.dir));
 }
 
-/** Supprime une machine du joueur ; la particule qu'elle portait est détruite et renvoyée. */
+/** Supprime une machine du joueur ; les particules qu'elle portait sont détruites et renvoyées. */
 export function removeMachine(
   world: World,
   x: number,
   y: number,
-): Result<{ readonly removedToken: MusicNoteToken | null }> {
+): Result<{ readonly removedTokens: readonly MusicNoteToken[] }> {
   const found = editableAt(world, x, y);
   if (!found.ok) return found;
   const index = cellIndex(world, x, y);
-  const removedToken = world.items[index]?.token ?? null;
+  const machine = found.value;
+  const waiting = machine.kind === "merger" ? [machine.waiting.LEFT?.token, machine.waiting.RIGHT?.token] : [];
+  const removedTokens = [world.items[index]?.token, ...waiting].filter(
+    (token): token is MusicNoteToken => token !== undefined,
+  );
   world.machines[index] = null;
   world.items[index] = null;
   world.version += 1;
-  return ok({ removedToken });
+  return ok({ removedTokens });
 }

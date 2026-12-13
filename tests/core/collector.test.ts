@@ -47,7 +47,7 @@ describe("Collecteur (Niveau 1)", () => {
   it("absorbe par n'importe quel côté", () => {
     const level = makeLevel({
       sources: [{ x: 3, y: 0, dir: "DOWN", interval: 16, degree: 0, timbre: "sine" }],
-      collectors: [{ x: 3, y: 2, expectedDegree: 0, target: 1 }],
+      collectors: [{ x: 3, y: 2, expectedNote: 0, target: 1 }],
     });
     const sim = new Simulation(level);
     sim.place("belt", 3, 1, "DOWN");

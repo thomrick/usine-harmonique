@@ -1,10 +1,13 @@
 import { Container, Graphics } from "pixi.js";
 import type { GameEvent, MusicNoteToken } from "../core";
 import { cellCenter, type Layout } from "./layout";
-import { COLORS, degreeColor } from "./palette";
-import { drawTokenShape } from "./shapes";
+import { COLORS, degreeColor, noteColor } from "./palette";
+import { drawChordShape, drawTokenShape } from "./shapes";
 
 type Fate = "alive" | "collected" | "rejected";
+
+/** Un Accord est un peu plus gros qu'une note simple. */
+const CHORD_SCALE = 1.3;
 
 interface TokenSprite {
   readonly g: Graphics;
@@ -30,6 +33,8 @@ export class TokenView {
   readonly view = new Container();
   private readonly active = new Map<string, TokenSprite>();
   private readonly pool: Graphics[] = [];
+
+  constructor(private readonly scaleLength: number) {}
 
   /** Début d'un tick : les déplacements précédents sont terminés. */
   beginTick(): void {
@@ -64,6 +69,22 @@ export class TokenView {
         sprite.flash = 1;
         break;
       }
+      case "FUSE": {
+        // Les deux notes se fondent dans le Fusionneur ; l'Accord y apparaît.
+        for (const input of event.inputs) {
+          const sprite = this.active.get(input.id);
+          if (sprite) sprite.fate = "collected";
+        }
+        this.acquire(event.token, event.x, event.y);
+        break;
+      }
+      case "FUSE_FAIL": {
+        const sprite = this.active.get(event.token.id);
+        if (!sprite) break;
+        sprite.fate = "rejected";
+        sprite.g.tint = COLORS.fail;
+        break;
+      }
       case "COLLECT_SUCCESS":
       case "COLLECT_FAIL": {
         const sprite = this.active.get(event.token.id);
@@ -79,6 +100,7 @@ export class TokenView {
       }
       case "BEAT":
       case "SPLIT":
+      case "FUSE_OFFSET":
         break;
     }
   }
@@ -106,7 +128,8 @@ export class TokenView {
       const jitter = sprite.shake * layout.cell * 0.04 * Math.sin(performance.now() / 18);
       sprite.g.position.set(c.x + jitter, c.y);
 
-      let scale = base * OCTAVE_SCALE[sprite.token.octaveOffset] * (1 + 0.35 * sprite.flash);
+      const chord = sprite.token.chordDegrees ? CHORD_SCALE : 1;
+      let scale = base * chord * OCTAVE_SCALE[sprite.token.octaveOffset] * (1 + 0.35 * sprite.flash);
       if (sprite.spawning) scale *= 0.3 + 0.7 * progress;
       if (sprite.fate !== "alive") scale *= 1 - 0.7 * progress;
       sprite.g.scale.set(scale);
@@ -117,8 +140,13 @@ export class TokenView {
   private acquire(token: MusicNoteToken, x: number, y: number): void {
     this.release(token.id);
     const g = this.pool.pop() ?? new Graphics();
-    drawTokenShape(g, token.timbre);
-    g.tint = degreeColor(token.degree);
+    if (token.chordDegrees) {
+      drawChordShape(g, token.timbre, token.chordDegrees.map((n) => noteColor(n, this.scaleLength)));
+      g.tint = 0xffffff;
+    } else {
+      drawTokenShape(g, token.timbre);
+      g.tint = degreeColor(token.degree);
+    }
     g.alpha = 1;
     g.visible = true;
     this.view.addChild(g);

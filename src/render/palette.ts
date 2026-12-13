@@ -3,6 +3,10 @@ export const DEGREE_COLORS: readonly number[] = [0x60a5fa, 0x4ade80, 0xfacc15, 0
 
 export const degreeColor = (degree: number): number => DEGREE_COLORS[degree] ?? 0xffffff;
 
+/** Couleur d'une note donnée en index absolu (la couleur suit le degré, quelle que soit l'octave). */
+export const noteColor = (index: number, scaleLength: number): number =>
+  degreeColor(((index % scaleLength) + scaleLength) % scaleLength);
+
 export const COLORS = {
   background: 0x0f172a,
   cell: 0x16213a,
@@ -14,6 +18,8 @@ export const COLORS = {
   transposerAccent: 0xa78bfa,
   splitter: 0x123b3a,
   splitterAccent: 0x2dd4bf,
+  merger: 0x2a3446,
+  mergerAccent: 0xcbd5e1,
   source: 0x1e293b,
   collector: 0x1e293b,
   text: 0xe2e8f0,

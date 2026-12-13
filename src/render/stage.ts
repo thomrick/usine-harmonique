@@ -1,11 +1,13 @@
 import { Application, type FederatedPointerEvent } from "pixi.js";
-import type { GameEvent, Vec2, World } from "../core";
+import { machineAt, splitDirection, type GameEvent, type Vec2, type World } from "../core";
 import { EffectsView } from "./effects-view";
 import { GridView } from "./grid-view";
+import { LabelView } from "./label-view";
 import { computeLayout, pixelToCell, type Layout } from "./layout";
 import { MachineView } from "./machine-view";
 import { COLORS, degreeColor } from "./palette";
 import { PreviewView, type Preview } from "./preview-view";
+import { directionOffset } from "./shapes";
 import { TokenView } from "./token-view";
 
 export interface CellPointerEvent {
@@ -22,8 +24,9 @@ export class Stage {
   private readonly app = new Application();
   private readonly grid: GridView;
   private readonly machines: MachineView;
-  private readonly tokens = new TokenView();
+  private readonly tokens: TokenView;
   private readonly effects = new EffectsView();
+  private readonly labels = new LabelView();
   private readonly preview = new PreviewView();
   private layout: Layout = { cell: 1, originX: 0, originY: 0 };
   private screenKey = "";
@@ -36,13 +39,14 @@ export class Stage {
   ) {
     this.grid = new GridView(world);
     this.machines = new MachineView(world);
+    this.tokens = new TokenView(world.scale.intervals.length);
   }
 
   async init(host: HTMLElement): Promise<void> {
     await this.app.init({ background: COLORS.background, resizeTo: host, antialias: true, autoDensity: true, resolution: window.devicePixelRatio });
     host.appendChild(this.app.canvas);
     this.app.canvas.addEventListener("contextmenu", (e) => e.preventDefault());
-    this.app.stage.addChild(this.grid.view, this.machines.view, this.preview.view, this.tokens.view, this.effects.view);
+    this.app.stage.addChild(this.grid.view, this.machines.view, this.preview.view, this.tokens.view, this.effects.view, this.labels.view);
     this.setupPointer();
     this.app.ticker.add((ticker) => this.frame(ticker.deltaMS / 1000));
   }
@@ -67,6 +71,15 @@ export class Stage {
           this.effects.spawn(event.x, event.y, COLORS.splitterAccent, 0.4, 0.3);
           this.machines.setSplit(event.x, event.y, event.side);
           break;
+        case "FUSE":
+          this.effects.spawn(event.x, event.y, COLORS.mergerAccent, 1, 0.7);
+          break;
+        case "FUSE_FAIL":
+          this.effects.spawn(event.x, event.y, COLORS.fail, 0.8, 0.5);
+          break;
+        case "FUSE_OFFSET":
+          this.showOffset(event.x, event.y, event.side, event.ticks);
+          break;
         case "COLLECT_SUCCESS":
           this.effects.spawn(event.x, event.y, degreeColor(event.token.degree), 1.1, 0.9);
           this.machines.setProgress(event.x, event.y, event.progress);
@@ -84,6 +97,14 @@ export class Stage {
     }
   }
 
+  /** « +N » à côté de l'entrée du Fusionneur dont la branche doit être rallongée. */
+  private showOffset(x: number, y: number, side: "LEFT" | "RIGHT", ticks: number): void {
+    const merger = machineAt(this.world, x, y);
+    if (merger?.kind !== "merger") return;
+    const { dx, dy } = directionOffset(splitDirection(merger.dir, side));
+    this.labels.spawn(x + dx * 0.55, y + dy * 0.55, `+${ticks}`, COLORS.blocked);
+  }
+
   removeToken(id: string): void {
     this.tokens.remove(id);
   }
@@ -91,6 +112,7 @@ export class Stage {
   reset(): void {
     this.tokens.clear();
     this.effects.clear();
+    this.labels.clear();
     this.machines.resetProgress();
     this.lastTickAt = Number.NEGATIVE_INFINITY;
   }
@@ -132,5 +154,6 @@ export class Stage {
     this.machines.update();
     this.tokens.update(this.layout, progress, dt);
     this.effects.update(dt, this.layout);
+    this.labels.update(dt, this.layout);
   }
 }

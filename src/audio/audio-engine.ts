@@ -1,6 +1,13 @@
 import * as Tone from "tone";
-import type { GameEvent, LevelDefinition, MusicNoteToken, SplitSide, Timbre } from "../core";
-import { createDissonance, createMutedClick, createResolveBell, createSplitClicks, createTimbreVoices } from "./instruments";
+import { expectedNotes, tokenNotes, type GameEvent, type LevelDefinition, type MusicNoteToken, type SplitSide, type Timbre } from "../core";
+import {
+  createChordVoice,
+  createDissonance,
+  createMutedClick,
+  createResolveBell,
+  createSplitClicks,
+  createTimbreVoices,
+} from "./instruments";
 import { MixBus } from "./mix-bus";
 import { degreeToMidi, midiToNote, tokenToNotes } from "./notes";
 
@@ -9,7 +16,8 @@ import { degreeToMidi, midiToNote, tokenToNotes } from "./notes";
  * modifier l'état du jeu (docs/03-audio-engine.md) :
  * SPAWN / TRANSPOSE → note de la particule, COLLECT_SUCCESS → cloche dans la réverb,
  * COLLECT_FAIL → note attendue + seconde mineure, BLOCKED → un clic étouffé par tick,
- * SPLIT → clic percussif panoramiqué du côté de l'aiguillage (un par côté et par tick).
+ * SPLIT → clic percussif panoramiqué du côté de l'aiguillage (un par côté et par tick),
+ * FUSE → l'Accord avec une enveloppe riche, FUSE_FAIL → la note perdue + seconde mineure.
  */
 export class AudioEngine {
   private readonly bus = new MixBus();
@@ -18,7 +26,8 @@ export class AudioEngine {
   private readonly dissonance: Tone.PolySynth;
   private readonly click: Tone.NoiseSynth;
   private readonly splitClicks: Record<SplitSide, Tone.MembraneSynth>;
-  /** Degré attendu par chaque collecteur, lu dans la configuration du niveau. */
+  private readonly chord: Tone.PolySynth;
+  /** Note la plus grave attendue par chaque collecteur (index absolu), lue dans le niveau. */
   private readonly expectedByCell = new Map<string, number>();
 
   constructor(private readonly level: LevelDefinition) {
@@ -27,7 +36,8 @@ export class AudioEngine {
     this.dissonance = createDissonance(this.bus.input);
     this.click = createMutedClick(this.bus.input);
     this.splitClicks = createSplitClicks(this.bus.input);
-    for (const c of level.collectors) this.expectedByCell.set(`${c.x},${c.y}`, c.expectedDegree);
+    this.chord = createChordVoice(this.bus.input, this.bus.reverb);
+    for (const c of level.collectors) this.expectedByCell.set(`${c.x},${c.y}`, expectedNotes(c)[0] ?? 0);
   }
 
   get ready(): Promise<void> {
@@ -56,8 +66,15 @@ export class AudioEngine {
           break;
         case "COLLECT_FAIL": {
           const expected = this.expectedByCell.get(`${event.x},${event.y}`) ?? event.token.degree;
-          const midi = degreeToMidi(expected, 0, this.level.scale);
-          trigger(this.dissonance, "fail", [midiToNote(midi), midiToNote(midi + 1)], "16n", 0.8);
+          trigger(this.dissonance, "fail", this.minorSecond(expected), "16n", 0.8);
+          break;
+        }
+        case "FUSE":
+          trigger(this.chord, "chord", this.notes(event.token), "4n", 0.75);
+          break;
+        case "FUSE_FAIL": {
+          const lost = tokenNotes(event.token, this.level.scale.intervals.length)[0] ?? 0;
+          trigger(this.dissonance, "fail", this.minorSecond(lost), "16n", 0.6);
           break;
         }
         case "BLOCKED":
@@ -68,6 +85,7 @@ export class AudioEngine {
           break;
         case "BEAT":
         case "MOVE":
+        case "FUSE_OFFSET":
           break;
       }
     }
@@ -79,7 +97,14 @@ export class AudioEngine {
   releaseAll(): void {
     for (const voice of Object.values(this.voices)) voice.releaseAll();
     this.bell.releaseAll();
+    this.chord.releaseAll();
     this.dissonance.releaseAll();
+  }
+
+  /** Note (index absolu) et le demi-ton au-dessus : la dissonance. */
+  private minorSecond(index: number): Tone.Unit.Note[] {
+    const midi = degreeToMidi(index, 0, this.level.scale);
+    return [midiToNote(midi), midiToNote(midi + 1)];
   }
 
   private notes(token: MusicNoteToken): Tone.Unit.Note[] {
@@ -89,6 +114,7 @@ export class AudioEngine {
   dispose(): void {
     for (const voice of Object.values(this.voices)) voice.dispose();
     this.bell.dispose();
+    this.chord.dispose();
     this.dissonance.dispose();
     this.click.dispose();
     for (const click of Object.values(this.splitClicks)) click.dispose();

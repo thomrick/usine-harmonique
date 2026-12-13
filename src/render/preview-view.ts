@@ -15,6 +15,7 @@ const TOOL_COLORS: Readonly<Record<PlaceableKind, number>> = {
   belt: COLORS.beltArrow,
   transposer: COLORS.transposerAccent,
   splitter: COLORS.splitterAccent,
+  merger: COLORS.mergerAccent,
 };
 
 /** Case survolée : fantôme de la machine à poser ou croix de suppression. */

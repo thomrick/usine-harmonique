@@ -63,7 +63,7 @@ export class Simulation {
     return setMachineDirection(this.world, x, y, dir);
   }
 
-  remove(x: number, y: number): Result<{ readonly removedToken: MusicNoteToken | null }> {
+  remove(x: number, y: number): Result<{ readonly removedTokens: readonly MusicNoteToken[] }> {
     return removeMachine(this.world, x, y);
   }
 }

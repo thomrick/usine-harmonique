@@ -6,6 +6,7 @@ export * from "./config/timing";
 export * from "./events";
 export * from "./grid";
 export * from "./machines";
+export * from "./notes";
 export * from "./resolve";
 export * from "./result";
 export * from "./simulation";

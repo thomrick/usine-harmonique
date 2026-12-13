@@ -41,3 +41,4 @@ kbd { font: 11px ui-monospace, monospace; padding: 1px 5px; border-radius: 4px; 
 .banner.visible { display: flex; gap: 12px; align-items: center; }
 .banner button { padding: 4px 10px; border-color: #22c55e; background: #166534; }
 .banner button:hover { background: #15803d; }
+.objective .hint { max-width: 300px; font-size: 12px; opacity: 0.65; margin-top: 4px; }

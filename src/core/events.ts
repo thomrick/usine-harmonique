@@ -30,6 +30,24 @@ export type GameEvent =
       readonly progress: number;
       readonly target: number;
     }
+  /** Deux particules fusionnent en un Accord (`token`) dans le Fusionneur (x, y). */
+  | {
+      readonly type: "FUSE";
+      readonly x: number;
+      readonly y: number;
+      readonly token: MusicNoteToken;
+      readonly inputs: readonly [MusicNoteToken, MusicNoteToken];
+    }
+  /** Particule détruite après avoir attendu sa partenaire trop longtemps (dissonance). */
+  | { readonly type: "FUSE_FAIL"; readonly x: number; readonly y: number; readonly token: MusicNoteToken }
+  /** Aide au réglage : la branche qui entre par `side` arrive `ticks` ticks trop tôt (à rallonger). */
+  | {
+      readonly type: "FUSE_OFFSET";
+      readonly x: number;
+      readonly y: number;
+      readonly side: SplitSide;
+      readonly ticks: number;
+    }
   | { readonly type: "COLLECT_FAIL"; readonly x: number; readonly y: number; readonly token: MusicNoteToken }
   | { readonly type: "BLOCKED"; readonly x: number; readonly y: number; readonly token: MusicNoteToken };
 

@@ -46,7 +46,7 @@ describe("Niveau 2 « Contrepoint » — solution de référence", () => {
     expect(LEVEL_2.scale.root).toBe("A3");
     expect(LEVEL_2.tools).toContain("splitter");
     expect(LEVEL_2.sources).toEqual([expect.objectContaining({ interval: 2, degree: 0 })]);
-    expect(LEVEL_2.collectors.map((c) => [c.expectedDegree, c.target])).toEqual([
+    expect(LEVEL_2.collectors.map((c) => [c.expectedNote, c.target])).toEqual([
       [1, 6],
       [3, 6],
     ]);
@@ -78,7 +78,7 @@ describe("Niveau 2 « Contrepoint » — solution de référence", () => {
     const sim = new Simulation(LEVEL_2);
     buildLevel2(sim, { ...REFERENCE, splitter: false });
     expect(ticksToWin(sim, 400)).toBeNull();
-    const mi = sim.world.machines.find((m) => m?.kind === "collector" && m.expectedDegree === 3);
+    const mi = sim.world.machines.find((m) => m?.kind === "collector" && m.expectedNote === 3);
     expect(mi).toMatchObject({ progress: 0, completed: false });
   });
 

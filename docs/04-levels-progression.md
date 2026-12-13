@@ -39,8 +39,9 @@ Chaque niveau rend disponibles toutes les machines posables déjà découvertes 
 - **Gamme :** La Mineur Pentatonique (A3) — La, Do, Ré, Mi, Sol.
 - **Tempo :** 115 BPM.
 - **Carte :**
-  - 1 **Source rapide** : émet un La (`degree: 0`) tous les 2 ticks (= croches).
-  - 2 **Collecteurs** : l'un demande 6 notes de Do (`degree: 1`), l'autre 6 notes de Mi (`degree: 3`).
+  - 1 **Source rapide** en (1, 3), vers la droite : émet un La (`degree: 0`) tous les 2 ticks (= croches).
+  - 2 **Collecteurs** : en (10, 1), 6 notes de Do (`expectedNote: 1`) ; en (10, 6), 6 notes de Mi (`expectedNote: 3`).
+- **Solution de référence :** victoire au tick 36. La voix basse, plus longue, entre une note après la voix haute ; ensuite Do et Mi alternent.
 
 ### La résolution & le plaisir
 
@@ -63,8 +64,8 @@ Chaque niveau rend disponibles toutes les machines posables déjà découvertes 
 - **Gamme :** Do Majeur Pentatonique (C4).
 - **Tempo :** 105 BPM.
 - **Carte :**
-  - 1 **Source** : émet un Do (`degree: 0`) tous les 4 ticks.
-  - 1 **Collecteur** : exige 6 Accords de tierce [Do, Mi] (`chordDegrees: [0, 2]`).
+  - 1 **Source** en (1, 3), vers la droite : émet un Do (`degree: 0`) tous les 4 ticks.
+  - 1 **Collecteur** en (10, 3), aligné avec la Source : exige 6 Accords de tierce [Do, Mi] (`expectedChord: [0, 2]`). Le joueur construit un losange Diviseur → deux branches → Fusionneur.
 
 ### La résolution & le plaisir
 
@@ -77,6 +78,8 @@ Le piège : le Diviseur alterne, donc **la particule de droite part 4 ticks apr�
   - Transpositeurs à droite : la droite arrive 8 ticks après sa partenaire, c'est-à-dire en même temps que la particule gauche **suivante**. (La toute première particule gauche reste alors seule : un `FUSE_FAIL` au démarrage, sans conséquence sur la jauge.)
 - **Contre-exemple :** deux branches de même longueur donnent un écart de 2 ticks, supérieur à la tolérance → `FUSE_FAIL` à chaque paire. Le joueur entend que « ça ne tombe pas juste » et doit rallonger.
 - La tolérance de 1 tick pardonne une erreur d'une case, sans rendre le puzzle trivial.
+- **Solution de référence :** Transpositeurs sur la branche haute, passée par la ligne 0 (12 cases contre 10) : victoire au tick 56, sans aucun `FUSE_FAIL`.
+- **Aide au réglage :** à chaque paire ratée, un « +N » s'affiche à côté de l'entrée du Fusionneur dont la branche arrive N ticks trop tôt (événement `FUSE_OFFSET`) : il suffit de la rallonger de N cases. La consigne du niveau l'explique dans le HUD.
 
 ---
 
@@ -173,8 +176,9 @@ Exemple en Fa Majeur Pentatonique (F3) : Fa3 = 0, Sol4 = 6, La4 = 7, Do5 = 8. Po
 
 ```ts
   | { type: 'SPLIT'; x: number; y: number; side: 'LEFT' | 'RIGHT'; token: MusicNoteToken }
-  | { type: 'FUSE'; x: number; y: number; token: MusicNoteToken }       // token = l'Accord créé
+  | { type: 'FUSE'; x: number; y: number; token: MusicNoteToken; inputs: [MusicNoteToken, MusicNoteToken] } // token = l'Accord créé
   | { type: 'FUSE_FAIL'; x: number; y: number; token: MusicNoteToken }  // particule détruite après attente
+  | { type: 'FUSE_OFFSET'; x: number; y: number; side: 'LEFT' | 'RIGHT'; ticks: number } // branche à rallonger
   | { type: 'ECHO'; x: number; y: number; token: MusicNoteToken }       // token = la copie (echo ≥ 1)
 ```
 
@@ -201,6 +205,9 @@ Le Diviseur et le Boucleur traitent un Accord comme une particule ordinaire.
 - **Fusion :** au tick de la seconde arrivée, les deux particules deviennent un Accord (nouvel `id`, `chordDegrees` triés, `echo: 0`, timbre de la note la plus grave) → `FUSE`. L'Accord sort par l'avant au tick suivant (ou `BLOCKED` si la case est occupée).
 - **Expiration :** au tick `a + tolérance + 1`, si la particule est toujours seule, elle est détruite → `FUSE_FAIL` (dissonance). L'expiration est résolue **avant** les déplacements du tick.
 - Tant qu'un Accord n'est pas sorti, le Fusionneur n'accepte aucune nouvelle particule. Une particule qui arrive sur une entrée déjà occupée reste bloquée derrière.
+- Les notes de l'Accord sont l'union triée des index absolus des deux particules : un Accord peut donc entrer dans un Fusionneur pour former un accord de 3 notes.
+- **`FUSE_OFFSET` (aide au réglage) :** quand une particule arrive seule alors que sa partenaire d'en face vient d'expirer, l'écart d'arrivée est ramené à la période des arrivées sur cette entrée (pour viser la partenaire la plus proche, passée ou suivante). L'événement indique l'entrée dont la branche est en avance et de combien de ticks. Il n'est émis ni sans période connue (premières particules), ni si l'écart reste dans la tolérance.
+- **Visuel :** un Accord est dessiné en bandes verticales, une couleur par note (du grave à l'aigu). Un Collecteur d'Accords a une bordure intérieure par note supplémentaire.
 
 ### Le Boucleur
 
@@ -225,3 +232,6 @@ Le Diviseur et le Boucleur traitent un Accord comme une particule ordinaire.
 | 5 | Niveau 4 : « 2 cycles » ne permet qu'une réinjection ; sortie secondaire bloquée non définie. | `loopCycles = 3`, compteur porté par le token (`echo`), sorties atomiques avec `BLOCKED`. |
 | 6 | Niveau 5 : cibles, « temps forts », octave des Sources et collecteur « Do5 » non définis. | Cibles 8 / 12 / 8, `beatPeriod: 8`, `octaveOffset` dans la configuration des Sources, Mélodie = arpège [Sol4, La4, Do5], index absolu pour les accords, fenêtre de stabilité de 32 ticks. Jouabilité à prouver par la solution de référence. |
 | 7 | Diviseur : comportement si la sortie visée est occupée. | Alternance stricte : il attend (`BLOCKED`). |
+| 8 | Niveaux 2 et 3 : positions de la Source et des Collecteurs non définies. | Niveau 2 : Source (1, 3), Collecteurs Do (10, 1) et Mi (10, 6). Niveau 3 : Source (1, 3) et Collecteur (10, 3) alignés, pour que le joueur construise le losange lui-même. |
+| 9 | Niveau 3 : le joueur n'a que le son pour comprendre un écart de timing. | Événement `FUSE_OFFSET` et étiquette « +N » sur l'entrée à rallonger. |
+| 10 | Collecteurs : format `expectedDegree` du MVP. | Remplacé par `expectedNote` / `expectedChord` (index absolus), en place depuis le Niveau 3. |

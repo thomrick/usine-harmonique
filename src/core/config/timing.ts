@@ -11,5 +11,8 @@ export const DEFAULT_TIMING: TimingConfig = {
   bpm: 120,
 };
 
+/** Fenêtre (en ticks) pendant laquelle le Fusionneur attend la seconde particule. */
+export const MERGER_TOLERANCE = 1;
+
 export const ticksPerBar = (config: TimingConfig): number =>
   config.ticksPerBeat * config.beatsPerBar;

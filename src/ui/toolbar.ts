@@ -13,6 +13,7 @@ const TOOL_LABELS: Readonly<Record<Tool, string>> = {
   belt: "Tapis",
   transposer: "Transpositeur +1",
   splitter: "Diviseur",
+  merger: "Fusionneur",
   delete: "Supprimer",
 };
 
@@ -47,7 +48,7 @@ export class Toolbar {
 
     const help = document.createElement("p");
     help.className = "help";
-    help.textContent = "Clic : poser / tourner · Glisser : tracer un tapis · Clic droit : supprimer · Espace : lecture";
+    help.textContent = "Clic : poser / tourner · Glisser : tracer un tapis · Clic droit : supprimer · R : orientation · Espace : lecture";
     host.append(bar, help);
 
     window.addEventListener("keydown", (e) => {

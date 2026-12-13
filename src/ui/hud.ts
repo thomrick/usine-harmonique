@@ -1,16 +1,21 @@
 import type { GameEvent } from "../core";
 
-/** Objectif d'un collecteur, tel qu'affiché dans le HUD. */
+export interface GoalNote {
+  readonly name: string;
+  readonly color: string;
+}
+
+/** Objectif d'un collecteur, tel qu'affiché dans le HUD : une note, ou un Accord (plusieurs). */
 export interface CollectorGoal {
   readonly x: number;
   readonly y: number;
-  readonly noteName: string;
-  readonly color: string;
+  readonly notes: readonly GoalNote[];
   readonly target: number;
 }
 
 export interface ObjectiveInfo {
   readonly levelName: string;
+  readonly hint?: string;
   readonly goals: readonly CollectorGoal[];
   /** Action du bouton « Niveau suivant » (absent au dernier niveau). */
   readonly onNext?: () => void;
@@ -42,12 +47,21 @@ export class Hud {
       const line = document.createElement("span");
       line.className = "goal";
       const label = document.createElement("span");
-      label.innerHTML = `${goal.target} × <span class="note" style="--note:${goal.color}">${goal.noteName}</span> d'affilée`;
+      const notes = goal.notes.map((n) => `<span class="note" style="--note:${n.color}">${n.name}</span>`).join("+");
+      const what = goal.notes.length > 1 ? `accords ${notes}` : notes;
+      label.innerHTML = `${goal.target} × ${what} d'affilée`;
       const count = document.createElement("span");
       count.className = "count";
       line.append(label, count);
       panel.append(line);
       this.rows.set(`${goal.x},${goal.y}`, { goal, count, completed: false });
+    }
+
+    if (info.hint) {
+      const hint = document.createElement("span");
+      hint.className = "hint";
+      hint.textContent = info.hint;
+      panel.append(hint);
     }
 
     this.banner.className = "banner";

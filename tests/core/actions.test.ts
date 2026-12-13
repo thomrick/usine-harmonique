@@ -40,7 +40,7 @@ describe("Actions joueur", () => {
     sim.place("belt", 2, 2, "RIGHT");
     run(sim, 1);
     const result = sim.remove(2, 2);
-    expect(result.ok && result.value.removedToken?.id).toBe("n0");
+    expect(result.ok && result.value.removedTokens[0]?.id).toBe("n0");
     expect(sim.world.items.every((slot) => slot === null)).toBe(true);
   });
 

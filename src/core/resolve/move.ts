@@ -4,6 +4,7 @@ import { accepts, exitDirection, isCarrier } from "../machines";
 import { transposeUp } from "../transpose";
 import type { World } from "../world";
 import { absorb, isReady, noteExit } from "./carriers";
+import { feedMerger, mergerEntry } from "./merger";
 
 const UNVISITED = 0;
 const IN_PROGRESS = 1;
@@ -49,7 +50,18 @@ export function moveStep(world: World, tick: number, events: GameEvent[]): void 
       absorb(world, index, target, events);
       return;
     }
-    if (to && accepts(target, exit)) {
+    if (to && target?.kind === "merger") {
+      // Un Accord prêt à sortir libère d'abord le Fusionneur.
+      if (world.items[targetIndex]) resolve(targetIndex);
+      const side = mergerEntry(world, targetIndex, target, exit);
+      if (side) {
+        world.items[index] = null;
+        noteExit(machine, slot.token, events);
+        events.push({ type: "MOVE", fromX: x, fromY: y, toX: to.x, toY: to.y, token: slot.token });
+        feedMerger(world, targetIndex, target, side, slot.token, tick, events);
+        return;
+      }
+    } else if (to && accepts(target, exit, slot.token)) {
       if (world.items[targetIndex]) resolve(targetIndex);
       if (!world.items[targetIndex]) {
         world.items[targetIndex] = { token: slot.token, enteredAt: tick, transposedAt: null };

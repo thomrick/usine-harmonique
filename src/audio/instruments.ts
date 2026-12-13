@@ -91,3 +91,24 @@ export function createSplitClicks(output: Tone.InputNode): Record<SplitSide, Ton
   };
   return { LEFT: make(-0.6), RIGHT: make(0.6) };
 }
+
+/**
+ * Accord fusionné (événement FUSE) : notes jouées ensemble, enveloppe ample
+ * (attaque douce, longue tenue), avec une part de réverbération.
+ */
+export function createChordVoice(output: Tone.InputNode, reverb: Tone.InputNode): Tone.PolySynth {
+  const chord = new Tone.PolySynth({
+    voice: Tone.AMSynth,
+    maxPolyphony: MAX_POLYPHONY,
+    options: {
+      harmonicity: 2,
+      oscillator: { type: "triangle" },
+      envelope: { attack: 0.03, decay: 0.3, sustain: 0.5, release: 1.2 },
+      modulationEnvelope: { attack: 0.05, decay: 0.2, sustain: 0.3, release: 0.8 },
+    },
+  });
+  chord.volume.value = -14;
+  chord.connect(output);
+  chord.connect(reverb);
+  return chord;
+}

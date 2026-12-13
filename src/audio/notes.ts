@@ -1,5 +1,5 @@
 import * as Tone from "tone";
-import type { MusicNoteToken, ScaleDefinition } from "../core";
+import { tokenNotes, type MusicNoteToken, type ScaleDefinition } from "../core";
 
 /**
  * Degré + octave → note MIDI (docs/03-audio-engine.md §4).
@@ -15,8 +15,11 @@ export function degreeToMidi(degree: number, octaveOffset: number, scale: ScaleD
 
 export const midiToNote = (midi: number): Tone.Unit.Note => Tone.Frequency(midi, "midi").toNote();
 
-/** Notes d'une particule (plusieurs si c'est un accord fusionné). */
+/** Note d'un index absolu (degré + octave × taille de la gamme). */
+export const indexToNote = (index: number, scale: ScaleDefinition): Tone.Unit.Note =>
+  midiToNote(degreeToMidi(index, 0, scale));
+
+/** Notes d'une particule (plusieurs si c'est un Accord : ses index absolus). */
 export function tokenToNotes(token: MusicNoteToken, scale: ScaleDefinition): Tone.Unit.Note[] {
-  const degrees = token.chordDegrees ?? [token.degree];
-  return degrees.map((degree) => midiToNote(degreeToMidi(degree, token.octaveOffset, scale)));
+  return tokenNotes(token, scale.intervals.length).map((index) => indexToNote(index, scale));
 }

@@ -75,8 +75,8 @@ describe("Diviseur", () => {
   it("aiguille directement dans des collecteurs", () => {
     const sim = splitterSim({
       collectors: [
-        { x: 1, y: 0, expectedDegree: 0, target: 2 },
-        { x: 1, y: 2, expectedDegree: 0, target: 2 },
+        { x: 1, y: 0, expectedNote: 0, target: 2 },
+        { x: 1, y: 2, expectedNote: 0, target: 2 },
       ],
     });
     const events = run(sim, 8).flat();

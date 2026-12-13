@@ -1,6 +1,14 @@
 import { AudioSystem } from "./audio/audio-system";
-import { findLevel, LEVELS, machineAt, Simulation, tickDurationSeconds, type LevelDefinition } from "./core";
-import { degreeColor } from "./render/palette";
+import {
+  expectedNotes,
+  findLevel,
+  LEVELS,
+  machineAt,
+  Simulation,
+  tickDurationSeconds,
+  type LevelDefinition,
+} from "./core";
+import { noteColor } from "./render/palette";
 import { Stage } from "./render/stage";
 import { Hud } from "./ui/hud";
 import { mountLevelSelect } from "./ui/level-select";
@@ -42,13 +50,17 @@ async function boot(): Promise<void> {
   const stage = new Stage(world, tickDurationSeconds(simulation.timing));
   await stage.init(requireElement("stage"));
 
+  const scaleLength = level.scale.intervals.length;
   const hud = new Hud(requireElement("hud-right"), {
     levelName: levelLabel(level),
+    ...(level.hint ? { hint: level.hint } : {}),
     goals: level.collectors.map((c) => ({
       x: c.x,
       y: c.y,
-      noteName: level.scale.noteNames[c.expectedDegree] ?? "?",
-      color: toCssColor(degreeColor(c.expectedDegree)),
+      notes: expectedNotes(c).map((index) => ({
+        name: level.scale.noteNames[index % scaleLength] ?? "?",
+        color: toCssColor(noteColor(index, scaleLength)),
+      })),
       target: c.target,
     })),
     ...(next ? { onNext: () => goToLevel(next.id) } : {}),
@@ -91,7 +103,7 @@ async function boot(): Promise<void> {
       setDirection: (x, y, dir) => simulation.setDirection(x, y, dir),
       remove: (x, y) => {
         const result = simulation.remove(x, y);
-        if (result.ok && result.value.removedToken) stage.removeToken(result.value.removedToken.id);
+        if (result.ok) for (const token of result.value.removedTokens) stage.removeToken(token.id);
         return result;
       },
       machineAt: (x, y) => machineAt(world, x, y),

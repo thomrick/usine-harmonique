@@ -1,6 +1,7 @@
 import type { GameEvent } from "../events";
 import { cellAt } from "../grid";
 import { isCarrier, type CarrierMachine, type CollectorMachine } from "../machines";
+import { matchesExpectation } from "../notes";
 import type { MusicNoteToken } from "../types";
 import type { ItemSlot, World } from "../world";
 
@@ -29,7 +30,7 @@ export function absorb(world: World, fromIndex: number, collector: CollectorMach
   if (isCarrier(carrier)) noteExit(carrier, token, events);
   events.push({ type: "MOVE", fromX: from.x, fromY: from.y, toX: x, toY: y, token });
 
-  if (token.degree === collector.expectedDegree) {
+  if (matchesExpectation(collector, token, world.scale.intervals.length)) {
     collector.progress = Math.min(collector.progress + 1, collector.target);
     if (collector.progress === collector.target) collector.completed = true;
     events.push({ type: "COLLECT_SUCCESS", x, y, token, progress: collector.progress, target: collector.target });

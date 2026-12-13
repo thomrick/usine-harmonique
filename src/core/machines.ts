@@ -1,11 +1,17 @@
+import type { CollectorExpectation } from "./config/levels";
 import { opposite, rotateClockwise, rotateCounterClockwise, type Direction } from "./grid";
+import { isChord } from "./notes";
 import type { MusicNoteToken, Timbre } from "./types";
 
 /** Machines que le joueur peut poser, tourner et supprimer. */
-export type PlaceableKind = "belt" | "transposer" | "splitter";
+export type PlaceableKind = "belt" | "transposer" | "splitter" | "merger";
 
-/** Côté de sortie d'un Diviseur, relatif à son orientation. */
+/** Côté d'une machine, relatif à son orientation (sorties du Diviseur, entrées du Fusionneur). */
 export type SplitSide = "LEFT" | "RIGHT";
+
+export const SIDES: readonly SplitSide[] = ["LEFT", "RIGHT"];
+
+export const otherSide = (side: SplitSide): SplitSide => (side === "LEFT" ? "RIGHT" : "LEFT");
 
 export interface SourceMachine {
   readonly kind: "source";
@@ -43,33 +49,86 @@ export interface SplitterMachine {
   nextSide: SplitSide;
 }
 
-export interface CollectorMachine {
+/** Particule en attente sur une entrée du Fusionneur. */
+export interface MergerWaiting {
+  readonly token: MusicNoteToken;
+  readonly arrivedAt: number;
+  /** Déjà utilisée pour mesurer un écart (FUSE_OFFSET) : ne sert pas deux fois. */
+  readonly measured: boolean;
+}
+
+/**
+ * Fusionneur : entrées sur ses côtés gauche et droit, sortie vers l'avant.
+ * Les particules en attente sont dans `waiting` ; l'Accord créé occupe la case (world.items).
+ */
+export interface MergerMachine {
+  readonly kind: "merger";
+  readonly x: number;
+  readonly y: number;
+  dir: Direction;
+  readonly waiting: Record<SplitSide, MergerWaiting | null>;
+  /** Tick de la dernière arrivée par entrée (estimation de la période des branches). */
+  readonly lastArrival: Record<SplitSide, number | null>;
+  /** Tick d'arrivée de la dernière particule expirée et non mesurée, par entrée. */
+  readonly expired: Record<SplitSide, number | null>;
+}
+
+export type CollectorMachine = {
   readonly kind: "collector";
   readonly x: number;
   readonly y: number;
-  readonly expectedDegree: number;
   readonly target: number;
   progress: number;
   /** Verrouillé à true dès que la jauge a atteint la cible. */
   completed: boolean;
-}
+} & CollectorExpectation;
 
-export type Machine = SourceMachine | BeltMachine | TransposerMachine | SplitterMachine | CollectorMachine;
+export type Machine =
+  | SourceMachine
+  | BeltMachine
+  | TransposerMachine
+  | SplitterMachine
+  | MergerMachine
+  | CollectorMachine;
 
-/** Machines qui peuvent porter une particule. */
-export type CarrierMachine = BeltMachine | TransposerMachine | SplitterMachine;
+/** Machines posées par le joueur ; elles peuvent porter une particule (l'Accord, pour le Fusionneur). */
+export type CarrierMachine = BeltMachine | TransposerMachine | SplitterMachine | MergerMachine;
 
 export const isCarrier = (machine: Machine | null): machine is CarrierMachine =>
-  machine?.kind === "belt" || machine?.kind === "transposer" || machine?.kind === "splitter";
+  machine?.kind === "belt" || machine?.kind === "transposer" || machine?.kind === "splitter" || machine?.kind === "merger";
+
+const bySide = <T>(value: T): Record<SplitSide, T> => ({ LEFT: value, RIGHT: value });
+
+/** Remet l'état interne d'un Fusionneur à vide. */
+export function clearMerger(merger: MergerMachine): void {
+  Object.assign(merger.waiting, bySide(null));
+  Object.assign(merger.lastArrival, bySide(null));
+  Object.assign(merger.expired, bySide(null));
+}
 
 /** Crée une machine posable dans son état initial. */
 export function createCarrier(kind: PlaceableKind, x: number, y: number, dir: Direction): CarrierMachine {
-  return kind === "splitter" ? { kind, x, y, dir, nextSide: "LEFT" } : { kind, x, y, dir };
+  switch (kind) {
+    case "splitter":
+      return { kind, x, y, dir, nextSide: "LEFT" };
+    case "merger":
+      return { kind, x, y, dir, waiting: bySide(null), lastArrival: bySide(null), expired: bySide(null) };
+    default:
+      return { kind, x, y, dir };
+  }
 }
 
 /** Direction absolue d'un côté de sortie du Diviseur. */
 export const splitDirection = (dir: Direction, side: SplitSide): Direction =>
   side === "LEFT" ? rotateCounterClockwise(dir) : rotateClockwise(dir);
+
+/** Entrée du Fusionneur atteinte par une particule qui se déplace vers `moveDir`, ou null (avant / arrière). */
+export function mergerInputSide(mergerDir: Direction, moveDir: Direction): SplitSide | null {
+  for (const side of SIDES) {
+    if (opposite(splitDirection(mergerDir, side)) === moveDir) return side;
+  }
+  return null;
+}
 
 /** Direction dans laquelle la machine fera sortir sa prochaine particule. */
 export function exitDirection(machine: CarrierMachine): Direction {
@@ -77,16 +136,19 @@ export function exitDirection(machine: CarrierMachine): Direction {
 }
 
 /**
- * Une machine accepte-t-elle une particule qui arrive en se déplaçant vers `moveDir` ?
+ * Une machine porteuse simple accepte-t-elle `token` qui arrive en se déplaçant vers `moveDir` ?
  * - Tapis : de tous les côtés sauf par sa sortie (pas de face-à-face).
- * - Transpositeur, Diviseur : uniquement par l'arrière.
+ * - Transpositeur : uniquement par l'arrière, et jamais un Accord.
+ * - Diviseur : uniquement par l'arrière.
  * - Collecteur : de tous les côtés.
+ * Le Fusionneur a ses propres règles (voir resolve/merger.ts).
  */
-export function accepts(machine: Machine | null, moveDir: Direction): boolean {
+export function accepts(machine: Machine | null, moveDir: Direction, token: MusicNoteToken): boolean {
   switch (machine?.kind) {
     case "belt":
       return machine.dir !== opposite(moveDir);
     case "transposer":
+      return machine.dir === moveDir && !isChord(token);
     case "splitter":
       return machine.dir === moveDir;
     case "collector":
