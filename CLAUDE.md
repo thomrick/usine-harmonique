@@ -54,3 +54,4 @@ src/
 Avant d'implémenter une mécanique, consulte systématiquement la documentation du projet :
 - `docs/01-music-system.md` : Règles harmoniques, structure `MusicNoteToken`, gammes et mapping audio/visuel.
 - `docs/02-mvp-specs.md` : Spécifications des 4 machines de base, ordre de résolution d'un tick et définition du Niveau 1.
+- `docs/03-audio-engine.md` : Architecture Tone.js, gestion de la polyphonie, bus master et règles anti-saturation.

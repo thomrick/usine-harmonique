@@ -1,5 +1,4 @@
-import { AudioEngine } from "./audio/audio-engine";
-import { MasterClock } from "./audio/master-clock";
+import { AudioSystem } from "./audio/audio-system";
 import { LEVEL_1, machineAt, Simulation, tickDurationSeconds } from "./core";
 import { degreeColor } from "./render/palette";
 import { Stage } from "./render/stage";
@@ -33,27 +32,26 @@ async function boot(): Promise<void> {
     target: collector.target,
   });
 
-  let audio: AudioEngine | null = null;
-  const clock = new MasterClock((tick, time) => {
+  const audio = new AudioSystem(level, (tick, time) => {
     const events = simulation.step(tick);
-    audio?.play(events, time);
-    MasterClock.atAudibleTime(() => {
+    audio.play(events, time);
+    audio.atAudibleTime(() => {
       stage.handle(events);
       hud.handle(events);
     }, time);
   });
 
   mountTransportControls(requireElement("hud-left"), level.bpm, {
-    onPlay: async () => {
-      await MasterClock.unlock();
-      audio ??= new AudioEngine(level.scale);
-      await audio.ready;
-      simulation.reset();
-      stage.reset();
-      hud.reset();
-      await clock.start(level.bpm);
+    onPlay: async (fromStop) => {
+      if (fromStop) {
+        simulation.reset();
+        stage.reset();
+        hud.reset();
+      }
+      await audio.start();
     },
-    onStop: () => clock.stop(),
+    onPause: () => audio.pause(),
+    onStop: () => audio.stop(),
   });
 
   const toolbar = new Toolbar(requireElement("toolbar"), level.tools);
@@ -73,7 +71,11 @@ async function boot(): Promise<void> {
     (reason) => hud.showError(reason),
     (preview) => stage.setPreview(preview),
   );
-  stage.onPointer((input) => placement.pointer(input));
+  stage.onPointer((input) => {
+    // Initialisation audio paresseuse dès la première interaction avec la grille.
+    if (input.phase === "down") audio.initAudio().catch((error: unknown) => console.error(error));
+    placement.pointer(input);
+  });
 }
 
 boot().catch((error: unknown) => console.error(error));

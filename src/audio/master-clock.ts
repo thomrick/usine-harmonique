@@ -3,8 +3,8 @@ import * as Tone from "tone";
 export type TickHandler = (tick: number, audioTime: number) => void;
 
 /**
- * Horloge maître : Tone.Transport cadence la simulation à la double-croche.
- * `audioTime` est l'instant audio précis (planifié en avance par Tone).
+ * Horloge maître unique : Tone.Transport cadence la simulation à la double-croche ("16n").
+ * `audioTime` est l'instant audio précis fourni par Tone (sample-accurate).
  */
 export class MasterClock {
   private tick = 0;
@@ -12,13 +12,8 @@ export class MasterClock {
 
   constructor(private readonly onTick: TickHandler) {}
 
-  /** Débloque l'AudioContext (doit suivre un geste utilisateur). */
-  static async unlock(): Promise<void> {
-    await Tone.start();
-  }
-
-  async start(bpm: number): Promise<void> {
-    await Tone.start();
+  /** Démarre depuis le tick 0, ou reprend après une pause. */
+  start(bpm: number): void {
     const transport = Tone.getTransport();
     transport.bpm.value = bpm;
     if (this.eventId === null) {
@@ -31,6 +26,12 @@ export class MasterClock {
     transport.start();
   }
 
+  /** Suspend le transport en conservant la position et le compteur de ticks. */
+  pause(): void {
+    Tone.getTransport().pause();
+  }
+
+  /** Arrête le transport et remet le compteur de ticks à 0. */
   stop(): void {
     const transport = Tone.getTransport();
     transport.stop();

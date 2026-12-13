@@ -1,42 +1,44 @@
 export interface TransportControlsHandlers {
-  readonly onPlay: () => Promise<void>;
+  /** `fromStop` : vrai si la partie repart de zéro, faux pour une reprise après pause. */
+  readonly onPlay: (fromStop: boolean) => Promise<void>;
+  readonly onPause: () => void;
   readonly onStop: () => void;
 }
 
-export interface TransportControls {
-  toggle(): void;
-}
+type TransportState = "stopped" | "playing" | "paused";
 
-/** Bouton Lecture/Stop (et touche Espace) : l'audio navigateur exige un geste utilisateur. */
-export function mountTransportControls(
-  host: HTMLElement,
-  bpm: number,
-  handlers: TransportControlsHandlers,
-): TransportControls {
-  const button = document.createElement("button");
-  button.className = "play";
+/**
+ * Lecture / Pause (et touche Espace) + Stop.
+ * L'audio navigateur exige un geste utilisateur pour démarrer.
+ */
+export function mountTransportControls(host: HTMLElement, bpm: number, handlers: TransportControlsHandlers): void {
+  const playButton = document.createElement("button");
+  playButton.className = "play";
+  const stopButton = document.createElement("button");
+  stopButton.textContent = "■ Stop";
   const label = document.createElement("span");
   label.className = "bpm";
   label.textContent = `${bpm} BPM`;
-  let playing = false;
+  let state: TransportState = "stopped";
   let starting = false;
 
   const refresh = (): void => {
-    button.textContent = playing ? "■ Stop" : "▶ Lecture";
+    playButton.textContent = state === "playing" ? "❚❚ Pause" : "▶ Lecture";
+    stopButton.disabled = state === "stopped";
   };
 
-  const toggle = (): void => {
+  const togglePlay = (): void => {
     if (starting) return;
-    if (playing) {
-      handlers.onStop();
-      playing = false;
+    if (state === "playing") {
+      handlers.onPause();
+      state = "paused";
       refresh();
       return;
     }
     starting = true;
-    handlers.onPlay().then(
+    handlers.onPlay(state === "stopped").then(
       () => {
-        playing = true;
+        state = "playing";
         starting = false;
         refresh();
       },
@@ -47,16 +49,26 @@ export function mountTransportControls(
     );
   };
 
-  button.addEventListener("click", () => {
-    button.blur();
-    toggle();
+  const stop = (): void => {
+    if (state === "stopped") return;
+    handlers.onStop();
+    state = "stopped";
+    refresh();
+  };
+
+  playButton.addEventListener("click", () => {
+    playButton.blur();
+    togglePlay();
+  });
+  stopButton.addEventListener("click", () => {
+    stopButton.blur();
+    stop();
   });
   window.addEventListener("keydown", (e) => {
     if (e.code !== "Space") return;
     e.preventDefault();
-    toggle();
+    togglePlay();
   });
   refresh();
-  host.append(button, label);
-  return { toggle };
+  host.append(playButton, stopButton, label);
 }

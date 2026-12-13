@@ -1,72 +1,81 @@
 import * as Tone from "tone";
-import type { GameEvent, MusicNoteToken, ScaleDefinition, Timbre } from "../core";
+import type { GameEvent, LevelDefinition, MusicNoteToken, Timbre } from "../core";
 import { createDissonance, createMutedClick, createResolveBell, createTimbreVoices } from "./instruments";
-import { tokenToMidi } from "./notes";
-
-const midiToHz = (midi: number): number => Tone.Frequency(midi, "midi").toFrequency();
+import { MixBus } from "./mix-bus";
+import { degreeToMidi, midiToNote, tokenToNotes } from "./notes";
 
 /**
- * Sonorise les événements de la simulation au temps audio exact :
- * SPAWN / TRANSPOSE → note de la particule, COLLECT_SUCCESS → cloche réverbérée,
- * COLLECT_FAIL → demi-ton dissonant, BLOCKED → clic étouffé (un seul par tick).
+ * Sonorise les événements de la simulation au temps audio exact, sans jamais
+ * modifier l'état du jeu (docs/03-audio-engine.md) :
+ * SPAWN / TRANSPOSE → note de la particule, COLLECT_SUCCESS → cloche dans la réverb,
+ * COLLECT_FAIL → note attendue + seconde mineure, BLOCKED → un clic étouffé par tick.
  */
 export class AudioEngine {
-  private readonly reverb = new Tone.Reverb({ decay: 5, wet: 0.55 }).toDestination();
+  private readonly bus = new MixBus();
   private readonly voices: Record<Timbre, Tone.PolySynth>;
   private readonly bell: Tone.PolySynth;
   private readonly dissonance: Tone.PolySynth;
   private readonly click: Tone.NoiseSynth;
+  /** Degré attendu par chaque collecteur, lu dans la configuration du niveau. */
+  private readonly expectedByCell = new Map<string, number>();
 
-  constructor(private readonly scale: ScaleDefinition) {
-    const out = Tone.getDestination();
-    this.voices = createTimbreVoices(out);
-    this.bell = createResolveBell(this.reverb);
-    this.dissonance = createDissonance(out);
-    this.click = createMutedClick(out);
+  constructor(private readonly level: LevelDefinition) {
+    this.voices = createTimbreVoices(this.bus.input);
+    this.bell = createResolveBell(this.bus.reverb);
+    this.dissonance = createDissonance(this.bus.input);
+    this.click = createMutedClick(this.bus.input);
+    for (const c of level.collectors) this.expectedByCell.set(`${c.x},${c.y}`, c.expectedDegree);
   }
 
-  /** Résolu quand la réverbération est prête. */
   get ready(): Promise<void> {
-    return this.reverb.ready;
+    return this.bus.ready;
   }
 
+  /** Joue les événements d'un tick. Une même note sur un même synthé n'est déclenchée qu'une fois. */
   play(events: readonly GameEvent[], time: number): void {
-    let blockedCount = 0;
+    const played = new Set<string>();
+    const trigger = (synth: Tone.PolySynth, key: string, notes: Tone.Unit.Note[], duration: Tone.Unit.Time, velocity: number) => {
+      const fresh = notes.filter((note) => !played.has(`${key}:${note}`));
+      for (const note of fresh) played.add(`${key}:${note}`);
+      if (fresh.length > 0) synth.triggerAttackRelease(fresh, duration, time, velocity);
+    };
+    let blocked = false;
+
     for (const event of events) {
       switch (event.type) {
         case "SPAWN":
         case "TRANSPOSE":
-          this.playToken(event.token, time);
+          trigger(this.voices[event.token.timbre], event.token.timbre, this.notes(event.token), "8n", 0.7);
           break;
         case "COLLECT_SUCCESS":
-          this.bell.triggerAttackRelease(this.frequencies(event.token), "4n", time, 0.8);
+          trigger(this.bell, "bell", this.notes(event.token), "4n", 0.8);
           break;
         case "COLLECT_FAIL": {
-          const [root] = this.frequencies(event.token);
-          if (root !== undefined) {
-            this.dissonance.triggerAttackRelease([root, root * Math.pow(2, 1 / 12)], "8n", time);
-          }
+          const expected = this.expectedByCell.get(`${event.x},${event.y}`) ?? event.token.degree;
+          const midi = degreeToMidi(expected, 0, this.level.scale);
+          trigger(this.dissonance, "fail", [midiToNote(midi), midiToNote(midi + 1)], "16n", 0.8);
           break;
         }
         case "BLOCKED":
-          blockedCount += 1;
+          blocked = true;
           break;
         case "BEAT":
         case "MOVE":
           break;
       }
     }
-    if (blockedCount > 0) {
-      this.click.triggerAttackRelease("32n", time, Math.min(1, 0.4 + 0.15 * blockedCount));
-    }
+    if (blocked) this.click.triggerAttackRelease("32n", time, 0.6);
   }
 
-  private playToken(token: MusicNoteToken, time: number): void {
-    this.voices[token.timbre].triggerAttackRelease(this.frequencies(token), "8n", time, 0.7);
+  /** Coupe immédiatement toutes les queues sonores. */
+  releaseAll(): void {
+    for (const voice of Object.values(this.voices)) voice.releaseAll();
+    this.bell.releaseAll();
+    this.dissonance.releaseAll();
   }
 
-  private frequencies(token: MusicNoteToken): number[] {
-    return tokenToMidi(token, this.scale).map(midiToHz);
+  private notes(token: MusicNoteToken): Tone.Unit.Note[] {
+    return tokenToNotes(token, this.level.scale);
   }
 
   dispose(): void {
@@ -74,6 +83,6 @@ export class AudioEngine {
     this.bell.dispose();
     this.dissonance.dispose();
     this.click.dispose();
-    this.reverb.dispose();
+    this.bus.dispose();
   }
 }
