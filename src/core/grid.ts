@@ -35,6 +35,7 @@ const OPPOSITE: Readonly<Record<Direction, Direction>> = {
 
 export const directionVector = (dir: Direction): Vec2 => VECTORS[dir];
 export const rotateClockwise = (dir: Direction): Direction => CLOCKWISE[dir];
+export const rotateCounterClockwise = (dir: Direction): Direction => OPPOSITE[CLOCKWISE[dir]];
 export const opposite = (dir: Direction): Direction => OPPOSITE[dir];
 
 /** Direction d'une case vers une case adjacente, ou null si elles ne se touchent pas. */

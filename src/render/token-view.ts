@@ -78,6 +78,7 @@ export class TokenView {
         break;
       }
       case "BEAT":
+      case "SPLIT":
         break;
     }
   }

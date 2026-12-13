@@ -1,29 +1,66 @@
 import type { GameEvent } from "../core";
 
-export interface ObjectiveInfo {
-  readonly levelName: string;
+/** Objectif d'un collecteur, tel qu'affiché dans le HUD. */
+export interface CollectorGoal {
+  readonly x: number;
+  readonly y: number;
   readonly noteName: string;
   readonly color: string;
   readonly target: number;
 }
 
-/** Panneau d'objectif (jauge du collecteur, victoire) et messages d'erreur. */
+export interface ObjectiveInfo {
+  readonly levelName: string;
+  readonly goals: readonly CollectorGoal[];
+  /** Action du bouton « Niveau suivant » (absent au dernier niveau). */
+  readonly onNext?: () => void;
+}
+
+interface GoalRow {
+  readonly goal: CollectorGoal;
+  readonly count: HTMLSpanElement;
+  completed: boolean;
+}
+
+/**
+ * Panneau d'objectifs (une jauge par collecteur), bannière de victoire et messages d'erreur.
+ * Suit les événements au temps audible ; une jauge pleine reste acquise, comme dans `core`.
+ */
 export class Hud {
-  private readonly progress = document.createElement("span");
+  private readonly rows = new Map<string, GoalRow>();
   private readonly banner = document.createElement("div");
   private readonly status = document.createElement("div");
   private statusTimer: number | undefined;
 
-  constructor(host: HTMLElement, private readonly info: ObjectiveInfo) {
+  constructor(host: HTMLElement, info: ObjectiveInfo) {
     const panel = document.createElement("div");
     panel.className = "objective";
     const title = document.createElement("strong");
     title.textContent = info.levelName;
-    const goal = document.createElement("span");
-    goal.innerHTML = `Objectif : ${info.target} × <span class="note" style="--note:${info.color}">${info.noteName}</span> d'affilée`;
-    panel.append(title, goal, this.progress);
+    panel.append(title);
+    for (const goal of info.goals) {
+      const line = document.createElement("span");
+      line.className = "goal";
+      const label = document.createElement("span");
+      label.innerHTML = `${goal.target} × <span class="note" style="--note:${goal.color}">${goal.noteName}</span> d'affilée`;
+      const count = document.createElement("span");
+      count.className = "count";
+      line.append(label, count);
+      panel.append(line);
+      this.rows.set(`${goal.x},${goal.y}`, { goal, count, completed: false });
+    }
+
     this.banner.className = "banner";
-    this.banner.textContent = `${info.levelName} réussi !`;
+    const text = document.createElement("span");
+    text.textContent = `${info.levelName} réussi !`;
+    this.banner.append(text);
+    const { onNext } = info;
+    if (onNext) {
+      const next = document.createElement("button");
+      next.textContent = "Niveau suivant →";
+      next.addEventListener("click", () => onNext());
+      this.banner.append(next);
+    }
     this.status.className = "status";
     host.append(panel, this.banner, this.status);
     this.reset();
@@ -31,17 +68,22 @@ export class Hud {
 
   handle(events: readonly GameEvent[]): void {
     for (const event of events) {
-      if (event.type === "COLLECT_SUCCESS") {
-        this.setProgress(event.progress);
-        if (event.progress >= event.target) this.banner.classList.add("visible");
-      } else if (event.type === "COLLECT_FAIL") {
-        this.setProgress(0);
-      }
+      if (event.type !== "COLLECT_SUCCESS" && event.type !== "COLLECT_FAIL") continue;
+      const row = this.rows.get(`${event.x},${event.y}`);
+      if (!row) continue;
+      const value = event.type === "COLLECT_SUCCESS" ? event.progress : 0;
+      if (value >= row.goal.target) row.completed = true;
+      this.setProgress(row, value);
     }
+    const won = this.rows.size > 0 && [...this.rows.values()].every((row) => row.completed);
+    this.banner.classList.toggle("visible", won);
   }
 
   reset(): void {
-    this.setProgress(0);
+    for (const row of this.rows.values()) {
+      row.completed = false;
+      this.setProgress(row, 0);
+    }
     this.banner.classList.remove("visible");
   }
 
@@ -52,7 +94,8 @@ export class Hud {
     this.statusTimer = window.setTimeout(() => this.status.classList.remove("visible"), 2200);
   }
 
-  private setProgress(value: number): void {
-    this.progress.textContent = `Jauge : ${value} / ${this.info.target}`;
+  private setProgress(row: GoalRow, value: number): void {
+    row.count.textContent = `${value} / ${row.goal.target}`;
+    row.count.classList.toggle("done", row.completed);
   }
 }

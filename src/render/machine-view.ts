@@ -1,5 +1,15 @@
 import { Container, Graphics, Text } from "pixi.js";
-import { cellIndex, type CollectorMachine, type Machine, type World } from "../core";
+import {
+  cellIndex,
+  machineAt,
+  opposite,
+  splitDirection,
+  type CollectorMachine,
+  type Machine,
+  type SplitSide,
+  type SplitterMachine,
+  type World,
+} from "../core";
 import { cellCenter, type Layout } from "./layout";
 import { COLORS, degreeColor } from "./palette";
 import { directionOffset, drawChevron } from "./shapes";
@@ -7,13 +17,16 @@ import { directionOffset, drawChevron } from "./shapes";
 /**
  * Dessine les machines du monde. Redessine uniquement quand le monde change
  * (`world.version`), quand la mise en page change, ou quand une jauge bouge.
- * La jauge affichée suit les événements (temps audible), pas l'état interne en avance.
+ * La jauge et le prochain côté d'un Diviseur suivent les événements (temps audible),
+ * pas l'état interne de la simulation, qui est en avance.
  */
 export class MachineView {
   readonly view = new Container();
   private readonly g = new Graphics();
   private readonly labels = new Map<number, Text>();
   private readonly progress = new Map<number, number>();
+  /** Prochain côté affiché par Diviseur (absent = gauche, comme un Diviseur neuf). */
+  private splitSides = new WeakMap<SplitterMachine, SplitSide>();
   private layout: Layout | null = null;
   private renderedVersion = -1;
   private dirty = true;
@@ -42,6 +55,15 @@ export class MachineView {
 
   resetProgress(): void {
     for (const key of this.labels.keys()) this.progress.set(key, 0);
+    this.splitSides = new WeakMap();
+    this.dirty = true;
+  }
+
+  /** Le Diviseur (x, y) vient d'aiguiller vers `side` : il visera l'autre côté ensuite. */
+  setSplit(x: number, y: number, side: SplitSide): void {
+    const machine = machineAt(this.world, x, y);
+    if (machine?.kind !== "splitter") return;
+    this.splitSides.set(machine, side === "LEFT" ? "RIGHT" : "LEFT");
     this.dirty = true;
   }
 
@@ -83,6 +105,9 @@ export class MachineView {
         drawChevron(g, c.x + dx * cell * 0.3, c.y + dy * cell * 0.3, cell * 0.07, machine.dir, COLORS.transposerAccent);
         break;
       }
+      case "splitter":
+        this.drawSplitter(machine, layout, left, top, size);
+        break;
       case "source": {
         const color = degreeColor(machine.degree);
         g.circle(c.x, c.y, cell * 0.32).fill({ color, alpha: 0.18 }).stroke({ width: 3, color });
@@ -95,6 +120,29 @@ export class MachineView {
         this.drawCollector(machine, layout, left, top, size);
         break;
     }
+  }
+
+  /** Entrée à l'arrière, deux bras vers les sorties ; le prochain côté est mis en valeur. */
+  private drawSplitter(machine: SplitterMachine, layout: Layout, left: number, top: number, size: number): void {
+    const { cell } = layout;
+    const c = cellCenter(layout, machine.x, machine.y);
+    const g = this.g;
+    const next = this.splitSides.get(machine) ?? "LEFT";
+    const thick = Math.max(2, cell * 0.06);
+    g.roundRect(left, top, size, size, cell * 0.12).fill(COLORS.splitter).stroke({ width: 2, color: COLORS.splitterAccent });
+
+    const back = directionOffset(opposite(machine.dir));
+    g.moveTo(c.x + back.dx * cell * 0.34, c.y + back.dy * cell * 0.34).lineTo(c.x, c.y);
+    g.stroke({ width: thick, color: COLORS.splitterAccent, alpha: 0.6, cap: "round" });
+    for (const side of ["LEFT", "RIGHT"] as const) {
+      const out = splitDirection(machine.dir, side);
+      const { dx, dy } = directionOffset(out);
+      const alpha = side === next ? 1 : 0.3;
+      g.moveTo(c.x, c.y).lineTo(c.x + dx * cell * 0.22, c.y + dy * cell * 0.22);
+      g.stroke({ width: thick, color: COLORS.splitterAccent, alpha, cap: "round" });
+      drawChevron(g, c.x + dx * cell * 0.3, c.y + dy * cell * 0.3, cell * 0.07, out, COLORS.splitterAccent, alpha);
+    }
+    g.circle(c.x, c.y, cell * 0.07).fill(COLORS.splitterAccent);
   }
 
   private drawCollector(machine: CollectorMachine, layout: Layout, left: number, top: number, size: number): void {

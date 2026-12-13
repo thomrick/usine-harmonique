@@ -11,6 +11,12 @@ export interface Preview {
   readonly dir: Direction;
 }
 
+const TOOL_COLORS: Readonly<Record<PlaceableKind, number>> = {
+  belt: COLORS.beltArrow,
+  transposer: COLORS.transposerAccent,
+  splitter: COLORS.splitterAccent,
+};
+
 /** Case survolée : fantôme de la machine à poser ou croix de suppression. */
 export class PreviewView {
   readonly view = new Graphics();
@@ -43,7 +49,7 @@ export class PreviewView {
       g.stroke({ width: 4, color: COLORS.fail, alpha: 0.8, cap: "round" });
       return;
     }
-    const color = preview.tool === "transposer" ? COLORS.transposerAccent : COLORS.beltArrow;
+    const color = TOOL_COLORS[preview.tool];
     g.roundRect(c.x - half + 4, c.y - half + 4, half * 2 - 8, half * 2 - 8, cell * 0.12).fill({ color, alpha: 0.18 });
     drawChevron(g, c.x, c.y, cell * 0.12, preview.dir, color, 0.9);
   }

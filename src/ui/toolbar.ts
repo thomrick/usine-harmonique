@@ -12,6 +12,7 @@ const ARROWS: Readonly<Record<Direction, string>> = { UP: "↑", RIGHT: "→", D
 const TOOL_LABELS: Readonly<Record<Tool, string>> = {
   belt: "Tapis",
   transposer: "Transpositeur +1",
+  splitter: "Diviseur",
   delete: "Supprimer",
 };
 

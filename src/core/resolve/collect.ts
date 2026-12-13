@@ -1,6 +1,6 @@
 import type { GameEvent } from "../events";
 import { cellIndex, DIRECTIONS, neighbor, opposite } from "../grid";
-import { isCarrier } from "../machines";
+import { exitDirection, isCarrier } from "../machines";
 import type { World } from "../world";
 import { absorb, isReady } from "./carriers";
 
@@ -15,7 +15,7 @@ export function collectStep(world: World, tick: number, events: GameEvent[]): vo
       const machine = world.machines[index] ?? null;
       const slot = world.items[index];
       if (!slot || !isCarrier(machine)) continue;
-      if (machine.dir !== opposite(dir) || !isReady(slot, machine, tick)) continue;
+      if (exitDirection(machine) !== opposite(dir) || !isReady(slot, machine, tick)) continue;
       absorb(world, index, collector, events);
     }
   }

@@ -1,5 +1,5 @@
 import * as Tone from "tone";
-import type { Timbre } from "../core";
+import type { SplitSide, Timbre } from "../core";
 
 const MAX_POLYPHONY = 8;
 
@@ -71,4 +71,23 @@ export function createMutedClick(output: Tone.InputNode): Tone.NoiseSynth {
   click.volume.value = -18;
   click.connect(filter);
   return click;
+}
+
+/**
+ * Clic percussif du Diviseur (événement SPLIT), un par côté et panoramiqué :
+ * la voix de gauche sonne à gauche, celle de droite à droite.
+ */
+export function createSplitClicks(output: Tone.InputNode): Record<SplitSide, Tone.MembraneSynth> {
+  const make = (pan: number): Tone.MembraneSynth => {
+    const panner = new Tone.Panner(pan).connect(output);
+    const click = new Tone.MembraneSynth({
+      pitchDecay: 0.008,
+      octaves: 3,
+      envelope: { attack: 0.001, decay: 0.05, sustain: 0, release: 0.02 },
+    });
+    click.volume.value = -20;
+    click.connect(panner);
+    return click;
+  };
+  return { LEFT: make(-0.6), RIGHT: make(0.6) };
 }

@@ -1,8 +1,11 @@
-import { opposite, type Direction } from "./grid";
+import { opposite, rotateClockwise, rotateCounterClockwise, type Direction } from "./grid";
 import type { MusicNoteToken, Timbre } from "./types";
 
 /** Machines que le joueur peut poser, tourner et supprimer. */
-export type PlaceableKind = "belt" | "transposer";
+export type PlaceableKind = "belt" | "transposer" | "splitter";
+
+/** Côté de sortie d'un Diviseur, relatif à son orientation. */
+export type SplitSide = "LEFT" | "RIGHT";
 
 export interface SourceMachine {
   readonly kind: "source";
@@ -30,6 +33,16 @@ export interface TransposerMachine {
   dir: Direction;
 }
 
+/** Diviseur : entrée par l'arrière, sorties gauche / droite en alternance stricte. */
+export interface SplitterMachine {
+  readonly kind: "splitter";
+  readonly x: number;
+  readonly y: number;
+  dir: Direction;
+  /** Côté de la prochaine sortie (la première particule part à gauche). */
+  nextSide: SplitSide;
+}
+
 export interface CollectorMachine {
   readonly kind: "collector";
   readonly x: number;
@@ -41,18 +54,32 @@ export interface CollectorMachine {
   completed: boolean;
 }
 
-export type Machine = SourceMachine | BeltMachine | TransposerMachine | CollectorMachine;
+export type Machine = SourceMachine | BeltMachine | TransposerMachine | SplitterMachine | CollectorMachine;
 
 /** Machines qui peuvent porter une particule. */
-export type CarrierMachine = BeltMachine | TransposerMachine;
+export type CarrierMachine = BeltMachine | TransposerMachine | SplitterMachine;
 
 export const isCarrier = (machine: Machine | null): machine is CarrierMachine =>
-  machine?.kind === "belt" || machine?.kind === "transposer";
+  machine?.kind === "belt" || machine?.kind === "transposer" || machine?.kind === "splitter";
+
+/** Crée une machine posable dans son état initial. */
+export function createCarrier(kind: PlaceableKind, x: number, y: number, dir: Direction): CarrierMachine {
+  return kind === "splitter" ? { kind, x, y, dir, nextSide: "LEFT" } : { kind, x, y, dir };
+}
+
+/** Direction absolue d'un côté de sortie du Diviseur. */
+export const splitDirection = (dir: Direction, side: SplitSide): Direction =>
+  side === "LEFT" ? rotateCounterClockwise(dir) : rotateClockwise(dir);
+
+/** Direction dans laquelle la machine fera sortir sa prochaine particule. */
+export function exitDirection(machine: CarrierMachine): Direction {
+  return machine.kind === "splitter" ? splitDirection(machine.dir, machine.nextSide) : machine.dir;
+}
 
 /**
  * Une machine accepte-t-elle une particule qui arrive en se déplaçant vers `moveDir` ?
  * - Tapis : de tous les côtés sauf par sa sortie (pas de face-à-face).
- * - Transpositeur : uniquement par l'arrière.
+ * - Transpositeur, Diviseur : uniquement par l'arrière.
  * - Collecteur : de tous les côtés.
  */
 export function accepts(machine: Machine | null, moveDir: Direction): boolean {
@@ -60,6 +87,7 @@ export function accepts(machine: Machine | null, moveDir: Direction): boolean {
     case "belt":
       return machine.dir !== opposite(moveDir);
     case "transposer":
+    case "splitter":
       return machine.dir === moveDir;
     case "collector":
       return true;

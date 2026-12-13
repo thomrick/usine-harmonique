@@ -1,5 +1,5 @@
 import { cellIndex, inBounds, rotateClockwise, type Direction } from "./grid";
-import { isCarrier, type CarrierMachine, type PlaceableKind } from "./machines";
+import { createCarrier, isCarrier, type CarrierMachine, type PlaceableKind } from "./machines";
 import { fail, ok, type Result } from "./result";
 import type { MusicNoteToken } from "./types";
 import { machineAt, type World } from "./world";
@@ -7,6 +7,7 @@ import { machineAt, type World } from "./world";
 const KIND_LABEL: Readonly<Record<PlaceableKind, string>> = {
   belt: "Tapis",
   transposer: "Transpositeur",
+  splitter: "Diviseur",
 };
 
 export function placeMachine(
@@ -19,7 +20,7 @@ export function placeMachine(
   if (!inBounds(world, x, y)) return fail(`Case (${x}, ${y}) hors de la grille`);
   if (!world.tools.includes(kind)) return fail(`${KIND_LABEL[kind]} indisponible dans ce niveau`);
   if (machineAt(world, x, y)) return fail(`Case (${x}, ${y}) déjà occupée`);
-  const machine: CarrierMachine = { kind, x, y, dir };
+  const machine = createCarrier(kind, x, y, dir);
   world.machines[cellIndex(world, x, y)] = machine;
   world.version += 1;
   return ok(machine);

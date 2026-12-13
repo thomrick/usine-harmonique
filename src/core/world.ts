@@ -67,6 +67,7 @@ export function resetRun(world: World): void {
   world.nextTokenId = 0;
   for (const machine of world.machines) {
     if (machine?.kind === "source") machine.held = null;
+    if (machine?.kind === "splitter") machine.nextSide = "LEFT";
     if (machine?.kind === "collector") {
       machine.progress = 0;
       machine.completed = false;

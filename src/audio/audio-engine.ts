@@ -1,6 +1,6 @@
 import * as Tone from "tone";
-import type { GameEvent, LevelDefinition, MusicNoteToken, Timbre } from "../core";
-import { createDissonance, createMutedClick, createResolveBell, createTimbreVoices } from "./instruments";
+import type { GameEvent, LevelDefinition, MusicNoteToken, SplitSide, Timbre } from "../core";
+import { createDissonance, createMutedClick, createResolveBell, createSplitClicks, createTimbreVoices } from "./instruments";
 import { MixBus } from "./mix-bus";
 import { degreeToMidi, midiToNote, tokenToNotes } from "./notes";
 
@@ -8,7 +8,8 @@ import { degreeToMidi, midiToNote, tokenToNotes } from "./notes";
  * Sonorise les événements de la simulation au temps audio exact, sans jamais
  * modifier l'état du jeu (docs/03-audio-engine.md) :
  * SPAWN / TRANSPOSE → note de la particule, COLLECT_SUCCESS → cloche dans la réverb,
- * COLLECT_FAIL → note attendue + seconde mineure, BLOCKED → un clic étouffé par tick.
+ * COLLECT_FAIL → note attendue + seconde mineure, BLOCKED → un clic étouffé par tick,
+ * SPLIT → clic percussif panoramiqué du côté de l'aiguillage (un par côté et par tick).
  */
 export class AudioEngine {
   private readonly bus = new MixBus();
@@ -16,6 +17,7 @@ export class AudioEngine {
   private readonly bell: Tone.PolySynth;
   private readonly dissonance: Tone.PolySynth;
   private readonly click: Tone.NoiseSynth;
+  private readonly splitClicks: Record<SplitSide, Tone.MembraneSynth>;
   /** Degré attendu par chaque collecteur, lu dans la configuration du niveau. */
   private readonly expectedByCell = new Map<string, number>();
 
@@ -24,6 +26,7 @@ export class AudioEngine {
     this.bell = createResolveBell(this.bus.reverb);
     this.dissonance = createDissonance(this.bus.input);
     this.click = createMutedClick(this.bus.input);
+    this.splitClicks = createSplitClicks(this.bus.input);
     for (const c of level.collectors) this.expectedByCell.set(`${c.x},${c.y}`, c.expectedDegree);
   }
 
@@ -40,6 +43,7 @@ export class AudioEngine {
       if (fresh.length > 0) synth.triggerAttackRelease(fresh, duration, time, velocity);
     };
     let blocked = false;
+    const splits = new Set<SplitSide>();
 
     for (const event of events) {
       switch (event.type) {
@@ -59,12 +63,16 @@ export class AudioEngine {
         case "BLOCKED":
           blocked = true;
           break;
+        case "SPLIT":
+          splits.add(event.side);
+          break;
         case "BEAT":
         case "MOVE":
           break;
       }
     }
     if (blocked) this.click.triggerAttackRelease("32n", time, 0.6);
+    for (const side of splits) this.splitClicks[side].triggerAttackRelease("A1", "32n", time, 0.5);
   }
 
   /** Coupe immédiatement toutes les queues sonores. */
@@ -83,6 +91,7 @@ export class AudioEngine {
     this.bell.dispose();
     this.dissonance.dispose();
     this.click.dispose();
+    for (const click of Object.values(this.splitClicks)) click.dispose();
     this.bus.dispose();
   }
 }

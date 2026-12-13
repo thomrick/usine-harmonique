@@ -19,7 +19,6 @@ kbd { font: 11px ui-monospace, monospace; padding: 1px 5px; border-radius: 4px; 
 
 #hud-right { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
 .objective { display: flex; flex-direction: column; gap: 2px; text-align: right; font-size: 14px; background: #16213acc; padding: 8px 12px; border-radius: 10px; border: 1px solid #1e2a44; }
-.objective > span:last-child { font-variant-numeric: tabular-nums; opacity: 0.85; }
 .note { color: var(--note); font-weight: 700; }
 .banner { display: none; padding: 8px 14px; border-radius: 10px; background: #14532d; border: 1px solid #22c55e; font-weight: 600; }
 .banner.visible { display: block; }
@@ -30,3 +29,15 @@ kbd { font: 11px ui-monospace, monospace; padding: 1px 5px; border-radius: 4px; 
 .toolbar { display: flex; gap: 8px; pointer-events: auto; background: #16213acc; padding: 8px; border-radius: 12px; border: 1px solid #1e2a44; }
 .toolbar .dir { min-width: 64px; justify-content: center; font-size: 18px; }
 .help { margin: 0; font-size: 12px; opacity: 0.55; }
+
+.level-select {
+  font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid #334155;
+  background: #1e293b; color: inherit; cursor: pointer;
+}
+.level-select:hover { background: #334155; }
+.goal { display: flex; justify-content: flex-end; gap: 12px; }
+.goal .count { font-variant-numeric: tabular-nums; opacity: 0.85; min-width: 3.5em; }
+.goal .count.done { color: #4ade80; opacity: 1; }
+.banner.visible { display: flex; gap: 12px; align-items: center; }
+.banner button { padding: 4px 10px; border-color: #22c55e; background: #166534; }
+.banner button:hover { background: #15803d; }

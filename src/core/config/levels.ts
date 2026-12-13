@@ -1,7 +1,7 @@
 import type { Direction } from "../grid";
 import type { PlaceableKind } from "../machines";
 import type { Timbre } from "../types";
-import { C_MAJOR_PENTATONIC, type ScaleDefinition } from "./scales";
+import { A_MINOR_PENTATONIC, C_MAJOR_PENTATONIC, type ScaleDefinition } from "./scales";
 
 export interface SourceSpec {
   readonly x: number;
@@ -43,3 +43,27 @@ export const LEVEL_1: LevelDefinition = {
   sources: [{ x: 1, y: 2, dir: "RIGHT", interval: 4, degree: 0, timbre: "sine" }],
   collectors: [{ x: 8, y: 2, expectedDegree: 2, target: 8 }],
 };
+
+/**
+ * Niveau 2 « Contrepoint » — voir docs/04-levels-progression.md.
+ * Source rapide (un La toutes les 2 ticks) : un Diviseur la sépare en deux voix, Do en haut, Mi en bas.
+ */
+export const LEVEL_2: LevelDefinition = {
+  id: "level-2",
+  name: "Contrepoint",
+  width: 12,
+  height: 8,
+  bpm: 115,
+  scale: A_MINOR_PENTATONIC,
+  tools: ["belt", "transposer", "splitter"],
+  sources: [{ x: 1, y: 3, dir: "RIGHT", interval: 2, degree: 0, timbre: "sine" }],
+  collectors: [
+    { x: 10, y: 1, expectedDegree: 1, target: 6 },
+    { x: 10, y: 6, expectedDegree: 3, target: 6 },
+  ],
+};
+
+/** Progression, dans l'ordre de jeu. */
+export const LEVELS: readonly LevelDefinition[] = [LEVEL_1, LEVEL_2];
+
+export const findLevel = (id: string): LevelDefinition | undefined => LEVELS.find((level) => level.id === id);

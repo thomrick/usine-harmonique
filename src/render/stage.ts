@@ -63,6 +63,10 @@ export class Stage {
         case "TRANSPOSE":
           this.effects.spawn(event.x, event.y, COLORS.transposerAccent, 0.6);
           break;
+        case "SPLIT":
+          this.effects.spawn(event.x, event.y, COLORS.splitterAccent, 0.4, 0.3);
+          this.machines.setSplit(event.x, event.y, event.side);
+          break;
         case "COLLECT_SUCCESS":
           this.effects.spawn(event.x, event.y, degreeColor(event.token.degree), 1.1, 0.9);
           this.machines.setProgress(event.x, event.y, event.progress);

@@ -1,9 +1,9 @@
 import type { GameEvent } from "../events";
 import { cellAt, cellIndex, neighbor } from "../grid";
-import { accepts, isCarrier } from "../machines";
+import { accepts, exitDirection, isCarrier } from "../machines";
 import { transposeUp } from "../transpose";
 import type { World } from "../world";
-import { absorb, isReady } from "./carriers";
+import { absorb, isReady, noteExit } from "./carriers";
 
 const UNVISITED = 0;
 const IN_PROGRESS = 1;
@@ -41,18 +41,20 @@ export function moveStep(world: World, tick: number, events: GameEvent[]): void 
     }
     if (!isReady(slot, machine, tick)) return;
 
-    const to = neighbor(world, x, y, machine.dir);
+    const exit = exitDirection(machine);
+    const to = neighbor(world, x, y, exit);
     const targetIndex = to ? cellIndex(world, to.x, to.y) : -1;
     const target = to ? (world.machines[targetIndex] ?? null) : null;
     if (to && target?.kind === "collector") {
       absorb(world, index, target, events);
       return;
     }
-    if (to && accepts(target, machine.dir)) {
+    if (to && accepts(target, exit)) {
       if (world.items[targetIndex]) resolve(targetIndex);
       if (!world.items[targetIndex]) {
         world.items[targetIndex] = { token: slot.token, enteredAt: tick, transposedAt: null };
         world.items[index] = null;
+        noteExit(machine, slot.token, events);
         events.push({ type: "MOVE", fromX: x, fromY: y, toX: to.x, toY: to.y, token: slot.token });
         return;
       }

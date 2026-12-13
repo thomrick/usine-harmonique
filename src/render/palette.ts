@@ -12,6 +12,8 @@ export const COLORS = {
   beltArrow: 0x7c8db0,
   transposer: 0x2e2a6b,
   transposerAccent: 0xa78bfa,
+  splitter: 0x123b3a,
+  splitterAccent: 0x2dd4bf,
   source: 0x1e293b,
   collector: 0x1e293b,
   text: 0xe2e8f0,
