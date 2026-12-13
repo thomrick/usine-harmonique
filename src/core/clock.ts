@@ -21,14 +21,11 @@ export function positionOf(tick: number, config: TimingConfig): MusicalPosition 
   };
 }
 
-/** Événements d'horloge produits par un tick donné. */
+/** Événement d'horloge BEAT produit par un tick donné (sur chaque temps). */
 export function clockEvents(tick: number, config: TimingConfig): GameEvent[] {
   const pos = positionOf(tick, config);
   if (pos.sixteenth !== 0) return [];
-  const events: GameEvent[] = [];
-  if (pos.beat === 0) events.push({ type: "BAR", tick, bar: pos.bar });
-  events.push({ type: "BEAT", tick, beat: pos.beat, isDownbeat: pos.beat === 0 });
-  return events;
+  return [{ type: "BEAT", tick, beat: pos.beat, isDownbeat: pos.beat === 0 }];
 }
 
 /** Durée d'un tick en secondes pour un tempo donné. */

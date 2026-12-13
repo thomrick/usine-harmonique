@@ -16,27 +16,21 @@ describe("positionOf", () => {
 });
 
 describe("clockEvents", () => {
-  it("émet BAR puis BEAT (downbeat) sur le premier tick d'une mesure", () => {
-    expect(clockEvents(16, DEFAULT_TIMING)).toEqual([
-      { type: "BAR", tick: 16, bar: 1 },
-      { type: "BEAT", tick: 16, beat: 0, isDownbeat: true },
-    ]);
+  it("émet un BEAT downbeat sur le premier tick d'une mesure", () => {
+    expect(clockEvents(16, DEFAULT_TIMING)).toEqual([{ type: "BEAT", tick: 16, beat: 0, isDownbeat: true }]);
   });
 
   it("émet un BEAT simple sur les autres temps", () => {
-    expect(clockEvents(8, DEFAULT_TIMING)).toEqual([
-      { type: "BEAT", tick: 8, beat: 2, isDownbeat: false },
-    ]);
+    expect(clockEvents(8, DEFAULT_TIMING)).toEqual([{ type: "BEAT", tick: 8, beat: 2, isDownbeat: false }]);
   });
 
   it("n'émet rien entre les temps", () => {
     expect(clockEvents(3, DEFAULT_TIMING)).toEqual([]);
   });
 
-  it("produit 4 temps et 1 mesure tous les 16 ticks", () => {
+  it("produit 4 temps tous les 16 ticks", () => {
     const events = Array.from({ length: 16 }, (_, t) => clockEvents(t, DEFAULT_TIMING)).flat();
-    expect(events.filter((e) => e.type === "BEAT")).toHaveLength(4);
-    expect(events.filter((e) => e.type === "BAR")).toHaveLength(1);
+    expect(events).toHaveLength(4);
   });
 });
 

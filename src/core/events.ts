@@ -1,7 +1,28 @@
-/** Événements typés émis par la simulation et consommés par audio/ et render/. */
+import type { MusicNoteToken } from "./types";
+
+/** Événements typés émis par `step(tick)` — voir docs/02-mvp-specs.md §3.1. */
 export type GameEvent =
   | { readonly type: "BEAT"; readonly tick: number; readonly beat: number; readonly isDownbeat: boolean }
-  | { readonly type: "BAR"; readonly tick: number; readonly bar: number };
+  | { readonly type: "SPAWN"; readonly x: number; readonly y: number; readonly token: MusicNoteToken }
+  | {
+      readonly type: "MOVE";
+      readonly fromX: number;
+      readonly fromY: number;
+      readonly toX: number;
+      readonly toY: number;
+      readonly token: MusicNoteToken;
+    }
+  | { readonly type: "TRANSPOSE"; readonly x: number; readonly y: number; readonly token: MusicNoteToken }
+  | {
+      readonly type: "COLLECT_SUCCESS";
+      readonly x: number;
+      readonly y: number;
+      readonly token: MusicNoteToken;
+      readonly progress: number;
+      readonly target: number;
+    }
+  | { readonly type: "COLLECT_FAIL"; readonly x: number; readonly y: number; readonly token: MusicNoteToken }
+  | { readonly type: "BLOCKED"; readonly x: number; readonly y: number; readonly token: MusicNoteToken };
 
 export type GameEventType = GameEvent["type"];
 

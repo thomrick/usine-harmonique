@@ -1,0 +1,135 @@
+import { Container, Graphics } from "pixi.js";
+import type { GameEvent, MusicNoteToken } from "../core";
+import { cellCenter, type Layout } from "./layout";
+import { COLORS, degreeColor } from "./palette";
+import { drawTokenShape } from "./shapes";
+
+type Fate = "alive" | "collected" | "rejected";
+
+interface TokenSprite {
+  readonly g: Graphics;
+  token: MusicNoteToken;
+  fromX: number;
+  fromY: number;
+  toX: number;
+  toY: number;
+  spawning: boolean;
+  fate: Fate;
+  shake: number;
+  flash: number;
+}
+
+/** Taille / aura selon l'octave : grave plus gros, brillant plus petit. */
+const OCTAVE_SCALE: Readonly<Record<-1 | 0 | 1, number>> = { [-1]: 1.2, 0: 1, 1: 0.8 };
+
+/**
+ * Particules interpolées entre deux ticks : chaque sprite va de (from) à (to)
+ * pendant la durée d'un tick (`progress` 0..1). Les Graphics sont recyclés.
+ */
+export class TokenView {
+  readonly view = new Container();
+  private readonly active = new Map<string, TokenSprite>();
+  private readonly pool: Graphics[] = [];
+
+  /** Début d'un tick : les déplacements précédents sont terminés. */
+  beginTick(): void {
+    for (const [id, sprite] of this.active) {
+      if (sprite.fate !== "alive") {
+        this.release(id);
+        continue;
+      }
+      sprite.fromX = sprite.toX;
+      sprite.fromY = sprite.toY;
+      sprite.spawning = false;
+    }
+  }
+
+  handle(event: GameEvent): void {
+    switch (event.type) {
+      case "SPAWN":
+        this.acquire(event.token, event.x, event.y);
+        break;
+      case "MOVE": {
+        const sprite = this.active.get(event.token.id);
+        if (!sprite) break;
+        sprite.toX = event.toX;
+        sprite.toY = event.toY;
+        break;
+      }
+      case "TRANSPOSE": {
+        const sprite = this.active.get(event.token.id);
+        if (!sprite) break;
+        sprite.token = event.token;
+        sprite.g.tint = degreeColor(event.token.degree);
+        sprite.flash = 1;
+        break;
+      }
+      case "COLLECT_SUCCESS":
+      case "COLLECT_FAIL": {
+        const sprite = this.active.get(event.token.id);
+        if (!sprite) break;
+        sprite.fate = event.type === "COLLECT_SUCCESS" ? "collected" : "rejected";
+        if (sprite.fate === "rejected") sprite.g.tint = COLORS.fail;
+        break;
+      }
+      case "BLOCKED": {
+        const sprite = this.active.get(event.token.id);
+        if (sprite) sprite.shake = 1;
+        break;
+      }
+      case "BEAT":
+        break;
+    }
+  }
+
+  has(id: string): boolean {
+    return this.active.has(id);
+  }
+
+  remove(id: string): void {
+    this.release(id);
+  }
+
+  clear(): void {
+    for (const id of [...this.active.keys()]) this.release(id);
+  }
+
+  update(layout: Layout, progress: number, dt: number): void {
+    const base = layout.cell * 0.2;
+    for (const sprite of this.active.values()) {
+      sprite.shake *= Math.exp(-12 * dt);
+      sprite.flash *= Math.exp(-8 * dt);
+      const x = sprite.fromX + (sprite.toX - sprite.fromX) * progress;
+      const y = sprite.fromY + (sprite.toY - sprite.fromY) * progress;
+      const c = cellCenter(layout, x, y);
+      const jitter = sprite.shake * layout.cell * 0.04 * Math.sin(performance.now() / 18);
+      sprite.g.position.set(c.x + jitter, c.y);
+
+      let scale = base * OCTAVE_SCALE[sprite.token.octaveOffset] * (1 + 0.35 * sprite.flash);
+      if (sprite.spawning) scale *= 0.3 + 0.7 * progress;
+      if (sprite.fate !== "alive") scale *= 1 - 0.7 * progress;
+      sprite.g.scale.set(scale);
+      sprite.g.alpha = sprite.fate === "alive" ? 1 : 1 - progress;
+    }
+  }
+
+  private acquire(token: MusicNoteToken, x: number, y: number): void {
+    this.release(token.id);
+    const g = this.pool.pop() ?? new Graphics();
+    drawTokenShape(g, token.timbre);
+    g.tint = degreeColor(token.degree);
+    g.alpha = 1;
+    g.visible = true;
+    this.view.addChild(g);
+    this.active.set(token.id, { g, token, fromX: x, fromY: y, toX: x, toY: y, spawning: true, fate: "alive", shake: 0, flash: 0 });
+  }
+
+  private release(id: string): void {
+    const sprite = this.active.get(id);
+    if (!sprite) return;
+    this.active.delete(id);
+    sprite.g.visible = false;
+    this.view.removeChild(sprite.g);
+    this.pool.push(sprite.g);
+  }
+}
