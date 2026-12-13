@@ -49,6 +49,7 @@ export interface MusicNoteToken {
   degree: number;      // 0 à 4 (index dans la gamme du niveau)
   octaveOffset: -1 | 0 | 1;
   timbre: Timbre;
-  chordDegrees?: number[]; // Présent si la particule est un accord fusionné
+  chordDegrees?: number[]; // Présent si la particule est un accord fusionné : index absolus triés (voir docs/04)
+  echo?: number;       // Passages déjà effectués dans un Boucleur (0 par défaut), règle aussi la vélocité
 }
 ```

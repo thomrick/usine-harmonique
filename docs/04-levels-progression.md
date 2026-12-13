@@ -2,6 +2,8 @@
 
 Après le Niveau 1 « Premier Accord » (voir [`02-mvp-specs.md`](./02-mvp-specs.md)), chaque niveau introduit **une nouvelle machine** qui enrichit à la fois le vocabulaire musical et les mécaniques d'automatisation. Le Niveau 5 sert d'examen et combine les 7 machines.
 
+> Ce document fait foi. Les consignes de game design initiales ont été ajustées pour être cohérentes avec les règles de simulation : voir le [Journal des décisions](#journal-des-décisions).
+
 ## Vue d'ensemble de la progression
 
 | Niveau | Titre | Nouvelle Machine | Concept Musical | Concept d'Automatisation |
@@ -11,27 +13,38 @@ Après le Niveau 1 « Premier Accord » (voir [`02-mvp-specs.md`](./02-mvp-specs
 | 4 | L'Écho Infini | Le Boucleur (Looper / Delay) | Ostinato & canon rythmique | Réinjecter une ressource dans une boucle fermée |
 | 5 | La Symphonie Mécanique | *(Synthèse des 7 machines)* | Composition complète (Basse + Arpège + Accord) | Optimisation multi-flux sans goulot |
 
+Chaque niveau rend disponibles toutes les machines posables déjà découvertes (Tapis, Transpositeur, puis Diviseur, Fusionneur, Boucleur).
+
+## Règle générale : une solution de référence testée par niveau
+
+**Aucun niveau n'est considéré comme terminé sans solution de référence vérifiée par Vitest.**
+
+- Chaque niveau possède un test `tests/core/levels/level-N.test.ts` qui pose la solution attendue (placements des machines), fait tourner la simulation et vérifie que la victoire est atteinte (et en combien de ticks).
+- Quand le puzzle repose sur un timing précis, le test vérifie aussi un **contre-exemple** proche (ex : Niveau 3 avec deux branches de même longueur → `FUSE_FAIL`), pour garantir que le puzzle n'est pas trivial.
+- Toute modification d'une règle de simulation doit garder ces tests verts : ils protègent la jouabilité de la progression.
+
 ---
 
 ## Niveau 2 : « Contrepoint » (Introduction du Diviseur)
 
 ### La nouvelle machine — Le Diviseur (Splitter)
 
-- **Logique :** 1 entrée, 2 sorties (Gauche et Droite par rapport à son orientation). Il envoie la 1ʳᵉ particule à gauche, la 2ᵉ à droite, et ainsi de suite en alternance.
-- **Son :** Émet un léger clic percussif (`perc`) à chaque aiguillage.
+- **Logique :** 1 entrée (par l'arrière), 2 sorties (Gauche et Droite par rapport à son orientation). Il envoie la 1ʳᵉ particule à gauche, la 2ᵉ à droite, et ainsi de suite en **alternance stricte**.
+- **Son :** Émet un léger clic percussif (`perc`) à chaque aiguillage (événement `SPLIT`).
+- Règles détaillées : voir [§Diviseur](#le-diviseur).
 
 ### Configuration du niveau
 
 - **Grille :** 12 × 8.
-- **Gamme :** La Mineur Pentatonique (A3).
+- **Gamme :** La Mineur Pentatonique (A3) — La, Do, Ré, Mi, Sol.
 - **Tempo :** 115 BPM.
 - **Carte :**
-  - 1 **Source rapide** : émet un La tous les 2 ticks (= croches).
+  - 1 **Source rapide** : émet un La (`degree: 0`) tous les 2 ticks (= croches).
   - 2 **Collecteurs** : l'un demande 6 notes de Do (`degree: 1`), l'autre 6 notes de Mi (`degree: 3`).
 
 ### La résolution & le plaisir
 
-- Le joueur place un Diviseur devant la Source pour séparer le flux rapide en deux flux lents (tous les 4 ticks), puis met 1 Transpositeur sur la branche du haut et 3 Transpositeurs sur celle du bas.
+- Le joueur place un Diviseur devant la Source pour séparer le flux rapide en deux flux lents (tous les 4 ticks chacun), puis met 1 Transpositeur sur la branche du haut et 3 Transpositeurs sur celle du bas.
 - **Résultat musical :** au lieu d'une seule ligne monotone, l'usine joue un dialogue à deux voix (Do - Mi - Do - Mi) en contrepoint !
 
 ---
@@ -40,8 +53,9 @@ Après le Niveau 1 « Premier Accord » (voir [`02-mvp-specs.md`](./02-mvp-specs
 
 ### La nouvelle machine — Le Fusionneur (Combiner)
 
-- **Logique :** 2 entrées latérales (Gauche et Droite), 1 sortie centrale. Lorsqu'une particule arrive sur une entrée, elle est mise en attente (**max 2 ticks de tolérance**). Si une seconde particule arrive sur l'autre entrée dans cette fenêtre, elles fusionnent en une particule d'Accord (`chordDegrees: [degA, degB]`). Si elle attend trop longtemps, elle est rejetée (dissonance).
-- **Son :** Joue les deux notes simultanément avec une enveloppe riche.
+- **Logique :** 2 entrées latérales (Gauche et Droite), 1 sortie centrale (vers l'avant). Lorsqu'une particule arrive sur une entrée, elle est mise en attente (**tolérance : 1 tick**). Si une seconde particule arrive sur l'autre entrée dans cette fenêtre, elles fusionnent en une particule d'Accord (`chordDegrees`). Si elle attend trop longtemps, elle est détruite (dissonance, événement `FUSE_FAIL`).
+- **Son :** Joue les deux notes simultanément avec une enveloppe riche (événement `FUSE`).
+- Règles détaillées : voir [§Fusionneur](#le-fusionneur).
 
 ### Configuration du niveau
 
@@ -49,12 +63,20 @@ Après le Niveau 1 « Premier Accord » (voir [`02-mvp-specs.md`](./02-mvp-specs
 - **Gamme :** Do Majeur Pentatonique (C4).
 - **Tempo :** 105 BPM.
 - **Carte :**
-  - 1 **Source** : émet un Do tous les 4 ticks.
+  - 1 **Source** : émet un Do (`degree: 0`) tous les 4 ticks.
   - 1 **Collecteur** : exige 6 Accords de tierce [Do, Mi] (`chordDegrees: [0, 2]`).
 
 ### La résolution & le plaisir
 
-- C'est le premier vrai **puzzle de synchronisation rythmique** : le joueur doit diviser le flux en deux chemins, mettre 2 Transpositeurs sur une branche (pour obtenir Mi), et rallonger l'autre branche de 2 cases de tapis pour compenser le temps de traitement des Transpositeurs afin que les deux notes arrivent exactement sur le même tick dans le Fusionneur !
+C'est le premier vrai **puzzle de synchronisation rythmique**. Le joueur divise le flux en deux branches, met 2 Transpositeurs sur l'une (pour obtenir Mi), et doit faire arriver les deux notes dans le Fusionneur sur le même tick.
+
+Le piège : le Diviseur alterne, donc **la particule de droite part 4 ticks après celle de gauche**, alors que les 2 Transpositeurs ne retardent leur branche que de 2 ticks.
+
+- **Solution exacte :** la **branche qui porte les Transpositeurs doit être 2 cases plus longue** que l'autre. Cela fonctionne quel que soit le côté :
+  - Transpositeurs à gauche : la gauche dure `+2` (cases) `+2` (traitement) = 4 ticks de plus, ce qui compense exactement le départ tardif de la droite.
+  - Transpositeurs à droite : la droite arrive 8 ticks après sa partenaire, c'est-à-dire en même temps que la particule gauche **suivante**. (La toute première particule gauche reste alors seule : un `FUSE_FAIL` au démarrage, sans conséquence sur la jauge.)
+- **Contre-exemple :** deux branches de même longueur donnent un écart de 2 ticks, supérieur à la tolérance → `FUSE_FAIL` à chaque paire. Le joueur entend que « ça ne tombe pas juste » et doit rallonger.
+- La tolérance de 1 tick pardonne une erreur d'une case, sans rendre le puzzle trivial.
 
 ---
 
@@ -62,21 +84,25 @@ Après le Niveau 1 « Premier Accord » (voir [`02-mvp-specs.md`](./02-mvp-specs
 
 ### La nouvelle machine — Le Boucleur (Looper)
 
-- **Logique :** Possède un compteur interne configurable ou fixe (ex : 2 cycles). La 1ʳᵉ fois qu'une particule le traverse, il la laisse passer tout droit et en crée une copie décalée vers sa sortie secondaire (qui peut être rebouclée en amont). La 2ᵉ fois, la particule sort définitivement.
-- **Son :** Agit comme un délai musical (écho) en baissant légèrement la vélocité de la copie.
+- **Logique :** Entrée par l'arrière, sortie principale vers l'avant, sortie secondaire à droite. Possède un **nombre de passages** configurable par niveau (`loopCycles`, **3** au Niveau 4). À chaque passage, la particule sort tout droit et une **copie** (`echo + 1`) part vers la sortie secondaire (qui peut être rebouclée en amont), tant que `echo + 1 < loopCycles`. Au dernier passage, la particule sort définitivement, sans copie.
+- **Son :** Agit comme un délai musical (écho) : la copie est jouée avec une vélocité réduite, `1 − 0,15 × echo` (événement `ECHO`).
+- Règles détaillées : voir [§Boucleur](#le-boucleur).
 
 ### Configuration du niveau
 
 - **Grille :** 14 × 8.
-- **Gamme :** Ré Dorien (D4).
+- **Gamme :** Ré Dorien pentatonique (D4) — Ré, Mi, Fa, La, Si (intervalles `[0, 2, 3, 7, 9]`, sous-ensemble du mode Dorien).
 - **Tempo :** 120 BPM.
 - **Carte :**
-  - 1 **Source très lente** : émet un Ré seulement tous les 8 ticks (= toutes les 2 mesures).
-  - 1 **Collecteur** : demande un rythme soutenu (12 notes de Mi, Fa, La en continu).
+  - 1 **Source très lente** : émet un Ré (`degree: 0`) seulement tous les 8 ticks (= toutes les 2 temps, une demi-mesure).
+  - 1 **Collecteur** : demande un rythme soutenu, **12 notes parmi Mi, Fa, La** dans n'importe quel ordre (`acceptedNotes: [1, 2, 3]`). Un Ré non transposé est rejeté et remet la jauge à 0.
 
 ### La résolution & le plaisir
 
-- La Source étant trop lente, le joueur doit créer une **boucle fermée** avec des tapis, un Boucleur et un Transpositeur : chaque particule tourne en rond en montant d'un degré à chaque tour (Ré → Mi → Fa → La), créant un arpège hypnotique qui alimente le Collecteur en continu à partir d'une seule impulsion de départ.
+- La Source étant trop lente, le joueur crée une **boucle fermée** : Source → tapis de jonction → Transpositeur → Boucleur → Collecteur, et la sortie secondaire du Boucleur revient sur le côté du tapis de jonction.
+- Chaque Ré monte d'un degré à chaque tour (Ré → **Mi** → **Fa** → **La**) : une seule impulsion produit 3 notes. 4 impulsions suffisent pour les 12 notes.
+- **Résultat musical :** les arpèges de deux impulsions successives se chevauchent, ce qui crée un véritable **canon** hypnotique, avec des échos de plus en plus doux.
+- **Contrainte de conception (estimation, à confirmer par la solution de référence) :** en notant `P` la durée d'un tour de boucle en ticks, il faut `P mod 8 ∈ {2, 3, 5, 6}`. Sinon, une copie arrive à la jonction en même temps qu'une nouvelle particule, ou le Transpositeur sature. La longueur de la boucle est donc elle-même un réglage rythmique.
 
 ---
 
@@ -89,31 +115,113 @@ Combiner toutes les mécaniques apprises pour orchestrer un morceau complet à *
 ### Configuration du niveau
 
 - **Grille :** 16 × 10.
-- **Gamme :** Fa Majeur Pentatonique (F3).
+- **Gamme :** Fa Majeur Pentatonique (F3) — Fa, Sol, La, Do, Ré.
 - **Tempo :** 118 BPM.
 - **Carte :**
-  - **Source A** (Grave, timbre `pluck`) : émet une basse lente (Fa3) tous les 8 ticks.
-  - **Source B** (Médium, timbre `sine`) : émet un Fa4 tous les 2 ticks.
-  - **3 Collecteurs distincts** à alimenter simultanément :
-    1. Un collecteur de **Basse** (Fa3 sur les temps forts).
-    2. Un collecteur de **Mélodie** (Do5 issu d'une boucle d'arpège).
-    3. Un collecteur d'**Accords** ([La4, Do5] synchronisés via un Fusionneur).
+  - **Source A** (Grave, timbre `pluck`) : émet une basse lente, Fa3 (`degree: 0`, `octaveOffset: 0`), tous les 8 ticks.
+  - **Source B** (Médium, timbre `sine`) : émet un Fa4 (`degree: 0`, `octaveOffset: 1`) tous les 2 ticks.
+  - **3 Collecteurs distincts** à alimenter simultanément (les notes sont données en [index absolu](#index-absolu-dune-note)) :
+    1. **Basse** : 8 Fa3 (`expectedNote: 0`) **sur les temps forts** (`beatPeriod: 8` : une note n'est valide que si elle est collectée à un tick multiple de 8). Le trajet depuis la Source doit donc durer un multiple de 8 ticks.
+    2. **Mélodie** : 12 notes de l'arpège Sol4, La4, Do5 (`acceptedNotes: [6, 7, 8]`), issues d'une boucle d'arpège. Un Boucleur laisse sortir chaque note intermédiaire : un collecteur « Do5 seulement » serait impossible à satisfaire.
+    3. **Accords** : 8 Accords [La4, Do5] (`expectedChord: [7, 8]`) synchronisés via un Fusionneur.
 
 ### Condition de victoire
 
-- Les 3 collecteurs doivent atteindre **100 %** sans aucun blocage de tapis pendant **2 mesures complètes**.
-- Une fois validé, l'usine passe en mode **« Écoute Libre »** où le joueur peut admirer et écouter sa création tourner à l'infini.
+- Les 3 jauges sont à **100 %** et la simulation vient de tourner **32 ticks consécutifs (2 mesures) sans aucun `BLOCKED`** (Sources comprises : le niveau exige « zéro goulot »), **ni `COLLECT_FAIL`, ni `FUSE_FAIL`**.
+- Une jauge pleine reste plafonnée à 100 % tant qu'elle ne reçoit pas de note invalide (qui la remet à 0, comme au Niveau 1).
+- Une fois validé, l'usine passe en mode **« Écoute Libre »** : la simulation continue indéfiniment, sans condition d'échec, pour que le joueur puisse admirer et écouter sa création.
+
+### Pistes de résolution
+
+- Un Diviseur sépare le flux rapide de la Source B : une moitié vers la boucle d'arpège, l'autre vers un second Diviseur qui alimente les branches La4 (2 Transpositeurs) et Do5 (3 Transpositeurs) du Fusionneur. Le second Diviseur reçoit une particule tous les 4 ticks, comme au Niveau 3 : même raisonnement de compensation.
+- Pour la boucle de Mélodie, un Transpositeur avant le Boucleur et un autre sur le chemin de retour répartissent la charge (un seul Transpositeur saturerait).
+
+> ⚠️ **Jouabilité non encore prouvée.** Avec une Source B toutes les 2 ticks et la règle « zéro `BLOCKED` Sources comprises », le niveau est très tendu. La solution de référence doit le confirmer avant toute implémentation de l'interface. À défaut, options de repli dans l'ordre : exclure les `BLOCKED` des Sources de la condition de victoire, puis passer la Source B à 4 ticks.
 
 ---
 
-## Points à clarifier avant implémentation
+## Spécifications de simulation des nouvelles machines (`src/core/`)
 
-Les consignes ci-dessus sont reprises telles quelles. En les confrontant aux règles déjà spécifiées ([`01-music-system.md`](./01-music-system.md), [`02-mvp-specs.md`](./02-mvp-specs.md)), plusieurs points restent à trancher :
+Les règles de [`02-mvp-specs.md` §3](./02-mvp-specs.md#3-spécifications-de-simulation-srccore-pour-éviter-les-bugs) restent valables (résolution de l'aval vers l'amont, un seul item par case). Les nouvelles machines occupent 1×1 case et ont une orientation.
 
-1. **Niveau 3 — décalage introduit par le Diviseur :** le Diviseur alterne gauche/droite, donc avec une Source toutes les 4 ticks, les deux branches reçoivent leurs particules à **4 ticks d'écart** (gauche : `t`, `t+8`… ; droite : `t+4`, `t+12`…). La compensation « 2 transpositeurs ↔ 2 cases de tapis » suppose une arrivée simultanée dans le Diviseur ; il faut soit ajuster la solution attendue (écart réel à compenser), soit préciser la fenêtre de tolérance du Fusionneur.
-2. **Niveau 4 — durée :** 8 ticks = une demi-mesure (1 mesure = 16 ticks), et non 2 mesures.
-3. **Niveau 4 — gamme à 7 degrés :** Ré Dorien a 7 degrés alors que `MusicNoteToken.degree` est borné à `0..4` (pentatonique) et que le dépassement d'octave est défini sur `degree: 4`. Avec un Transpositeur `+1`, l'arpège serait Ré → Mi → Fa → **Sol** → La.
-4. **Niveau 4 — Collecteur multi-notes :** le Collecteur actuel attend un seul degré ; « 12 notes de Mi, Fa, La » demande un Collecteur acceptant un ensemble de degrés (ou une séquence ordonnée ?).
-5. **Niveau 4 — Boucleur :** le compteur « 2 cycles » ne permet qu'une seule réinjection, alors que l'arpège attendu nécessite au moins 3 tours. Préciser aussi le comportement si la sortie secondaire est bloquée.
-6. **Niveau 5 — objectifs chiffrés :** les quantités cibles de chaque Collecteur (« 100 % » de combien ?) et la définition de « Fa3 sur les temps forts » (contrainte de tick d'arrivée ?) ne sont pas précisées. Le timbre par Source (`pluck` / `sine`) est une nouvelle propriété à porter par la Source ou le token.
-7. **Diviseur — sortie bloquée :** si la sortie visée par l'alternance est occupée, le Diviseur attend-il ou bascule-t-il sur l'autre sortie ?
+### Index absolu d'une note
+
+Pour comparer des notes de différentes octaves, on utilise l'**index absolu** :
+
+```ts
+noteIndex = degree + octaveOffset * scale.intervals.length
+```
+
+Exemple en Fa Majeur Pentatonique (F3) : Fa3 = 0, Sol4 = 6, La4 = 7, Do5 = 8. Pour les notes de l'octave de base (`octaveOffset: 0`), l'index absolu est égal au degré : les Niveaux 1 à 4 ne changent pas.
+
+### Extensions des types et configurations
+
+- **`MusicNoteToken`** (voir [`01-music-system.md` §5](./01-music-system.md)) :
+  - `echo?: number` — nombre de passages déjà effectués dans un Boucleur (0 par défaut). Sert au compteur du Boucleur et à la vélocité audio.
+  - `chordDegrees?: number[]` — **index absolus, triés par ordre croissant**. Pour un Accord, `degree` et `octaveOffset` sont ceux de la note la plus grave.
+- **Configuration d'une Source** : `degree`, `octaveOffset` et `timbre` sont définis par le niveau (le timbre existe déjà dans `SourceSpec` ; `octaveOffset` est à ajouter).
+- **Configuration d'un Collecteur** : exactement une des trois attentes, plus des options :
+  - `expectedNote: number` — une seule note (index absolu) ;
+  - `acceptedNotes: number[]` — n'importe quelle note de l'ensemble ;
+  - `expectedChord: number[]` — un Accord exact (index absolus triés) ;
+  - `beatPeriod?: number` — la note n'est valide que si elle est collectée à un tick multiple de `beatPeriod` ;
+  - `target: number`.
+  - Une note simple dans un Collecteur d'Accords, ou un Accord dans un Collecteur de notes, est invalide (`COLLECT_FAIL`).
+- **Configuration d'un niveau** : `loopCycles` pour les Boucleurs.
+
+### Nouveaux événements
+
+```ts
+  | { type: 'SPLIT'; x: number; y: number; side: 'LEFT' | 'RIGHT'; token: MusicNoteToken }
+  | { type: 'FUSE'; x: number; y: number; token: MusicNoteToken }       // token = l'Accord créé
+  | { type: 'FUSE_FAIL'; x: number; y: number; token: MusicNoteToken }  // particule détruite après attente
+  | { type: 'ECHO'; x: number; y: number; token: MusicNoteToken }       // token = la copie (echo ≥ 1)
+```
+
+### Entrées acceptées
+
+| Machine | Accepte une particule venant de… |
+| --- | --- |
+| Diviseur | l'arrière uniquement |
+| Fusionneur | ses côtés gauche et droit uniquement |
+| Boucleur | l'arrière uniquement |
+| Transpositeur | l'arrière uniquement, et **jamais un Accord** (la particule reste bloquée devant, `BLOCKED`) |
+
+Le Diviseur et le Boucleur traitent un Accord comme une particule ordinaire.
+
+### Le Diviseur
+
+- Se comporte comme un tapis : la particule entrée au tick `t` sort au tick `t + 1`.
+- La première particule part à gauche. L'alternance est **stricte** : si la sortie visée est occupée, le Diviseur **attend** et émet `BLOCKED`, sans basculer sur l'autre sortie (sinon les voix du Niveau 2 et les paires du Niveau 3 se décalent).
+- `SPLIT` est émis au moment où la particule sort.
+
+### Le Fusionneur
+
+- Chaque entrée retient au plus 1 particule. Une particule arrivée au tick `a` peut fusionner avec une particule arrivant sur l'autre entrée **au plus tard au tick `a + tolérance`** (tolérance = 1 tick).
+- **Fusion :** au tick de la seconde arrivée, les deux particules deviennent un Accord (nouvel `id`, `chordDegrees` triés, `echo: 0`, timbre de la note la plus grave) → `FUSE`. L'Accord sort par l'avant au tick suivant (ou `BLOCKED` si la case est occupée).
+- **Expiration :** au tick `a + tolérance + 1`, si la particule est toujours seule, elle est détruite → `FUSE_FAIL` (dissonance). L'expiration est résolue **avant** les déplacements du tick.
+- Tant qu'un Accord n'est pas sorti, le Fusionneur n'accepte aucune nouvelle particule. Une particule qui arrive sur une entrée déjà occupée reste bloquée derrière.
+
+### Le Boucleur
+
+- Une particule entrée au tick `t` est traitée au tick `t + 1` :
+  - l'originale sort par l'avant ;
+  - si `echo + 1 < loopCycles`, une copie (nouvel `id`, `echo + 1`) sort par la droite → `ECHO`.
+- **Sorties atomiques :** le Boucleur ne libère rien tant que **toutes** les sorties nécessaires ne sont pas libres. Il garde alors la particule et émet `BLOCKED`. C'est déterministe, et un embouteillage reste visible au lieu de faire disparaître un écho sans rien dire.
+- Côté audio, la vélocité d'une particule vaut `1 − 0,15 × echo`.
+
+---
+
+## Journal des décisions
+
+Écarts relevés dans les consignes initiales et décisions prises (décembre 2026).
+
+| # | Point relevé | Décision |
+| --- | --- | --- |
+| 1 | Niveau 3 : le Diviseur alterne, donc les branches sont décalées de 4 ticks ; « rallonger l'autre branche de 2 cases » ne synchronise pas. | Le décalage devient le cœur du puzzle : la branche **des Transpositeurs** est 2 cases plus longue. Tolérance du Fusionneur réduite de 2 à **1 tick** pour que deux branches égales échouent. |
+| 2 | Niveau 4 : « 8 ticks = 2 mesures » est faux (1 mesure = 16 ticks). | On garde 8 ticks (= 2 temps) : les arpèges se chevauchent et forment un canon. Alternative si besoin : 16 ticks pour un ostinato d'un arpège par mesure. |
+| 3 | Niveau 4 : Ré Dorien a 7 degrés, et Ré → Mi → Fa → La saute Sol avec un Transpositeur `+1`. | Gamme **Ré Dorien pentatonique** (Ré, Mi, Fa, La, Si) : 5 degrés, aucune modification du type, et `+1` donne exactement Ré → Mi → Fa → La. |
+| 4 | Niveau 4 : le Collecteur n'attend qu'un seul degré. | Nouveau champ `acceptedNotes` (ensemble, sans ordre imposé). |
+| 5 | Niveau 4 : « 2 cycles » ne permet qu'une réinjection ; sortie secondaire bloquée non définie. | `loopCycles = 3`, compteur porté par le token (`echo`), sorties atomiques avec `BLOCKED`. |
+| 6 | Niveau 5 : cibles, « temps forts », octave des Sources et collecteur « Do5 » non définis. | Cibles 8 / 12 / 8, `beatPeriod: 8`, `octaveOffset` dans la configuration des Sources, Mélodie = arpège [Sol4, La4, Do5], index absolu pour les accords, fenêtre de stabilité de 32 ticks. Jouabilité à prouver par la solution de référence. |
+| 7 | Diviseur : comportement si la sortie visée est occupée. | Alternance stricte : il attend (`BLOCKED`). |

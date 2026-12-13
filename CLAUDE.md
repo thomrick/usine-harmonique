@@ -39,8 +39,9 @@ src/
 À chaque nouvelle fonctionnalité ou modification de règles :
 1. **Implémenter d'abord dans `src/core/`** avec les types associés.
 2. **Écrire ou mettre à jour les tests unitaires** dans `tests/core/` avec Vitest (ex: vérifier qu'un item avance bien d'une case par tick, qu'un blocage est détecté, qu'une fusion produit la bonne note).
-3. **Connecter l'audio (`src/audio/`) et le rendu (`src/render/`)** uniquement une fois la logique validée.
-4. **Commandes utiles** :
+3. **Pour un niveau** : écrire sa solution de référence dans `tests/core/levels/` (voir `docs/04-levels-progression.md`) ; un niveau n'est pas terminé sans elle.
+4. **Connecter l'audio (`src/audio/`) et le rendu (`src/render/`)** uniquement une fois la logique validée.
+5. **Commandes utiles** :
    - `npm run dev` : Lancer le serveur de développement.
    - `npm run test` : Exécuter la suite de tests Vitest.
    - `npm run typecheck` : Vérifier la compilation TypeScript (`tsc --noEmit`).
@@ -55,4 +56,4 @@ Avant d'implémenter une mécanique, consulte systématiquement la documentation
 - `docs/01-music-system.md` : Règles harmoniques, structure `MusicNoteToken`, gammes et mapping audio/visuel.
 - `docs/02-mvp-specs.md` : Spécifications des 4 machines de base, ordre de résolution d'un tick et définition du Niveau 1.
 - `docs/03-audio-engine.md` : Architecture Tone.js, gestion de la polyphonie, bus master et règles anti-saturation.
-- `docs/04-levels-progression.md` : Progression des Niveaux 2 à 5, spécifications des nouvelles machines (Diviseur, Fusionneur, Boucleur) et points de design à clarifier.
+- `docs/04-levels-progression.md` : Progression des Niveaux 2 à 5, spécifications des nouvelles machines (Diviseur, Fusionneur, Boucleur) journal des décisions de design et règle de la solution de référence testée.
