@@ -95,4 +95,6 @@ Le Transpositeur garde la particule **1 tick de plus** qu'un tapis. Exemple avec
 
 - La particule n'est acceptée que **par l'arrière** du Transpositeur.
 - Tant qu'il contient une particule, le Transpositeur n'en accepte pas d'autre (un seul item par case).
+- **Dépassement de la gamme :** si la particule est déjà sur le dernier degré de la gamme (`degree: 4` en pentatonique), la transposition passe à **l'octave supérieure** : `degree` revient à `0` et `octaveOffset` augmente de 1 (ex : La4 → Do5).
+  - Si `octaveOffset` vaut déjà `1` (octave maximale), la particule reste sur sa note (`degree: 4`, `octaveOffset: 1`) : le `TRANSPOSE` est quand même émis et la note rejouée.
 - Conséquence musicale : deux Transpositeurs consécutifs espacent les notes Ré et Mi de 2 ticks (2 doubles-croches) au lieu de 1.
