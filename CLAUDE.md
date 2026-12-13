@@ -49,3 +49,7 @@ src/
 - Toujours privilégier la **lisibilité visuelle** et le **feedback sonore immédiat** plutôt que la complexité graphique.
 - Ne pas ajouter de dépendances externes lourdes sans validation explicite.
 - Garder les performances fluides : réutiliser les objets graphiques PixiJS (object pooling) et éviter les allocations inutiles dans la boucle de rendu.
+
+## 7. Documentation de Référence (Game Design & Specs)
+Avant d'implémenter une mécanique, consulte systématiquement la documentation du projet :
+- `docs/01-music-system.md` : Règles harmoniques, structure `MusicNoteToken`, gammes et mapping audio/visuel.
