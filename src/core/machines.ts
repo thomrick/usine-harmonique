@@ -1,7 +1,7 @@
 import type { CollectorExpectation } from "./config/levels";
 import { opposite, rotateClockwise, rotateCounterClockwise, type Direction } from "./grid";
 import { isChord } from "./notes";
-import type { MusicNoteToken, Timbre } from "./types";
+import type { MusicNoteToken, Octave, Timbre } from "./types";
 
 /** Machines que le joueur peut poser, tourner et supprimer. */
 export type PlaceableKind = "belt" | "transposer" | "splitter" | "merger" | "looper";
@@ -20,6 +20,7 @@ export interface SourceMachine {
   readonly dir: Direction;
   readonly interval: number;
   readonly degree: number;
+  readonly octaveOffset: Octave;
   readonly timbre: Timbre;
   /** Token généré mais pas encore sorti (sortie bloquée), voir docs §3.2. */
   held: MusicNoteToken | null;
@@ -89,6 +90,7 @@ export type CollectorMachine = {
   readonly x: number;
   readonly y: number;
   readonly target: number;
+  readonly beatPeriod?: number;
   progress: number;
 } & CollectorExpectation;
 

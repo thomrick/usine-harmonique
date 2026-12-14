@@ -1,7 +1,7 @@
 import type { Direction } from "../grid";
 import type { PlaceableKind } from "../machines";
-import type { Timbre } from "../types";
-import { A_MINOR_PENTATONIC, C_MAJOR_PENTATONIC, D_DORIAN_PENTATONIC, type ScaleDefinition } from "./scales";
+import type { Octave, Timbre } from "../types";
+import { A_MINOR_PENTATONIC, C_MAJOR_PENTATONIC, D_DORIAN_PENTATONIC, F_MAJOR_PENTATONIC, type ScaleDefinition } from "./scales";
 
 export interface SourceSpec {
   readonly x: number;
@@ -9,6 +9,8 @@ export interface SourceSpec {
   readonly dir: Direction;
   readonly interval: number;
   readonly degree: number;
+  /** Octave des particules émises (0 si absent). */
+  readonly octaveOffset?: Octave;
   readonly timbre: Timbre;
 }
 
@@ -23,6 +25,8 @@ export type CollectorSpec = {
   readonly x: number;
   readonly y: number;
   readonly target: number;
+  /** Une note n'est valide que si elle est collectée à un tick multiple de `beatPeriod`. */
+  readonly beatPeriod?: number;
 } & CollectorExpectation;
 
 export interface LevelDefinition {
@@ -119,7 +123,34 @@ export const LEVEL_4: LevelDefinition = {
   hint: "Le Boucleur renvoie une copie par sa droite : referme la boucle avant le Transpositeur. Si ça frotte, change la longueur de la boucle.",
 };
 
+/**
+ * Niveau 5 « La Symphonie Mécanique » (examen) — voir docs/04-levels-progression.md.
+ * Source A (basse, Fa3 toutes les 8 ticks) et Source B (Fa4 toutes les 2 ticks) à gauche ;
+ * Accords, Mélodie et Basse à droite. Victoire : 3 jauges pleines et 2 mesures sans accroc.
+ */
+export const LEVEL_5: LevelDefinition = {
+  id: "level-5",
+  name: "La Symphonie Mécanique",
+  width: 16,
+  height: 10,
+  bpm: 118,
+  scale: F_MAJOR_PENTATONIC,
+  tools: ["belt", "transposer", "splitter", "merger", "looper"],
+  sources: [
+    { x: 0, y: 4, dir: "RIGHT", interval: 2, degree: 0, octaveOffset: 1, timbre: "sine" },
+    { x: 0, y: 9, dir: "RIGHT", interval: 8, degree: 0, octaveOffset: 0, timbre: "pluck" },
+  ],
+  collectors: [
+    { x: 15, y: 3, expectedChord: [7, 8], target: 8 },
+    { x: 15, y: 6, acceptedNotes: [6, 7, 8], target: 12 },
+    { x: 15, y: 9, expectedNote: 0, beatPeriod: 8, target: 8 },
+  ],
+  loopCycles: 3,
+  stableTicks: 32,
+  hint: "Zéro goulot : 2 mesures sans accroc. La Basse ne compte que sur les temps forts (trajet multiple de 8 cases).",
+};
+
 /** Progression, dans l'ordre de jeu. */
-export const LEVELS: readonly LevelDefinition[] = [LEVEL_1, LEVEL_2, LEVEL_3, LEVEL_4];
+export const LEVELS: readonly LevelDefinition[] = [LEVEL_1, LEVEL_2, LEVEL_3, LEVEL_4, LEVEL_5];
 
 export const findLevel = (id: string): LevelDefinition | undefined => LEVELS.find((level) => level.id === id);

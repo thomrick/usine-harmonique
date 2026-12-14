@@ -84,3 +84,52 @@ describe("Collecteur à ensemble de notes (acceptedNotes)", () => {
     }
   });
 });
+
+describe("Collecteur sur les temps forts (beatPeriod)", () => {
+  /** Source (0, 1) → `belts` tapis → Collecteur ; un Do toutes les 8 ticks. */
+  const sim = (belts: number) => {
+    const s = new Simulation(
+      makeLevel({
+        sources: [{ x: 0, y: 1, dir: "RIGHT", interval: 8, degree: 0, timbre: "pluck" }],
+        collectors: [{ x: belts + 1, y: 1, expectedNote: 0, beatPeriod: 4, target: 3 }],
+      }),
+    );
+    for (let x = 1; x <= belts; x++) s.place("belt", x, 1, "RIGHT");
+    return s;
+  };
+
+  it("valide une note collectée à un tick multiple de beatPeriod", () => {
+    const ticks = run(sim(4), 21);
+    const collected = ticks.flatMap((events, t) => ofType(events, "COLLECT_SUCCESS").map((e) => [t, e.progress]));
+    expect(collected).toEqual([
+      [4, 1],
+      [12, 2],
+      [20, 3],
+    ]);
+  });
+
+  it("rejette la bonne note hors du temps (COLLECT_FAIL)", () => {
+    const events = run(sim(3), 21).flat();
+    expect(ofType(events, "COLLECT_SUCCESS")).toEqual([]);
+    expect(ofType(events, "COLLECT_FAIL")).toHaveLength(3);
+  });
+});
+
+describe("Source à l'octave supérieure (octaveOffset)", () => {
+  it("émet ses particules à l'octave configurée (0 par défaut)", () => {
+    const level = makeLevel({
+      sources: [
+        { x: 0, y: 0, dir: "RIGHT", interval: 4, degree: 0, octaveOffset: 1, timbre: "sine" },
+        { x: 0, y: 2, dir: "RIGHT", interval: 4, degree: 0, timbre: "sine" },
+      ],
+    });
+    const s = new Simulation(level);
+    s.place("belt", 1, 0, "RIGHT");
+    s.place("belt", 1, 2, "RIGHT");
+    const spawns = ofType(run(s, 1).flat(), "SPAWN");
+    expect(spawns.map((e) => [e.y, e.token.octaveOffset])).toEqual([
+      [0, 1],
+      [2, 0],
+    ]);
+  });
+});

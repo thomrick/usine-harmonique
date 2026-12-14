@@ -17,7 +17,7 @@ kbd { font: 11px ui-monospace, monospace; padding: 1px 5px; border-radius: 4px; 
 #hud h1 { font-size: 16px; font-weight: 600; margin: 0 8px 0 0; opacity: 0.85; }
 .bpm { opacity: 0.7; font-variant-numeric: tabular-nums; }
 
-#hud-right { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+#hud-right { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; width: 340px; }
 .objective { display: flex; flex-direction: column; gap: 2px; text-align: right; font-size: 14px; background: #16213acc; padding: 8px 12px; border-radius: 10px; border: 1px solid #1e2a44; }
 .note { color: var(--note); font-weight: 700; }
 .banner { display: none; padding: 8px 14px; border-radius: 10px; background: #14532d; border: 1px solid #22c55e; font-weight: 600; }

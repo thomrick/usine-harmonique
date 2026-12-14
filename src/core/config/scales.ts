@@ -32,3 +32,12 @@ export const D_DORIAN_PENTATONIC: ScaleDefinition = {
   intervals: [0, 2, 3, 7, 9],
   noteNames: ["Ré", "Mi", "Fa", "La", "Si"],
 };
+
+/** Fa Majeur pentatonique, grave (Fa3) : Fa3 = 0, Sol4 = 6, La4 = 7, Do5 = 8 en index absolu. */
+export const F_MAJOR_PENTATONIC: ScaleDefinition = {
+  id: "f-major-pentatonic",
+  name: "Fa Majeur Pentatonique",
+  root: "F3",
+  intervals: [0, 2, 4, 7, 9],
+  noteNames: ["Fa", "Sol", "La", "Do", "Ré"],
+};

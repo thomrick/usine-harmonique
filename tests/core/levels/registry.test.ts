@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { createWorld, findLevel, LEVEL_1, LEVEL_2, LEVEL_3, LEVEL_4, LEVELS } from "../../../src/core";
+import { createWorld, findLevel, LEVEL_1, LEVEL_2, LEVEL_3, LEVEL_4, LEVEL_5, LEVELS } from "../../../src/core";
 
 describe("Liste des niveaux", () => {
   it("suit l'ordre de la progression, avec des ids uniques", () => {
-    expect(LEVELS).toEqual([LEVEL_1, LEVEL_2, LEVEL_3, LEVEL_4]);
+    expect(LEVELS).toEqual([LEVEL_1, LEVEL_2, LEVEL_3, LEVEL_4, LEVEL_5]);
     expect(new Set(LEVELS.map((l) => l.id)).size).toBe(LEVELS.length);
   });
 

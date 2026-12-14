@@ -19,7 +19,13 @@ export function noteExit(machine: CarrierMachine, token: MusicNoteToken, events:
 }
 
 /** Le collecteur absorbe la particule de la case `fromIndex` et met à jour sa jauge. */
-export function absorb(world: World, fromIndex: number, collector: CollectorMachine, events: GameEvent[]): void {
+export function absorb(
+  world: World,
+  fromIndex: number,
+  collector: CollectorMachine,
+  tick: number,
+  events: GameEvent[],
+): void {
   const slot = world.items[fromIndex];
   if (!slot) return;
   world.items[fromIndex] = null;
@@ -30,13 +36,24 @@ export function absorb(world: World, fromIndex: number, collector: CollectorMach
   if (isCarrier(carrier)) noteExit(carrier, token, events);
   events.push({ type: "MOVE", fromX: from.x, fromY: from.y, toX: x, toY: y, token });
 
-  scoreCollect(world, collector, token, events);
+  scoreCollect(world, collector, token, tick, events);
 }
 
-/** La particule `token` entre dans le collecteur : la jauge monte, ou retombe à 0. */
-export function scoreCollect(world: World, collector: CollectorMachine, token: MusicNoteToken, events: GameEvent[]): void {
+/** Le collecteur accepte-t-il `token` à ce tick ? (bonne note, et sur le temps si `beatPeriod`) */
+const isValidCollect = (world: World, collector: CollectorMachine, token: MusicNoteToken, tick: number): boolean =>
+  matchesExpectation(collector, token, world.scale.intervals.length) &&
+  (collector.beatPeriod === undefined || tick % collector.beatPeriod === 0);
+
+/** La particule `token` entre dans le collecteur au tick `tick` : la jauge monte, ou retombe à 0. */
+export function scoreCollect(
+  world: World,
+  collector: CollectorMachine,
+  token: MusicNoteToken,
+  tick: number,
+  events: GameEvent[],
+): void {
   const { x, y } = collector;
-  if (matchesExpectation(collector, token, world.scale.intervals.length)) {
+  if (isValidCollect(world, collector, token, tick)) {
     collector.progress = Math.min(collector.progress + 1, collector.target);
     events.push({ type: "COLLECT_SUCCESS", x, y, token, progress: collector.progress, target: collector.target });
   } else {

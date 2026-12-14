@@ -12,6 +12,7 @@ import {
 import { noteColor } from "./render/palette";
 import { Stage } from "./render/stage";
 import { Hud } from "./ui/hud";
+import { noteLabel } from "./ui/note-label";
 import { mountLevelSelect } from "./ui/level-select";
 import { PlacementController } from "./ui/placement";
 import { Toolbar } from "./ui/toolbar";
@@ -59,8 +60,9 @@ async function boot(): Promise<void> {
       x: c.x,
       y: c.y,
       kind: expectationKind(c),
+      onBeat: c.beatPeriod !== undefined,
       notes: expectedNotes(c).map((index) => ({
-        name: level.scale.noteNames[index % scaleLength] ?? "?",
+        name: noteLabel(index, level),
         color: toCssColor(noteColor(index, scaleLength)),
       })),
       target: c.target,
@@ -68,6 +70,13 @@ async function boot(): Promise<void> {
     ...(level.stableTicks ? { stableTicks: level.stableTicks } : {}),
     ...(next ? { onNext: () => goToLevel(next.id) } : {}),
   });
+
+  // La grille ne passe pas sous le panneau d'objectifs (Niveau 5 : 16 colonnes).
+  const objectives = requireElement("hud-right");
+  const reserve = () => stage.setReservedRight(window.innerWidth - objectives.getBoundingClientRect().left);
+  new ResizeObserver(reserve).observe(objectives);
+  window.addEventListener("resize", reserve);
+  reserve();
 
   const audio = new AudioSystem(level, (tick, time) => {
     const events = simulation.step(tick);

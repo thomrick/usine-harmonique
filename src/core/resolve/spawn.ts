@@ -8,7 +8,7 @@ import { feedMerger, mergerEntry } from "./merger";
 const createToken = (world: World, source: SourceMachine): MusicNoteToken => ({
   id: createTokenId(world),
   degree: source.degree,
-  octaveOffset: 0,
+  octaveOffset: source.octaveOffset,
   timbre: source.timbre,
 });
 

@@ -30,6 +30,7 @@ export class Stage {
   private readonly preview = new PreviewView();
   private layout: Layout = { cell: 1, originX: 0, originY: 0 };
   private screenKey = "";
+  private reservedRight = 0;
   private lastTickAt = Number.NEGATIVE_INFINITY;
   private pointerListener: ((event: CellPointerEvent) => void) | null = null;
 
@@ -109,6 +110,11 @@ export class Stage {
     this.labels.spawn(x + dx * 0.55, y + dy * 0.55, `+${ticks}`, COLORS.blocked);
   }
 
+  /** Largeur (px) du panneau d'objectifs à droite, que la grille ne doit pas recouvrir. */
+  setReservedRight(px: number): void {
+    this.reservedRight = Math.max(0, Math.round(px));
+  }
+
   removeToken(id: string): void {
     this.tokens.remove(id);
   }
@@ -145,10 +151,10 @@ export class Stage {
 
   private frame(dt: number): void {
     const { width, height } = this.app.screen;
-    const key = `${width}x${height}`;
+    const key = `${width}x${height}:${this.reservedRight}`;
     if (key !== this.screenKey) {
       this.screenKey = key;
-      this.layout = computeLayout(width, height, this.world);
+      this.layout = computeLayout(width, height, this.world, this.reservedRight);
       this.grid.layout(this.layout);
       this.machines.setLayout(this.layout);
       this.preview.relayout(this.layout);

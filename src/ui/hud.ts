@@ -10,6 +10,8 @@ export interface CollectorGoal {
   readonly x: number;
   readonly y: number;
   readonly kind: ExpectationKind;
+  /** La note ne compte que sur les temps forts (`beatPeriod`). */
+  readonly onBeat?: boolean;
   readonly notes: readonly GoalNote[];
   readonly target: number;
 }
@@ -34,13 +36,14 @@ const TICKS_PER_BAR = 16;
 
 const describeGoal = (goal: CollectorGoal): string => {
   const notes = goal.notes.map((n) => `<span class="note" style="--note:${n.color}">${n.name}</span>`);
+  const onBeat = goal.onBeat ? " sur les temps forts" : "";
   switch (goal.kind) {
     case "chord":
-      return `${goal.target} × accords ${notes.join("+")} d'affilée`;
+      return `${goal.target} × accords ${notes.join("+")}${onBeat} d'affilée`;
     case "set":
-      return `${goal.target} notes parmi ${notes.join(", ")} d'affilée`;
+      return `${goal.target} notes parmi ${notes.join(", ")}${onBeat} d'affilée`;
     case "note":
-      return `${goal.target} × ${notes.join("")} d'affilée`;
+      return `${goal.target} × ${notes.join("")}${onBeat} d'affilée`;
   }
 };
 
@@ -97,7 +100,8 @@ export class Hud {
 
     this.banner.className = "banner";
     const text = document.createElement("span");
-    text.textContent = `${info.levelName} réussi !`;
+    // Dernier niveau : l'usine continue de jouer, sans condition d'échec.
+    text.textContent = info.onNext ? `${info.levelName} réussi !` : `${info.levelName} réussi ! Écoute libre…`;
     this.banner.append(text);
     const { onNext } = info;
     if (onNext) {

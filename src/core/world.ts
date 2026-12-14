@@ -49,7 +49,7 @@ export function createWorld(level: LevelDefinition): World {
     version: 0,
   };
   for (const s of level.sources) {
-    putFixed(world, { kind: "source", ...s, held: null });
+    putFixed(world, { kind: "source", ...s, octaveOffset: s.octaveOffset ?? 0, held: null });
   }
   for (const c of level.collectors) {
     putFixed(world, { kind: "collector", ...c, progress: 0 });

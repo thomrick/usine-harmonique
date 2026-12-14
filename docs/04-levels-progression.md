@@ -126,12 +126,13 @@ Combiner toutes les mécaniques apprises pour orchestrer un morceau complet à *
 - **Gamme :** Fa Majeur Pentatonique (F3) — Fa, Sol, La, Do, Ré.
 - **Tempo :** 118 BPM.
 - **Carte :**
-  - **Source A** (Grave, timbre `pluck`) : émet une basse lente, Fa3 (`degree: 0`, `octaveOffset: 0`), tous les 8 ticks.
-  - **Source B** (Médium, timbre `sine`) : émet un Fa4 (`degree: 0`, `octaveOffset: 1`) tous les 2 ticks.
+  - **Source A** (Grave, timbre `pluck`) en (0, 9), vers la droite : émet une basse lente, Fa3 (`degree: 0`, `octaveOffset: 0`), tous les 8 ticks.
+  - **Source B** (Médium, timbre `sine`) en (0, 4), vers la droite : émet un Fa4 (`degree: 0`, `octaveOffset: 1`) tous les 2 ticks.
   - **3 Collecteurs distincts** à alimenter simultanément (les notes sont données en [index absolu](#index-absolu-dune-note)) :
-    1. **Basse** : 8 Fa3 (`expectedNote: 0`) **sur les temps forts** (`beatPeriod: 8` : une note n'est valide que si elle est collectée à un tick multiple de 8). Le trajet depuis la Source doit donc durer un multiple de 8 ticks.
-    2. **Mélodie** : 12 notes de l'arpège Sol4, La4, Do5 (`acceptedNotes: [6, 7, 8]`), issues d'une boucle d'arpège. Un Boucleur laisse sortir chaque note intermédiaire : un collecteur « Do5 seulement » serait impossible à satisfaire.
-    3. **Accords** : 8 Accords [La4, Do5] (`expectedChord: [7, 8]`) synchronisés via un Fusionneur.
+    1. **Basse**, en (15, 9) : 8 Fa3 (`expectedNote: 0`) **sur les temps forts** (`beatPeriod: 8` : une note n'est valide que si elle est collectée à un tick multiple de 8, sinon `COLLECT_FAIL`). Le trajet depuis la Source doit donc durer un multiple de 8 ticks. La ligne droite fait 14 cases : il faut un détour de 2 cases.
+    2. **Mélodie**, en (15, 6) : 12 notes de l'arpège Sol4, La4, Do5 (`acceptedNotes: [6, 7, 8]`), dans n'importe quel ordre. La boucle d'arpège est la solution musicale suggérée, **pas une obligation** : des Sol4 produits par un seul Transpositeur sont aussi valides. (Un Boucleur laisse sortir chaque note intermédiaire : un collecteur « Do5 seulement » serait impossible à satisfaire avec une boucle.)
+    3. **Accords**, en (15, 3) : 8 Accords [La4, Do5] (`expectedChord: [7, 8]`) synchronisés via un Fusionneur.
+  - Les Sources sont à gauche, les trois Collecteurs alignés à droite : le joueur organise toute l'usine.
 
 ### Condition de victoire
 
@@ -141,10 +142,20 @@ Combiner toutes les mécaniques apprises pour orchestrer un morceau complet à *
 
 ### Pistes de résolution
 
-- Un Diviseur sépare le flux rapide de la Source B : une moitié vers la boucle d'arpège, l'autre vers un second Diviseur qui alimente les branches La4 (2 Transpositeurs) et Do5 (3 Transpositeurs) du Fusionneur. Le second Diviseur reçoit une particule tous les 4 ticks, comme au Niveau 3 : même raisonnement de compensation.
-- Pour la boucle de Mélodie, un Transpositeur avant le Boucleur et un autre sur le chemin de retour répartissent la charge (un seul Transpositeur saturerait).
+- **Accords :** un premier Diviseur sépare le flux de la Source B (une particule toutes les 2 ticks) en deux moitiés, toutes les 4 ticks chacune. L'une alimente un second Diviseur, qui nourrit les branches La4 (2 Transpositeurs) et Do5 (3 Transpositeurs) du Fusionneur. Comme au Niveau 3, la branche droite part 4 ticks après la gauche.
+  - Les deux branches relient les mêmes cases, donc leurs longueurs ont la même parité. Comme elles diffèrent d'**un** Transpositeur, une synchronisation exacte est impossible : l'écart minimal est de 1 tick, absorbé par la tolérance du Fusionneur.
+  - Vérifié par simulation : par exemple, branche gauche avec 2 Transpositeurs et 14 cases, branche droite avec 3 Transpositeurs et 10 cases → aucun `FUSE_FAIL`, aucun `BLOCKED`.
+- **Mélodie :** l'autre moitié du flux (une particule toutes les 4 ticks) est **trop dense pour une boucle d'arpège**. Le Transpositeur du chemin de retour devrait traiter 2 copies toutes les 4 ticks, espacées d'exactement 2 ticks, ce qui exige `P ≡ 2 (mod 4)`. Or `P` est toujours impair (voir Niveau 4) : la boucle frotte quelle que soit sa longueur (vérifié par simulation).
+  - Il faut donc un **troisième Diviseur** : une moitié (toutes les 8 ticks) entre dans la boucle, qui suit alors les règles du Niveau 4 (`P mod 8 ∈ {3, 5}`, plus petite boucle : 10 cases). L'autre moitié doit aussi finir dans le collecteur de Mélodie : en Sol4 direct (1 Transpositeur), ou dans une seconde boucle (double canon).
+  - La boucle ne contient qu'**un** Transpositeur, sur le chemin de retour, et un autre est placé **en amont de la jonction**, hors de la boucle (Fa4 → Sol4). Si ce premier Transpositeur était dans la boucle, chaque tour monterait de 2 degrés (Sol4, Do5, Ré5) et Ré5 serait rejeté.
+- **Basse :** le trajet de la Source A au collecteur doit durer un multiple de 8 ticks (8 ou 16 cases, un Transpositeur compte pour 2).
 
-> ⚠️ **Jouabilité non encore prouvée.** Avec une Source B toutes les 2 ticks et la règle « zéro `BLOCKED` Sources comprises », le niveau est très tendu. La solution de référence doit le confirmer avant toute implémentation de l'interface. À défaut, options de repli dans l'ordre : exclure les `BLOCKED` des Sources de la condition de victoire, puis passer la Source B à 4 ticks.
+- **Solution de référence (jouabilité prouvée) :** victoire au tick 79, sans aucun `BLOCKED` (Sources comprises), `FUSE_FAIL` ni `COLLECT_FAIL`. Elle utilise les 7 machines :
+  - Diviseur 1 (1, 4) ; vers le haut, tapis (1, 3) → Diviseur 2 (2, 3) ;
+  - losange des Accords : branche haute par la ligne 1 avec 3 Transpositeurs (Do5), branche basse par la ligne 4 avec 2 Transpositeurs (La4), 2 cases plus courte → Fusionneur (14, 3) ;
+  - vers le bas, Diviseur 3 (1, 5) orienté vers le bas : d'un côté une ligne directe par la ligne 5 (1 Transpositeur → Sol4) qui entre dans le collecteur de Mélodie par le haut ; de l'autre, la descente (0, 5–6), un Transpositeur (1, 7) hors boucle, puis une boucle de 10 cases Jonction (2, 7) → Boucleur (6, 7), retour par la ligne 8 avec un Transpositeur ; la sortie du Boucleur suit la ligne 7 et entre par le bas ;
+  - Basse : ligne 9 avec un détour par (13, 8)–(14, 8), soit 16 cases.
+- **Contre-exemples testés :** Basse en ligne droite (`COLLECT_FAIL` à chaque note, hors temps fort) ; branches du losange de même longueur (`FUSE_FAIL`) ; boucle alimentée toutes les 4 ticks sans 3ᵉ Diviseur (elle frotte sans fin).
 
 ---
 
@@ -235,7 +246,7 @@ Le Diviseur et le Boucleur traitent un Accord comme une particule ordinaire.
 
 ## Journal des décisions
 
-Écarts relevés dans les consignes initiales et décisions prises (décembre 2026 ; n° 11 à 14 : implémentation du Niveau 4).
+Écarts relevés dans les consignes initiales et décisions prises (décembre 2026 ; n° 11 à 14 : implémentation du Niveau 4 ; n° 15 à 20 : Niveau 5).
 
 | # | Point relevé | Décision |
 | --- | --- | --- |
@@ -253,3 +264,9 @@ Le Diviseur et le Boucleur traitent un Accord comme une particule ordinaire.
 | 12 | Niveau 4 : `P mod 8 ∈ {2, 3, 5, 6}` était une estimation. | Confirmé par la simulation. Par parité, `P` est impair : seuls `{3, 5}` sont atteignables, et la plus petite boucle valide fait 10 cases. |
 | 13 | Niveau 4 : une boucle mal réglée frotte (`BLOCKED`) mais gagne quand même, parfois plus vite. | Fenêtre de stabilité `stableTicks: 16` (1 mesure sans accroc), mécanisme générique repris au Niveau 5 avec 32 ticks. Victoire verrouillée et annoncée par `LEVEL_COMPLETE`. |
 | 14 | Boucleur : son de l'événement `ECHO` non précisé. | La copie rejoue sa note à vélocité `1 − 0,15 × echo` ; ses transpositions suivantes gardent cette vélocité. Visuellement, l'écho pâlit de la même façon. |
+| 15 | Niveau 5 : une boucle de Mélodie alimentée toutes les 4 ticks frotte toujours (il faudrait `P ≡ 2 mod 4`, or `P` est impair). | On garde la Source B à 2 ticks. Les pistes de résolution passent par un 3ᵉ Diviseur : une moitié vers la boucle (toutes les 8 ticks), l'autre en Sol4 direct ou vers une seconde boucle. |
+| 16 | Niveau 5 : la Mélodie peut être faite sans Boucleur (Sol4 via un seul Transpositeur). | Le Boucleur reste **optionnel** : la boucle d'arpège est la solution musicale suggérée, pas une contrainte. |
+| 17 | Niveau 5 : « un Transpositeur avant le Boucleur et un autre sur le retour » est ambigu. | Le premier est en amont de la jonction, hors de la boucle ; sinon chaque tour monte de 2 degrés et Ré5 est rejeté. |
+| 18 | Niveau 5 : losange La4 / Do5 (1 Transpositeur d'écart). | Synchronisation exacte impossible par parité ; l'écart de 1 tick est absorbé par la tolérance du Fusionneur. Une Basse hors temps fort est un `COLLECT_FAIL`. |
+| 19 | Niveau 5 : positions des Sources et des Collecteurs non définies. | Sources à gauche (B en (0, 4), A en (0, 9)), Collecteurs alignés à droite (Accords (15, 3), Mélodie (15, 6), Basse (15, 9)). La Basse en ligne droite tombe hors temps fort : le détour fait partie du puzzle. |
+| 20 | Niveau 5 : notes de plusieurs octaves dans le HUD (Fa3 et Fa4 s'appelaient tous deux « Fa »). | Le HUD affiche l'octave (Sol4, Do5, Fa3) dès qu'un niveau mélange plusieurs octaves, et précise « sur les temps forts ». En Écoute Libre, la bannière l'annonce et l'usine continue de jouer. |
