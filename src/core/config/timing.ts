@@ -14,5 +14,8 @@ export const DEFAULT_TIMING: TimingConfig = {
 /** Fenêtre (en ticks) pendant laquelle le Fusionneur attend la seconde particule. */
 export const MERGER_TOLERANCE = 1;
 
+/** Nombre de passages d'un Boucleur quand le niveau ne le précise pas (docs/04 §Boucleur). */
+export const DEFAULT_LOOP_CYCLES = 3;
+
 export const ticksPerBar = (config: TimingConfig): number =>
   config.ticksPerBeat * config.beatsPerBar;

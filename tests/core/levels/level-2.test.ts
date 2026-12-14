@@ -79,7 +79,7 @@ describe("Niveau 2 « Contrepoint » — solution de référence", () => {
     buildLevel2(sim, { ...REFERENCE, splitter: false });
     expect(ticksToWin(sim, 400)).toBeNull();
     const mi = sim.world.machines.find((m) => m?.kind === "collector" && m.expectedNote === 3);
-    expect(mi).toMatchObject({ progress: 0, completed: false });
+    expect(mi).toMatchObject({ progress: 0 });
   });
 
   it("contre-exemple : branches inversées — chaque collecteur reçoit la mauvaise note", () => {

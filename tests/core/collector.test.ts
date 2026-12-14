@@ -55,3 +55,32 @@ describe("Collecteur (Niveau 1)", () => {
     expect(ofType(events, "COLLECT_SUCCESS").map((e) => [e.x, e.y, e.progress])).toEqual([[3, 2, 1]]);
   });
 });
+
+describe("Collecteur à ensemble de notes (acceptedNotes)", () => {
+  const sim = (degree: number) => {
+    const s = new Simulation(
+      makeLevel({
+        sources: [{ x: 0, y: 1, dir: "RIGHT", interval: 2, degree, timbre: "sine" }],
+        collectors: [{ x: 2, y: 1, acceptedNotes: [1, 2, 3], target: 2 }],
+      }),
+    );
+    s.place("belt", 1, 1, "RIGHT");
+    return s;
+  };
+
+  it("accepte n'importe quelle note de l'ensemble", () => {
+    for (const degree of [1, 2, 3]) {
+      const s = sim(degree);
+      expect(ofType(run(s, 4).flat(), "COLLECT_SUCCESS").map((e) => e.progress)).toEqual([1, 2]);
+      expect(s.completed).toBe(true);
+    }
+  });
+
+  it("rejette une note hors de l'ensemble (COLLECT_FAIL)", () => {
+    for (const degree of [0, 4]) {
+      const events = run(sim(degree), 4).flat();
+      expect(ofType(events, "COLLECT_SUCCESS")).toEqual([]);
+      expect(ofType(events, "COLLECT_FAIL")).toHaveLength(2);
+    }
+  });
+});

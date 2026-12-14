@@ -1,4 +1,5 @@
 import type { LevelDefinition } from "./config/levels";
+import { DEFAULT_LOOP_CYCLES } from "./config/timing";
 import type { ScaleDefinition } from "./config/scales";
 import { cellIndex, inBounds, type GridSize } from "./grid";
 import { clearMerger, type Machine, type PlaceableKind } from "./machines";
@@ -16,6 +17,14 @@ export interface ItemSlot {
 export interface World extends GridSize {
   readonly scale: ScaleDefinition;
   readonly tools: readonly PlaceableKind[];
+  /** Passages d'une particule dans un Boucleur avant sa sortie définitive. */
+  readonly loopCycles: number;
+  /** Ticks consécutifs sans accroc exigés pour la victoire (0 : aucune exigence). */
+  readonly stableTicks: number;
+  /** Ticks consécutifs écoulés sans accroc (BLOCKED, COLLECT_FAIL, FUSE_FAIL). */
+  calmTicks: number;
+  /** Verrouillé à true au tick de la victoire. */
+  won: boolean;
   readonly machines: (Machine | null)[];
   readonly items: (ItemSlot | null)[];
   nextTokenId: number;
@@ -30,6 +39,10 @@ export function createWorld(level: LevelDefinition): World {
     height: level.height,
     scale: level.scale,
     tools: level.tools,
+    loopCycles: level.loopCycles ?? DEFAULT_LOOP_CYCLES,
+    stableTicks: level.stableTicks ?? 0,
+    calmTicks: 0,
+    won: false,
     machines: new Array<Machine | null>(size).fill(null),
     items: new Array<ItemSlot | null>(size).fill(null),
     nextTokenId: 0,
@@ -39,7 +52,7 @@ export function createWorld(level: LevelDefinition): World {
     putFixed(world, { kind: "source", ...s, held: null });
   }
   for (const c of level.collectors) {
-    putFixed(world, { kind: "collector", ...c, progress: 0, completed: false });
+    putFixed(world, { kind: "collector", ...c, progress: 0 });
   }
   return world;
 }
@@ -72,19 +85,21 @@ export function itemAt(world: World, x: number, y: number): ItemSlot | null {
 export function resetRun(world: World): void {
   world.items.fill(null);
   world.nextTokenId = 0;
+  world.calmTicks = 0;
+  world.won = false;
   for (const machine of world.machines) {
     if (machine?.kind === "source") machine.held = null;
     if (machine?.kind === "splitter") machine.nextSide = "LEFT";
     if (machine?.kind === "merger") clearMerger(machine);
-    if (machine?.kind === "collector") {
-      machine.progress = 0;
-      machine.completed = false;
-    }
+    if (machine?.kind === "collector") machine.progress = 0;
   }
 }
 
-/** Niveau gagné : tous les collecteurs ont atteint leur cible au moins une fois. */
-export function isComplete(world: World): boolean {
+/** Toutes les jauges sont pleines en ce moment. */
+export function gaugesFull(world: World): boolean {
   const collectors = world.machines.filter((m) => m?.kind === "collector");
-  return collectors.length > 0 && collectors.every((m) => m?.kind === "collector" && m.completed);
+  return collectors.length > 0 && collectors.every((m) => m?.kind === "collector" && m.progress >= m.target);
 }
+
+/** Niveau gagné (verrouillé au tick de la victoire, voir resolve/victory.ts). */
+export const isComplete = (world: World): boolean => world.won;

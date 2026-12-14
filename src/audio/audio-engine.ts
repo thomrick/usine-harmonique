@@ -9,7 +9,7 @@ import {
   createTimbreVoices,
 } from "./instruments";
 import { MixBus } from "./mix-bus";
-import { degreeToMidi, midiToNote, tokenToNotes } from "./notes";
+import { degreeToMidi, echoVelocity, midiToNote, tokenToNotes } from "./notes";
 
 /**
  * Sonorise les événements de la simulation au temps audio exact, sans jamais
@@ -17,7 +17,9 @@ import { degreeToMidi, midiToNote, tokenToNotes } from "./notes";
  * SPAWN / TRANSPOSE → note de la particule, COLLECT_SUCCESS → cloche dans la réverb,
  * COLLECT_FAIL → note attendue + seconde mineure, BLOCKED → un clic étouffé par tick,
  * SPLIT → clic percussif panoramiqué du côté de l'aiguillage (un par côté et par tick),
- * FUSE → l'Accord avec une enveloppe riche, FUSE_FAIL → la note perdue + seconde mineure.
+ * FUSE → l'Accord avec une enveloppe riche, FUSE_FAIL → la note perdue + seconde mineure,
+ * ECHO → la copie rejouée comme un délai. La vélocité d'une note baisse avec ses passages
+ * dans un Boucleur (`1 − 0,15 × echo`).
  */
 export class AudioEngine {
   private readonly bus = new MixBus();
@@ -59,7 +61,8 @@ export class AudioEngine {
       switch (event.type) {
         case "SPAWN":
         case "TRANSPOSE":
-          trigger(this.voices[event.token.timbre], event.token.timbre, this.notes(event.token), "8n", 0.7);
+        case "ECHO":
+          trigger(this.voices[event.token.timbre], event.token.timbre, this.notes(event.token), "8n", 0.7 * echoVelocity(event.token));
           break;
         case "COLLECT_SUCCESS":
           trigger(this.bell, "bell", this.notes(event.token), "4n", 0.8);
@@ -86,6 +89,7 @@ export class AudioEngine {
         case "BEAT":
         case "MOVE":
         case "FUSE_OFFSET":
+        case "LEVEL_COMPLETE":
           break;
       }
     }

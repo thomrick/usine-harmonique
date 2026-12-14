@@ -20,6 +20,8 @@ export const COLORS = {
   splitterAccent: 0x2dd4bf,
   merger: 0x2a3446,
   mergerAccent: 0xcbd5e1,
+  looper: 0x3a2a12,
+  looperAccent: 0xfbbf24,
   source: 0x1e293b,
   collector: 0x1e293b,
   text: 0xe2e8f0,

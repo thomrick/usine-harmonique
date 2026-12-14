@@ -48,9 +48,17 @@ export type GameEvent =
       readonly side: SplitSide;
       readonly ticks: number;
     }
+  /** Le Boucleur (x, y) laisse partir une copie par sa droite ; `token` = la copie (echo ≥ 1). */
+  | { readonly type: "ECHO"; readonly x: number; readonly y: number; readonly token: MusicNoteToken }
   | { readonly type: "COLLECT_FAIL"; readonly x: number; readonly y: number; readonly token: MusicNoteToken }
-  | { readonly type: "BLOCKED"; readonly x: number; readonly y: number; readonly token: MusicNoteToken };
+  | { readonly type: "BLOCKED"; readonly x: number; readonly y: number; readonly token: MusicNoteToken }
+  /** Émis une seule fois, au tick de la victoire (jauges pleines et fenêtre de stabilité tenue). */
+  | { readonly type: "LEVEL_COMPLETE" };
 
 export type GameEventType = GameEvent["type"];
 
 export type EventOfType<T extends GameEventType> = Extract<GameEvent, { type: T }>;
+
+/** Un accroc interrompt la fenêtre de stabilité (docs/04 §Niveau 4 et §Niveau 5). */
+export const isDisturbance = (event: GameEvent): boolean =>
+  event.type === "BLOCKED" || event.type === "COLLECT_FAIL" || event.type === "FUSE_FAIL";

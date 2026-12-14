@@ -9,4 +9,6 @@ export interface MusicNoteToken {
   timbre: Timbre;
   /** Présent si la particule est un Accord : index absolus triés ; degree / octaveOffset = note la plus grave. */
   chordDegrees?: number[];
+  /** Nombre de passages déjà effectués dans un Boucleur (0 si absent) : compteur et vélocité audio. */
+  echo?: number;
 }

@@ -1,14 +1,15 @@
-import type { GameEvent } from "../core";
+import { isDisturbance, type ExpectationKind, type GameEvent } from "../core";
 
 export interface GoalNote {
   readonly name: string;
   readonly color: string;
 }
 
-/** Objectif d'un collecteur, tel qu'affiché dans le HUD : une note, ou un Accord (plusieurs). */
+/** Objectif d'un collecteur, tel qu'affiché dans le HUD : une note, un Accord, ou une note parmi plusieurs. */
 export interface CollectorGoal {
   readonly x: number;
   readonly y: number;
+  readonly kind: ExpectationKind;
   readonly notes: readonly GoalNote[];
   readonly target: number;
 }
@@ -17,6 +18,8 @@ export interface ObjectiveInfo {
   readonly levelName: string;
   readonly hint?: string;
   readonly goals: readonly CollectorGoal[];
+  /** Fenêtre de stabilité exigée pour la victoire, en ticks (absent : aucune). */
+  readonly stableTicks?: number;
   /** Action du bouton « Niveau suivant » (absent au dernier niveau). */
   readonly onNext?: () => void;
 }
@@ -27,14 +30,32 @@ interface GoalRow {
   completed: boolean;
 }
 
+const TICKS_PER_BAR = 16;
+
+const describeGoal = (goal: CollectorGoal): string => {
+  const notes = goal.notes.map((n) => `<span class="note" style="--note:${n.color}">${n.name}</span>`);
+  switch (goal.kind) {
+    case "chord":
+      return `${goal.target} × accords ${notes.join("+")} d'affilée`;
+    case "set":
+      return `${goal.target} notes parmi ${notes.join(", ")} d'affilée`;
+    case "note":
+      return `${goal.target} × ${notes.join("")} d'affilée`;
+  }
+};
+
 /**
- * Panneau d'objectifs (une jauge par collecteur), bannière de victoire et messages d'erreur.
- * Suit les événements au temps audible ; une jauge pleine reste acquise, comme dans `core`.
+ * Panneau d'objectifs (une jauge par collecteur, la fenêtre de stabilité éventuelle),
+ * bannière de victoire et messages d'erreur. Suit les événements au temps audible :
+ * la victoire vient de LEVEL_COMPLETE, décidée par `core`.
  */
 export class Hud {
   private readonly rows = new Map<string, GoalRow>();
   private readonly banner = document.createElement("div");
   private readonly status = document.createElement("div");
+  private readonly calm: { readonly count: HTMLSpanElement; readonly target: number } | null;
+  private calmTicks = 0;
+  private won = false;
   private statusTimer: number | undefined;
 
   constructor(host: HTMLElement, info: ObjectiveInfo) {
@@ -47,14 +68,24 @@ export class Hud {
       const line = document.createElement("span");
       line.className = "goal";
       const label = document.createElement("span");
-      const notes = goal.notes.map((n) => `<span class="note" style="--note:${n.color}">${n.name}</span>`).join("+");
-      const what = goal.notes.length > 1 ? `accords ${notes}` : notes;
-      label.innerHTML = `${goal.target} × ${what} d'affilée`;
+      label.innerHTML = describeGoal(goal);
       const count = document.createElement("span");
       count.className = "count";
       line.append(label, count);
       panel.append(line);
       this.rows.set(`${goal.x},${goal.y}`, { goal, count, completed: false });
+    }
+
+    this.calm = info.stableTicks ? { count: document.createElement("span"), target: info.stableTicks } : null;
+    if (this.calm) {
+      const line = document.createElement("span");
+      line.className = "goal";
+      const label = document.createElement("span");
+      const bars = this.calm.target / TICKS_PER_BAR;
+      label.textContent = Number.isInteger(bars) ? `${bars} mesure${bars > 1 ? "s" : ""} sans accroc` : `${this.calm.target} ticks sans accroc`;
+      this.calm.count.className = "count";
+      line.append(label, this.calm.count);
+      panel.append(line);
     }
 
     if (info.hint) {
@@ -80,17 +111,20 @@ export class Hud {
     this.reset();
   }
 
+  /** Événements d'un tick (appelé une fois par tick, même sans événement). */
   handle(events: readonly GameEvent[]): void {
+    this.calmTicks = events.some(isDisturbance) ? 0 : this.calmTicks + 1;
+    this.setCalm();
     for (const event of events) {
+      if (event.type === "LEVEL_COMPLETE") this.won = true;
       if (event.type !== "COLLECT_SUCCESS" && event.type !== "COLLECT_FAIL") continue;
       const row = this.rows.get(`${event.x},${event.y}`);
       if (!row) continue;
       const value = event.type === "COLLECT_SUCCESS" ? event.progress : 0;
-      if (value >= row.goal.target) row.completed = true;
+      row.completed = value >= row.goal.target;
       this.setProgress(row, value);
     }
-    const won = this.rows.size > 0 && [...this.rows.values()].every((row) => row.completed);
-    this.banner.classList.toggle("visible", won);
+    this.banner.classList.toggle("visible", this.won);
   }
 
   reset(): void {
@@ -98,6 +132,9 @@ export class Hud {
       row.completed = false;
       this.setProgress(row, 0);
     }
+    this.calmTicks = 0;
+    this.won = false;
+    this.setCalm();
     this.banner.classList.remove("visible");
   }
 
@@ -106,6 +143,13 @@ export class Hud {
     this.status.classList.add("visible");
     window.clearTimeout(this.statusTimer);
     this.statusTimer = window.setTimeout(() => this.status.classList.remove("visible"), 2200);
+  }
+
+  private setCalm(): void {
+    if (!this.calm) return;
+    const value = Math.min(this.calmTicks, this.calm.target);
+    this.calm.count.textContent = `${value} / ${this.calm.target}`;
+    this.calm.count.classList.toggle("done", value >= this.calm.target);
   }
 
   private setProgress(row: GoalRow, value: number): void {

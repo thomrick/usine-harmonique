@@ -1,5 +1,6 @@
 import { AudioSystem } from "./audio/audio-system";
 import {
+  expectationKind,
   expectedNotes,
   findLevel,
   LEVELS,
@@ -57,12 +58,14 @@ async function boot(): Promise<void> {
     goals: level.collectors.map((c) => ({
       x: c.x,
       y: c.y,
+      kind: expectationKind(c),
       notes: expectedNotes(c).map((index) => ({
         name: level.scale.noteNames[index % scaleLength] ?? "?",
         color: toCssColor(noteColor(index, scaleLength)),
       })),
       target: c.target,
     })),
+    ...(level.stableTicks ? { stableTicks: level.stableTicks } : {}),
     ...(next ? { onNext: () => goToLevel(next.id) } : {}),
   });
 

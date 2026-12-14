@@ -14,6 +14,7 @@ const TOOL_LABELS: Readonly<Record<Tool, string>> = {
   transposer: "Transpositeur +1",
   splitter: "Diviseur",
   merger: "Fusionneur",
+  looper: "Boucleur",
   delete: "Supprimer",
 };
 

@@ -23,3 +23,12 @@ export const A_MINOR_PENTATONIC: ScaleDefinition = {
   intervals: [0, 3, 5, 7, 10],
   noteNames: ["La", "Do", "Ré", "Mi", "Sol"],
 };
+
+/** Ré Dorien pentatonique : sous-ensemble du mode Dorien, `+1` donne Ré → Mi → Fa → La. */
+export const D_DORIAN_PENTATONIC: ScaleDefinition = {
+  id: "d-dorian-pentatonic",
+  name: "Ré Dorien Pentatonique",
+  root: "D4",
+  intervals: [0, 2, 3, 7, 9],
+  noteNames: ["Ré", "Mi", "Fa", "La", "Si"],
+};

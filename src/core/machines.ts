@@ -4,7 +4,7 @@ import { isChord } from "./notes";
 import type { MusicNoteToken, Timbre } from "./types";
 
 /** Machines que le joueur peut poser, tourner et supprimer. */
-export type PlaceableKind = "belt" | "transposer" | "splitter" | "merger";
+export type PlaceableKind = "belt" | "transposer" | "splitter" | "merger" | "looper";
 
 /** Côté d'une machine, relatif à son orientation (sorties du Diviseur, entrées du Fusionneur). */
 export type SplitSide = "LEFT" | "RIGHT";
@@ -73,14 +73,23 @@ export interface MergerMachine {
   readonly expired: Record<SplitSide, number | null>;
 }
 
+/**
+ * Boucleur : entrée par l'arrière, sortie principale vers l'avant, copie (écho) vers la droite.
+ * Sans état propre : le nombre de passages est porté par la particule (`echo`).
+ */
+export interface LooperMachine {
+  readonly kind: "looper";
+  readonly x: number;
+  readonly y: number;
+  dir: Direction;
+}
+
 export type CollectorMachine = {
   readonly kind: "collector";
   readonly x: number;
   readonly y: number;
   readonly target: number;
   progress: number;
-  /** Verrouillé à true dès que la jauge a atteint la cible. */
-  completed: boolean;
 } & CollectorExpectation;
 
 export type Machine =
@@ -89,13 +98,14 @@ export type Machine =
   | TransposerMachine
   | SplitterMachine
   | MergerMachine
+  | LooperMachine
   | CollectorMachine;
 
 /** Machines posées par le joueur ; elles peuvent porter une particule (l'Accord, pour le Fusionneur). */
-export type CarrierMachine = BeltMachine | TransposerMachine | SplitterMachine | MergerMachine;
+export type CarrierMachine = BeltMachine | TransposerMachine | SplitterMachine | MergerMachine | LooperMachine;
 
 export const isCarrier = (machine: Machine | null): machine is CarrierMachine =>
-  machine?.kind === "belt" || machine?.kind === "transposer" || machine?.kind === "splitter" || machine?.kind === "merger";
+  machine !== null && machine.kind !== "source" && machine.kind !== "collector";
 
 const bySide = <T>(value: T): Record<SplitSide, T> => ({ LEFT: value, RIGHT: value });
 
@@ -122,6 +132,9 @@ export function createCarrier(kind: PlaceableKind, x: number, y: number, dir: Di
 export const splitDirection = (dir: Direction, side: SplitSide): Direction =>
   side === "LEFT" ? rotateCounterClockwise(dir) : rotateClockwise(dir);
 
+/** Direction absolue de la sortie secondaire (écho) d'un Boucleur : sa droite. */
+export const echoDirection = (dir: Direction): Direction => rotateClockwise(dir);
+
 /** Entrée du Fusionneur atteinte par une particule qui se déplace vers `moveDir`, ou null (avant / arrière). */
 export function mergerInputSide(mergerDir: Direction, moveDir: Direction): SplitSide | null {
   for (const side of SIDES) {
@@ -139,7 +152,7 @@ export function exitDirection(machine: CarrierMachine): Direction {
  * Une machine porteuse simple accepte-t-elle `token` qui arrive en se déplaçant vers `moveDir` ?
  * - Tapis : de tous les côtés sauf par sa sortie (pas de face-à-face).
  * - Transpositeur : uniquement par l'arrière, et jamais un Accord.
- * - Diviseur : uniquement par l'arrière.
+ * - Diviseur, Boucleur : uniquement par l'arrière (un Accord y est une particule ordinaire).
  * - Collecteur : de tous les côtés.
  * Le Fusionneur a ses propres règles (voir resolve/merger.ts).
  */
@@ -150,6 +163,7 @@ export function accepts(machine: Machine | null, moveDir: Direction, token: Musi
     case "transposer":
       return machine.dir === moveDir && !isChord(token);
     case "splitter":
+    case "looper":
       return machine.dir === moveDir;
     case "collector":
       return true;

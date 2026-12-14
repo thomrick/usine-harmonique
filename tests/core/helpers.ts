@@ -18,7 +18,7 @@ export function makeLevel(overrides: Partial<LevelDefinition> = {}): LevelDefini
     height: 3,
     bpm: 120,
     scale: C_MAJOR_PENTATONIC,
-    tools: ["belt", "transposer", "splitter", "merger"],
+    tools: ["belt", "transposer", "splitter", "merger", "looper"],
     sources: [],
     collectors: [],
     ...overrides,

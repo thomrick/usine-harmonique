@@ -30,9 +30,14 @@ export function absorb(world: World, fromIndex: number, collector: CollectorMach
   if (isCarrier(carrier)) noteExit(carrier, token, events);
   events.push({ type: "MOVE", fromX: from.x, fromY: from.y, toX: x, toY: y, token });
 
+  scoreCollect(world, collector, token, events);
+}
+
+/** La particule `token` entre dans le collecteur : la jauge monte, ou retombe à 0. */
+export function scoreCollect(world: World, collector: CollectorMachine, token: MusicNoteToken, events: GameEvent[]): void {
+  const { x, y } = collector;
   if (matchesExpectation(collector, token, world.scale.intervals.length)) {
     collector.progress = Math.min(collector.progress + 1, collector.target);
-    if (collector.progress === collector.target) collector.completed = true;
     events.push({ type: "COLLECT_SUCCESS", x, y, token, progress: collector.progress, target: collector.target });
   } else {
     collector.progress = 0;

@@ -77,6 +77,9 @@ export class Stage {
         case "FUSE_FAIL":
           this.effects.spawn(event.x, event.y, COLORS.fail, 0.8, 0.5);
           break;
+        case "ECHO":
+          this.effects.spawn(event.x, event.y, COLORS.looperAccent, 0.6, 0.4);
+          break;
         case "FUSE_OFFSET":
           this.showOffset(event.x, event.y, event.side, event.ticks);
           break;
@@ -92,6 +95,7 @@ export class Stage {
           if (!this.tokens.has(event.token.id)) this.effects.spawn(event.x, event.y, COLORS.blocked, 0.4, 0.25);
           break;
         case "MOVE":
+        case "LEVEL_COMPLETE":
           break;
       }
     }

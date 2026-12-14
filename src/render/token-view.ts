@@ -78,6 +78,10 @@ export class TokenView {
         this.acquire(event.token, event.x, event.y);
         break;
       }
+      case "ECHO":
+        // La copie naît dans le Boucleur, puis le MOVE qui suit l'envoie sur sa droite.
+        this.acquire(event.token, event.x, event.y);
+        break;
       case "FUSE_FAIL": {
         const sprite = this.active.get(event.token.id);
         if (!sprite) break;
@@ -101,6 +105,7 @@ export class TokenView {
       case "BEAT":
       case "SPLIT":
       case "FUSE_OFFSET":
+      case "LEVEL_COMPLETE":
         break;
     }
   }
@@ -133,7 +138,9 @@ export class TokenView {
       if (sprite.spawning) scale *= 0.3 + 0.7 * progress;
       if (sprite.fate !== "alive") scale *= 1 - 0.7 * progress;
       sprite.g.scale.set(scale);
-      sprite.g.alpha = sprite.fate === "alive" ? 1 : 1 - progress;
+      // Un écho est de plus en plus pâle, comme il est de plus en plus doux.
+      const echo = Math.max(0.4, 1 - 0.15 * (sprite.token.echo ?? 0));
+      sprite.g.alpha = echo * (sprite.fate === "alive" ? 1 : 1 - progress);
     }
   }
 

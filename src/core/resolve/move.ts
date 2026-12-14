@@ -1,10 +1,11 @@
 import type { GameEvent } from "../events";
-import { cellAt, cellIndex, neighbor } from "../grid";
-import { accepts, exitDirection, isCarrier } from "../machines";
+import { cellAt } from "../grid";
+import { exitDirection, isCarrier } from "../machines";
 import { transposeUp } from "../transpose";
 import type { World } from "../world";
-import { absorb, isReady, noteExit } from "./carriers";
-import { feedMerger, mergerEntry } from "./merger";
+import { isReady, noteExit } from "./carriers";
+import { planDelivery, type MoveContext } from "./deliver";
+import { resolveLooper } from "./looper";
 
 const UNVISITED = 0;
 const IN_PROGRESS = 1;
@@ -25,53 +26,36 @@ export function moveStep(world: World, tick: number, events: GameEvent[]): void 
     resolveCell(index);
     state[index] = DONE;
   };
+  const ctx: MoveContext = { world, tick, events, resolve };
 
   const resolveCell = (index: number): void => {
     const slot = world.items[index];
     const machine = world.machines[index] ?? null;
     if (!slot || !isCarrier(machine)) return;
-    const { x, y } = cellAt(world, index);
+    const from = cellAt(world, index);
 
     if (machine.kind === "transposer" && slot.transposedAt === null) {
       if (tick > slot.enteredAt) {
         const token = transposeUp(slot.token, world.scale.intervals.length);
         world.items[index] = { ...slot, token, transposedAt: tick };
-        events.push({ type: "TRANSPOSE", x, y, token });
+        events.push({ type: "TRANSPOSE", x: from.x, y: from.y, token });
       }
       return;
     }
     if (!isReady(slot, machine, tick)) return;
-
-    const exit = exitDirection(machine);
-    const to = neighbor(world, x, y, exit);
-    const targetIndex = to ? cellIndex(world, to.x, to.y) : -1;
-    const target = to ? (world.machines[targetIndex] ?? null) : null;
-    if (to && target?.kind === "collector") {
-      absorb(world, index, target, events);
+    if (machine.kind === "looper") {
+      resolveLooper(ctx, index, machine, slot);
       return;
     }
-    if (to && target?.kind === "merger") {
-      // Un Accord prêt à sortir libère d'abord le Fusionneur.
-      if (world.items[targetIndex]) resolve(targetIndex);
-      const side = mergerEntry(world, targetIndex, target, exit);
-      if (side) {
-        world.items[index] = null;
-        noteExit(machine, slot.token, events);
-        events.push({ type: "MOVE", fromX: x, fromY: y, toX: to.x, toY: to.y, token: slot.token });
-        feedMerger(world, targetIndex, target, side, slot.token, tick, events);
-        return;
-      }
-    } else if (to && accepts(target, exit, slot.token)) {
-      if (world.items[targetIndex]) resolve(targetIndex);
-      if (!world.items[targetIndex]) {
-        world.items[targetIndex] = { token: slot.token, enteredAt: tick, transposedAt: null };
-        world.items[index] = null;
-        noteExit(machine, slot.token, events);
-        events.push({ type: "MOVE", fromX: x, fromY: y, toX: to.x, toY: to.y, token: slot.token });
-        return;
-      }
+
+    const delivery = planDelivery(ctx, from, exitDirection(machine), slot.token);
+    if (!delivery) {
+      events.push({ type: "BLOCKED", x: from.x, y: from.y, token: slot.token });
+      return;
     }
-    events.push({ type: "BLOCKED", x, y, token: slot.token });
+    world.items[index] = null;
+    noteExit(machine, slot.token, events);
+    delivery(slot.token);
   };
 
   for (let index = 0; index < world.items.length; index++) resolve(index);

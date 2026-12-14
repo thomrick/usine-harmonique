@@ -9,6 +9,7 @@ const KIND_LABEL: Readonly<Record<PlaceableKind, string>> = {
   transposer: "Transpositeur",
   splitter: "Diviseur",
   merger: "Fusionneur",
+  looper: "Boucleur",
 };
 
 export function placeMachine(

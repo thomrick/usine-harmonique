@@ -1,7 +1,7 @@
 import type { Direction } from "../grid";
 import type { PlaceableKind } from "../machines";
 import type { Timbre } from "../types";
-import { A_MINOR_PENTATONIC, C_MAJOR_PENTATONIC, type ScaleDefinition } from "./scales";
+import { A_MINOR_PENTATONIC, C_MAJOR_PENTATONIC, D_DORIAN_PENTATONIC, type ScaleDefinition } from "./scales";
 
 export interface SourceSpec {
   readonly x: number;
@@ -14,8 +14,10 @@ export interface SourceSpec {
 
 /** Attente d'un collecteur, en index absolus (docs/04 §Extensions des types). */
 export type CollectorExpectation =
-  | { readonly expectedNote: number; readonly expectedChord?: never }
-  | { readonly expectedChord: readonly number[]; readonly expectedNote?: never };
+  | { readonly expectedNote: number; readonly expectedChord?: never; readonly acceptedNotes?: never }
+  | { readonly expectedChord: readonly number[]; readonly expectedNote?: never; readonly acceptedNotes?: never }
+  /** N'importe quelle note simple de l'ensemble, sans ordre imposé. */
+  | { readonly acceptedNotes: readonly number[]; readonly expectedNote?: never; readonly expectedChord?: never };
 
 export type CollectorSpec = {
   readonly x: number;
@@ -33,6 +35,13 @@ export interface LevelDefinition {
   readonly tools: readonly PlaceableKind[];
   readonly sources: readonly SourceSpec[];
   readonly collectors: readonly CollectorSpec[];
+  /**
+   * Fenêtre de stabilité : la victoire exige en plus `stableTicks` ticks consécutifs
+   * sans BLOCKED (Sources comprises), COLLECT_FAIL ni FUSE_FAIL. Absent : aucune exigence.
+   */
+  readonly stableTicks?: number;
+  /** Nombre de passages des Boucleurs (DEFAULT_LOOP_CYCLES si absent). */
+  readonly loopCycles?: number;
   /** Consigne courte affichée dans le HUD. */
   readonly hint?: string;
 }
@@ -89,7 +98,28 @@ export const LEVEL_3: LevelDefinition = {
   hint: "Les deux notes doivent entrer dans le Fusionneur sur le même tick. « +N » : rallonge cette branche de N cases.",
 };
 
+/**
+ * Niveau 4 « L'Écho Infini » — voir docs/04-levels-progression.md.
+ * Un Ré toutes les 8 ticks seulement : une boucle Jonction → Transpositeur → Boucleur, refermée
+ * par la sortie droite du Boucleur, fait monter chaque Ré en Mi, Fa puis La (3 passages).
+ * Une boucle de mauvaise longueur frotte (BLOCKED) : il faut une mesure entière sans accroc.
+ */
+export const LEVEL_4: LevelDefinition = {
+  id: "level-4",
+  name: "L'Écho Infini",
+  width: 14,
+  height: 8,
+  bpm: 120,
+  scale: D_DORIAN_PENTATONIC,
+  tools: ["belt", "transposer", "splitter", "merger", "looper"],
+  sources: [{ x: 1, y: 3, dir: "RIGHT", interval: 8, degree: 0, timbre: "sine" }],
+  collectors: [{ x: 12, y: 3, acceptedNotes: [1, 2, 3], target: 12 }],
+  loopCycles: 3,
+  stableTicks: 16,
+  hint: "Le Boucleur renvoie une copie par sa droite : referme la boucle avant le Transpositeur. Si ça frotte, change la longueur de la boucle.",
+};
+
 /** Progression, dans l'ordre de jeu. */
-export const LEVELS: readonly LevelDefinition[] = [LEVEL_1, LEVEL_2, LEVEL_3];
+export const LEVELS: readonly LevelDefinition[] = [LEVEL_1, LEVEL_2, LEVEL_3, LEVEL_4];
 
 export const findLevel = (id: string): LevelDefinition | undefined => LEVELS.find((level) => level.id === id);

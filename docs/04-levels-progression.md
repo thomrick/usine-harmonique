@@ -87,8 +87,8 @@ Le piège : le Diviseur alterne, donc **la particule de droite part 4 ticks apr�
 
 ### La nouvelle machine — Le Boucleur (Looper)
 
-- **Logique :** Entrée par l'arrière, sortie principale vers l'avant, sortie secondaire à droite. Possède un **nombre de passages** configurable par niveau (`loopCycles`, **3** au Niveau 4). À chaque passage, la particule sort tout droit et une **copie** (`echo + 1`) part vers la sortie secondaire (qui peut être rebouclée en amont), tant que `echo + 1 < loopCycles`. Au dernier passage, la particule sort définitivement, sans copie.
-- **Son :** Agit comme un délai musical (écho) : la copie est jouée avec une vélocité réduite, `1 − 0,15 × echo` (événement `ECHO`).
+- **Logique :** Entrée par l'arrière, sortie principale vers l'avant, sortie secondaire à droite (événement `ECHO` quand la copie part). Possède un **nombre de passages** configurable par niveau (`loopCycles`, **3** au Niveau 4). À chaque passage, la particule sort tout droit et une **copie** (`echo + 1`) part vers la sortie secondaire (qui peut être rebouclée en amont), tant que `echo + 1 < loopCycles`. Au dernier passage, la particule sort définitivement, sans copie.
+- **Son :** Agit comme un délai musical (écho) : à sa sortie, la copie rejoue sa note avec une vélocité réduite, `1 − 0,15 × echo` (événement `ECHO`). La même réduction s'applique à toutes les notes jouées par cette copie (ex : sa transposition).
 - Règles détaillées : voir [§Boucleur](#le-boucleur).
 
 ### Configuration du niveau
@@ -97,15 +97,20 @@ Le piège : le Diviseur alterne, donc **la particule de droite part 4 ticks apr�
 - **Gamme :** Ré Dorien pentatonique (D4) — Ré, Mi, Fa, La, Si (intervalles `[0, 2, 3, 7, 9]`, sous-ensemble du mode Dorien).
 - **Tempo :** 120 BPM.
 - **Carte :**
-  - 1 **Source très lente** : émet un Ré (`degree: 0`) seulement tous les 8 ticks (= toutes les 2 temps, une demi-mesure).
-  - 1 **Collecteur** : demande un rythme soutenu, **12 notes parmi Mi, Fa, La** dans n'importe quel ordre (`acceptedNotes: [1, 2, 3]`). Un Ré non transposé est rejeté et remet la jauge à 0.
+  - 1 **Source très lente** en (1, 3), vers la droite : émet un Ré (`degree: 0`) seulement tous les 8 ticks (= toutes les 2 temps, une demi-mesure).
+  - 1 **Collecteur** en (12, 3), aligné avec la Source : demande un rythme soutenu, **12 notes parmi Mi, Fa, La** dans n'importe quel ordre (`acceptedNotes: [1, 2, 3]`). Un Ré non transposé est rejeté et remet la jauge à 0.
+- **Boucleur :** `loopCycles: 3`.
+- **Condition de victoire :** la jauge est pleine **et** la simulation vient de tourner **16 ticks consécutifs (1 mesure) sans accroc** (`stableTicks: 16` : aucun `BLOCKED`, Sources comprises, ni `COLLECT_FAIL`, ni `FUSE_FAIL`). C'est la règle « zéro goulot » du Niveau 5, en plus court. Le HUD affiche le compteur « 1 mesure sans accroc ».
 
 ### La résolution & le plaisir
 
 - La Source étant trop lente, le joueur crée une **boucle fermée** : Source → tapis de jonction → Transpositeur → Boucleur → Collecteur, et la sortie secondaire du Boucleur revient sur le côté du tapis de jonction.
-- Chaque Ré monte d'un degré à chaque tour (Ré → **Mi** → **Fa** → **La**) : une seule impulsion produit 3 notes. 4 impulsions suffisent pour les 12 notes.
-- **Résultat musical :** les arpèges de deux impulsions successives se chevauchent, ce qui crée un véritable **canon** hypnotique, avec des échos de plus en plus doux.
-- **Contrainte de conception (estimation, à confirmer par la solution de référence) :** en notant `P` la durée d'un tour de boucle en ticks, il faut `P mod 8 ∈ {2, 3, 5, 6}`. Sinon, une copie arrive à la jonction en même temps qu'une nouvelle particule, ou le Transpositeur sature. La longueur de la boucle est donc elle-même un réglage rythmique.
+- Chaque Ré monte d'un degré à chaque tour (Ré → **Mi** → **Fa** → **La**) : une seule impulsion produit 3 notes, donc 12 notes demandent l'équivalent de 4 impulsions. Comme les arpèges se chevauchent, la 12ᵉ note arrive pendant l'arpège de la 6ᵉ impulsion.
+- **Résultat musical :** les arpèges de deux impulsions successives se chevauchent, ce qui crée un véritable **canon** hypnotique (Mi Mi Fa Mi Fa La Mi Fa La…), avec des échos de plus en plus doux.
+- **Contrainte de timing (confirmée par la solution de référence) :** en notant `P` la durée d'un tour de boucle en ticks, il faut `P mod 8 ∈ {2, 3, 5, 6}`. Sinon, une copie arrive à la jonction en même temps qu'une nouvelle particule, ou le Transpositeur sature : la boucle **frotte** (`BLOCKED`) au moins toutes les 9 ticks, sans jamais se stabiliser.
+- **Parité :** une boucle fermée sur la grille compte toujours un nombre **pair** de cases, et `P` = nombre de cases + 1 (le tick de traitement du Transpositeur). `P` est donc impair : en pratique, `P mod 8 ∈ {3, 5}`, soit `P = 11, 13, 19, 21…`. Les boucles compactes de 6 et 8 cases (`P = 7, 9`) échouent ; la plus petite boucle valide est un rectangle 5 × 2 (10 cases).
+- **Sans la fenêtre de stabilité, n'importe quelle boucle gagnerait.** Un embouteillage ne produit jamais de mauvaise note, et la boucle de 8 cases remplirait même la jauge plus vite (tick 47). La fenêtre de 16 ticks fait de la longueur de la boucle le cœur du puzzle : le joueur entend les clics étouffés et voit les particules trembler.
+- **Solution de référence :** Jonction (2, 3) → Transpositeur (3, 3) → tapis → Boucleur (6, 3) → tapis → Collecteur, retour par la ligne 4 (boucle de 10 cases, `P = 11`) : victoire au tick 49, sans aucun `BLOCKED`. La boucle de 12 cases (`P = 13`) gagne aussi ; celles de 6, 8 et 14 cases (`P = 7, 9, 15`) remplissent la jauge mais ne gagnent jamais.
 
 ---
 
@@ -130,7 +135,7 @@ Combiner toutes les mécaniques apprises pour orchestrer un morceau complet à *
 
 ### Condition de victoire
 
-- Les 3 jauges sont à **100 %** et la simulation vient de tourner **32 ticks consécutifs (2 mesures) sans aucun `BLOCKED`** (Sources comprises : le niveau exige « zéro goulot »), **ni `COLLECT_FAIL`, ni `FUSE_FAIL`**.
+- Les 3 jauges sont à **100 %** et la simulation vient de tourner **32 ticks consécutifs (2 mesures) sans aucun `BLOCKED`** (Sources comprises : le niveau exige « zéro goulot »), **ni `COLLECT_FAIL`, ni `FUSE_FAIL`** : `stableTicks: 32`, le mécanisme introduit au Niveau 4.
 - Une jauge pleine reste plafonnée à 100 % tant qu'elle ne reçoit pas de note invalide (qui la remet à 0, comme au Niveau 1).
 - Une fois validé, l'usine passe en mode **« Écoute Libre »** : la simulation continue indéfiniment, sans condition d'échec, pour que le joueur puisse admirer et écouter sa création.
 
@@ -170,7 +175,13 @@ Exemple en Fa Majeur Pentatonique (F3) : Fa3 = 0, Sol4 = 6, La4 = 7, Do5 = 8. Po
   - `beatPeriod?: number` — la note n'est valide que si elle est collectée à un tick multiple de `beatPeriod` ;
   - `target: number`.
   - Une note simple dans un Collecteur d'Accords, ou un Accord dans un Collecteur de notes, est invalide (`COLLECT_FAIL`).
-- **Configuration d'un niveau** : `loopCycles` pour les Boucleurs.
+- **Configuration d'un niveau** :
+  - `loopCycles` pour les Boucleurs (3 par défaut) ;
+  - `stableTicks?: number` — fenêtre de stabilité : la victoire exige, en plus des jauges pleines, `stableTicks` ticks consécutifs (le tick courant compris) sans `BLOCKED`, `COLLECT_FAIL` ni `FUSE_FAIL`. Absent : aucune exigence (Niveaux 1 à 3).
+
+### Victoire
+
+- Le niveau est gagné au premier tick où **toutes les jauges sont pleines** et la fenêtre de stabilité éventuelle est tenue. La victoire est alors **verrouillée** (elle ne se perd plus) et `core` émet `LEVEL_COMPLETE`, une seule fois. Le HUD n'affiche la bannière que sur cet événement.
 
 ### Nouveaux événements
 
@@ -180,6 +191,7 @@ Exemple en Fa Majeur Pentatonique (F3) : Fa3 = 0, Sol4 = 6, La4 = 7, Do5 = 8. Po
   | { type: 'FUSE_FAIL'; x: number; y: number; token: MusicNoteToken }  // particule détruite après attente
   | { type: 'FUSE_OFFSET'; x: number; y: number; side: 'LEFT' | 'RIGHT'; ticks: number } // branche à rallonger
   | { type: 'ECHO'; x: number; y: number; token: MusicNoteToken }       // token = la copie (echo ≥ 1)
+  | { type: 'LEVEL_COMPLETE' }                                           // au tick de la victoire, une seule fois
 ```
 
 ### Entrées acceptées
@@ -214,14 +226,16 @@ Le Diviseur et le Boucleur traitent un Accord comme une particule ordinaire.
 - Une particule entrée au tick `t` est traitée au tick `t + 1` :
   - l'originale sort par l'avant ;
   - si `echo + 1 < loopCycles`, une copie (nouvel `id`, `echo + 1`) sort par la droite → `ECHO`.
-- **Sorties atomiques :** le Boucleur ne libère rien tant que **toutes** les sorties nécessaires ne sont pas libres. Il garde alors la particule et émet `BLOCKED`. C'est déterministe, et un embouteillage reste visible au lieu de faire disparaître un écho sans rien dire.
+- **Sorties atomiques :** le Boucleur ne libère rien tant que **toutes** les sorties nécessaires ne sont pas libres. Il garde alors la particule et émet `BLOCKED`. C'est déterministe, et un embouteillage reste visible au lieu de faire disparaître un écho sans rien dire. Un Collecteur devant le Boucleur n'absorbe donc pas la particule à l'étape 1 : le Boucleur est résolu à l'étape 2, ses deux sorties ensemble.
+- **Ordre des événements :** `MOVE` de l'originale, puis `ECHO` et `MOVE` de la copie (qui apparaît dans le Boucleur puis glisse sur sa droite).
+- Le compteur est porté par la particule : le Transpositeur conserve `echo`, un Accord créé par le Fusionneur repart à `echo: 0`.
 - Côté audio, la vélocité d'une particule vaut `1 − 0,15 × echo`.
 
 ---
 
 ## Journal des décisions
 
-Écarts relevés dans les consignes initiales et décisions prises (décembre 2026).
+Écarts relevés dans les consignes initiales et décisions prises (décembre 2026 ; n° 11 à 14 : implémentation du Niveau 4).
 
 | # | Point relevé | Décision |
 | --- | --- | --- |
@@ -235,3 +249,7 @@ Le Diviseur et le Boucleur traitent un Accord comme une particule ordinaire.
 | 8 | Niveaux 2 et 3 : positions de la Source et des Collecteurs non définies. | Niveau 2 : Source (1, 3), Collecteurs Do (10, 1) et Mi (10, 6). Niveau 3 : Source (1, 3) et Collecteur (10, 3) alignés, pour que le joueur construise le losange lui-même. |
 | 9 | Niveau 3 : le joueur n'a que le son pour comprendre un écart de timing. | Événement `FUSE_OFFSET` et étiquette « +N » sur l'entrée à rallonger. |
 | 10 | Collecteurs : format `expectedDegree` du MVP. | Remplacé par `expectedNote` / `expectedChord` (index absolus), en place depuis le Niveau 3. |
+| 11 | Niveau 4 : positions de la Source et du Collecteur non définies. | Source (1, 3) et Collecteur (12, 3) alignés, comme au Niveau 3. |
+| 12 | Niveau 4 : `P mod 8 ∈ {2, 3, 5, 6}` était une estimation. | Confirmé par la simulation. Par parité, `P` est impair : seuls `{3, 5}` sont atteignables, et la plus petite boucle valide fait 10 cases. |
+| 13 | Niveau 4 : une boucle mal réglée frotte (`BLOCKED`) mais gagne quand même, parfois plus vite. | Fenêtre de stabilité `stableTicks: 16` (1 mesure sans accroc), mécanisme générique repris au Niveau 5 avec 32 ticks. Victoire verrouillée et annoncée par `LEVEL_COMPLETE`. |
+| 14 | Boucleur : son de l'événement `ECHO` non précisé. | La copie rejoue sa note à vélocité `1 − 0,15 × echo` ; ses transpositions suivantes gardent cette vélocité. Visuellement, l'écho pâlit de la même façon. |
