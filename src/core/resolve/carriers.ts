@@ -1,6 +1,6 @@
 import type { GameEvent } from "../events";
 import { cellAt } from "../grid";
-import { isCarrier, type CarrierMachine, type CollectorMachine } from "../machines";
+import { echoCount, isCarrier, type CarrierMachine, type CollectorMachine } from "../machines";
 import { matchesExpectation } from "../notes";
 import type { MusicNoteToken } from "../types";
 import type { ItemSlot, World } from "../world";
@@ -55,9 +55,13 @@ export function scoreCollect(
   const { x, y } = collector;
   if (isValidCollect(world, collector, token, tick)) {
     collector.progress = Math.min(collector.progress + 1, collector.target);
-    events.push({ type: "COLLECT_SUCCESS", x, y, token, progress: collector.progress, target: collector.target });
+    collector.recentEchoes.push((token.echo ?? 0) > 0);
+    if (collector.recentEchoes.length > collector.target) collector.recentEchoes.shift();
+    const echoes = collector.minEchoes === undefined ? {} : { echoes: echoCount(collector) };
+    events.push({ type: "COLLECT_SUCCESS", x, y, token, progress: collector.progress, target: collector.target, ...echoes });
   } else {
     collector.progress = 0;
+    collector.recentEchoes.length = 0;
     events.push({ type: "COLLECT_FAIL", x, y, token });
   }
 }

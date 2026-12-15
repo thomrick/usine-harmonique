@@ -27,6 +27,11 @@ export type CollectorSpec = {
   readonly target: number;
   /** Une note n'est valide que si elle est collectée à un tick multiple de `beatPeriod`. */
   readonly beatPeriod?: number;
+  /**
+   * Parmi les `target` dernières notes valides, nombre minimal d'échos (copies d'un Boucleur).
+   * Seul un Boucleur crée des échos : cette exigence rend la machine indispensable.
+   */
+  readonly minEchoes?: number;
 } & CollectorExpectation;
 
 export interface LevelDefinition {
@@ -106,6 +111,8 @@ export const LEVEL_3: LevelDefinition = {
  * Niveau 4 « L'Écho Infini » — voir docs/04-levels-progression.md.
  * Un Ré toutes les 8 ticks seulement : une boucle Jonction → Transpositeur → Boucleur, refermée
  * par la sortie droite du Boucleur, fait monter chaque Ré en Mi, Fa puis La (3 passages).
+ * Le Collecteur exige 8 échos sur 12 notes, la proportion exacte d'une boucle à 3 passages :
+ * sans Boucleur, une simple ligne remplit la jauge de notes mais jamais celle des échos.
  * Une boucle de mauvaise longueur frotte (BLOCKED) : il faut une mesure entière sans accroc.
  */
 export const LEVEL_4: LevelDefinition = {
@@ -117,10 +124,10 @@ export const LEVEL_4: LevelDefinition = {
   scale: D_DORIAN_PENTATONIC,
   tools: ["belt", "transposer", "splitter", "merger", "looper"],
   sources: [{ x: 1, y: 3, dir: "RIGHT", interval: 8, degree: 0, timbre: "sine" }],
-  collectors: [{ x: 12, y: 3, acceptedNotes: [1, 2, 3], target: 12 }],
+  collectors: [{ x: 12, y: 3, acceptedNotes: [1, 2, 3], target: 12, minEchoes: 8 }],
   loopCycles: 3,
   stableTicks: 16,
-  hint: "Le Boucleur renvoie une copie par sa droite : referme la boucle avant le Transpositeur. Si ça frotte, change la longueur de la boucle.",
+  hint: "La Source est trop lente : fais-la résonner ! Le Boucleur envoie un écho par sa droite ; ramène-le avant le Transpositeur pour qu'il monte à chaque tour. Si ça frotte, change la longueur de la boucle.",
 };
 
 /**

@@ -133,3 +133,46 @@ describe("Source à l'octave supérieure (octaveOffset)", () => {
     ]);
   });
 });
+
+describe("Collecteur à échos exigés (minEchoes)", () => {
+  /** Source → Boucleur (2 passages) ; l'originale entre par la gauche, sa copie par le bas. */
+  const sim = (minEchoes: number) => {
+    const s = new Simulation(
+      makeLevel({
+        sources: [{ x: 0, y: 1, dir: "RIGHT", interval: 8, degree: 0, timbre: "sine" }],
+        collectors: [{ x: 3, y: 1, expectedNote: 0, target: 2, minEchoes }],
+        loopCycles: 2,
+      }),
+    );
+    s.place("looper", 1, 1, "RIGHT");
+    s.place("belt", 2, 1, "RIGHT");
+    s.place("belt", 1, 2, "RIGHT");
+    s.place("belt", 2, 2, "RIGHT");
+    s.place("belt", 3, 2, "UP");
+    return s;
+  };
+
+  it("compte les échos parmi les `target` dernières notes seulement", () => {
+    const s = sim(2);
+    expect(ofType(run(s, 40).flat(), "COLLECT_SUCCESS").map((e) => e.echoes)).toEqual([0, 1, 1, 1, 1, 1, 1, 1, 1, 1]);
+    expect(s.completed).toBe(false);
+  });
+
+  it("gagne quand les deux jauges sont pleines, et reset vide celle des échos", () => {
+    const s = sim(1);
+    run(s, 8);
+    expect(s.completed).toBe(true);
+    s.reset();
+    expect(s.world.machines.find((m) => m?.kind === "collector")).toMatchObject({ progress: 0, recentEchoes: [] });
+  });
+
+  it("une mauvaise note remet aussi les échos à 0", () => {
+    const s = sim(2);
+    run(s, 8);
+    s.remove(2, 1);
+    s.place("transposer", 2, 1, "RIGHT");
+    const events = run(s, 8).flat();
+    expect(ofType(events, "COLLECT_FAIL")).toHaveLength(1);
+    expect(ofType(events, "COLLECT_SUCCESS").map((e) => [e.progress, e.echoes])).toEqual([[1, 1]]);
+  });
+});

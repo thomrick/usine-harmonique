@@ -29,6 +29,8 @@ export type GameEvent =
       readonly token: MusicNoteToken;
       readonly progress: number;
       readonly target: number;
+      /** Échos parmi les `target` dernières notes valides ; présent si le collecteur en exige (`minEchoes`). */
+      readonly echoes?: number;
     }
   /** Deux particules fusionnent en un Accord (`token`) dans le Fusionneur (x, y). */
   | {

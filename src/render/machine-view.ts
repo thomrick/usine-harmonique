@@ -28,6 +28,7 @@ export class MachineView {
   private readonly g = new Graphics();
   private readonly labels = new Map<number, Text>();
   private readonly progress = new Map<number, number>();
+  private readonly echoes = new Map<number, number>();
   /** Prochain côté affiché par Diviseur (absent = gauche, comme un Diviseur neuf). */
   private splitSides = new WeakMap<SplitterMachine, SplitSide>();
   private layout: Layout | null = null;
@@ -38,7 +39,7 @@ export class MachineView {
     this.view.addChild(this.g);
     for (const machine of world.machines) {
       if (machine?.kind !== "collector") continue;
-      const label = new Text({ text: "", style: { fill: COLORS.text, fontSize: 14, fontFamily: "system-ui", fontWeight: "600" } });
+      const label = new Text({ text: "", style: { fill: COLORS.text, fontSize: 14, fontFamily: "system-ui", fontWeight: "600", align: "center" } });
       label.anchor.set(0.5, 0);
       this.labels.set(cellIndex(world, machine.x, machine.y), label);
       this.view.addChild(label);
@@ -51,13 +52,15 @@ export class MachineView {
     this.dirty = true;
   }
 
-  setProgress(x: number, y: number, value: number): void {
+  setProgress(x: number, y: number, value: number, echoes = 0): void {
+    this.echoes.set(cellIndex(this.world, x, y), echoes);
     this.progress.set(cellIndex(this.world, x, y), value);
     this.dirty = true;
   }
 
   resetProgress(): void {
     for (const key of this.labels.keys()) this.progress.set(key, 0);
+    this.echoes.clear();
     this.splitSides = new WeakMap();
     this.dirty = true;
   }
@@ -84,9 +87,7 @@ export class MachineView {
     const { cell } = layout;
     const c = cellCenter(layout, machine.x, machine.y);
     const inset = cell * 0.1;
-    const left = c.x - cell / 2 + inset;
-    const top = c.y - cell / 2 + inset;
-    const size = cell - 2 * inset;
+    const [left, top, size] = [c.x - cell / 2 + inset, c.y - cell / 2 + inset, cell - 2 * inset];
     const g = this.g;
 
     switch (machine.kind) {
@@ -179,7 +180,10 @@ export class MachineView {
       this.g.roundRect(left + inset, top + inset, size - 2 * inset, size - 2 * inset, cell * 0.14).stroke({ width: 3, color: extra });
     });
     this.g.circle(c.x, c.y, r).fill({ color, alpha: 0.15 });
-    const fraction = Math.min(1, value / machine.target);
+    // Échos exigés : le disque suit la plus en retard des deux jauges.
+    const { minEchoes = 0 } = machine;
+    const echoes = Math.min(this.echoes.get(key) ?? 0, minEchoes);
+    const fraction = Math.min(1, value / machine.target, minEchoes ? echoes / minEchoes : 1);
     if (fraction >= 1) {
       this.g.circle(c.x, c.y, r).fill({ color, alpha: 0.85 });
     } else if (fraction > 0) {
@@ -189,7 +193,7 @@ export class MachineView {
 
     const label = this.labels.get(key);
     if (label) {
-      label.text = `${value} / ${machine.target}`;
+      label.text = `${value} / ${machine.target}` + (minEchoes ? `\néchos ${echoes} / ${minEchoes}` : "");
       label.position.set(c.x, c.y + cell / 2 + 4);
     }
   }

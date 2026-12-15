@@ -98,19 +98,23 @@ Le piège : le Diviseur alterne, donc **la particule de droite part 4 ticks apr�
 - **Tempo :** 120 BPM.
 - **Carte :**
   - 1 **Source très lente** en (1, 3), vers la droite : émet un Ré (`degree: 0`) seulement tous les 8 ticks (= toutes les 2 temps, une demi-mesure).
-  - 1 **Collecteur** en (12, 3), aligné avec la Source : demande un rythme soutenu, **12 notes parmi Mi, Fa, La** dans n'importe quel ordre (`acceptedNotes: [1, 2, 3]`). Un Ré non transposé est rejeté et remet la jauge à 0.
+  - 1 **Collecteur** en (12, 3), aligné avec la Source : demande **12 notes parmi Mi, Fa, La d'affilée, dont 8 échos**, dans n'importe quel ordre (`acceptedNotes: [1, 2, 3]`, `minEchoes: 8`). Un écho est une copie créée par un Boucleur ; on les compte sur les 12 dernières notes valides. Un Ré non transposé est rejeté et remet la jauge à 0.
 - **Boucleur :** `loopCycles: 3`.
-- **Condition de victoire :** la jauge est pleine **et** la simulation vient de tourner **16 ticks consécutifs (1 mesure) sans accroc** (`stableTicks: 16` : aucun `BLOCKED`, Sources comprises, ni `COLLECT_FAIL`, ni `FUSE_FAIL`). C'est la règle « zéro goulot » du Niveau 5, en plus court. Le HUD affiche le compteur « 1 mesure sans accroc ».
+- **Condition de victoire :** la jauge de notes est pleine, la jauge d'échos aussi, **et** la simulation vient de tourner **16 ticks consécutifs (1 mesure) sans accroc** (`stableTicks: 16` : aucun `BLOCKED`, Sources comprises, ni `COLLECT_FAIL`, ni `FUSE_FAIL`). C'est la règle « zéro goulot » du Niveau 5, en plus court. Le HUD affiche un compteur par condition : notes, échos, « 1 mesure sans accroc ».
 
 ### La résolution & le plaisir
 
 - La Source étant trop lente, le joueur crée une **boucle fermée** : Source → tapis de jonction → Transpositeur → Boucleur → Collecteur, et la sortie secondaire du Boucleur revient sur le côté du tapis de jonction.
-- Chaque Ré monte d'un degré à chaque tour (Ré → **Mi** → **Fa** → **La**) : une seule impulsion produit 3 notes, donc 12 notes demandent l'équivalent de 4 impulsions. Comme les arpèges se chevauchent, la 12ᵉ note arrive pendant l'arpège de la 6ᵉ impulsion.
+- Chaque Ré monte d'un degré à chaque tour (Ré → **Mi** → **Fa** → **La**) : une seule impulsion produit 3 notes, dont 2 échos. En régime établi, 12 notes consécutives contiennent donc exactement 8 échos.
 - **Résultat musical :** les arpèges de deux impulsions successives se chevauchent, ce qui crée un véritable **canon** hypnotique (Mi Mi Fa Mi Fa La Mi Fa La…), avec des échos de plus en plus doux.
+- **Le Boucleur est indispensable.** Sans `minEchoes`, une ligne de tapis avec un seul Transpositeur gagnait au tick 99 (12 Mi), sans découvrir la machine. Avec `minEchoes: 8` :
+  - ligne sans Boucleur : 12 notes sur 12, mais **0 écho** ; aucune combinaison de tapis, Transpositeurs, Diviseurs et Fusionneurs ne crée d'écho ;
+  - un Boucleur dont la copie n'est pas réinjectée : 1 écho par note, soit **6 sur 12**, insuffisant ;
+  - une boucle fermée : **8 sur 12**. Deux Boucleurs en cascade (boucle « déroulée ») y arrivent aussi : variante acceptée, la machine est comprise.
 - **Contrainte de timing (confirmée par la solution de référence) :** en notant `P` la durée d'un tour de boucle en ticks, il faut `P mod 8 ∈ {2, 3, 5, 6}`. Sinon, une copie arrive à la jonction en même temps qu'une nouvelle particule, ou le Transpositeur sature : la boucle **frotte** (`BLOCKED`) au moins toutes les 9 ticks, sans jamais se stabiliser.
 - **Parité :** une boucle fermée sur la grille compte toujours un nombre **pair** de cases, et `P` = nombre de cases + 1 (le tick de traitement du Transpositeur). `P` est donc impair : en pratique, `P mod 8 ∈ {3, 5}`, soit `P = 11, 13, 19, 21…`. Les boucles compactes de 6 et 8 cases (`P = 7, 9`) échouent ; la plus petite boucle valide est un rectangle 5 × 2 (10 cases).
-- **Sans la fenêtre de stabilité, n'importe quelle boucle gagnerait.** Un embouteillage ne produit jamais de mauvaise note, et la boucle de 8 cases remplirait même la jauge plus vite (tick 47). La fenêtre de 16 ticks fait de la longueur de la boucle le cœur du puzzle : le joueur entend les clics étouffés et voit les particules trembler.
-- **Solution de référence :** Jonction (2, 3) → Transpositeur (3, 3) → tapis → Boucleur (6, 3) → tapis → Collecteur, retour par la ligne 4 (boucle de 10 cases, `P = 11`) : victoire au tick 49, sans aucun `BLOCKED`. La boucle de 12 cases (`P = 13`) gagne aussi ; celles de 6, 8 et 14 cases (`P = 7, 9, 15`) remplissent la jauge mais ne gagnent jamais.
+- **Sans la fenêtre de stabilité, n'importe quelle boucle gagnerait.** Un embouteillage ne produit jamais de mauvaise note, et la boucle de 8 cases remplirait même la jauge de notes plus vite (tick 47). La fenêtre de 16 ticks fait de la longueur de la boucle le cœur du puzzle : le joueur entend les clics étouffés et voit les particules trembler.
+- **Solution de référence :** Jonction (2, 3) → Transpositeur (3, 3) → tapis → Boucleur (6, 3) → tapis → Collecteur, retour par la ligne 4 (boucle de 10 cases, `P = 11`) : 12ᵉ note au tick 49, 8ᵉ écho et victoire au tick 54, sans aucun `BLOCKED`. La boucle de 12 cases (`P = 13`) gagne aussi ; celles de 6, 8 et 14 cases (`P = 7, 9, 15`) remplissent la jauge mais ne gagnent jamais.
 
 ---
 
@@ -184,6 +188,7 @@ Exemple en Fa Majeur Pentatonique (F3) : Fa3 = 0, Sol4 = 6, La4 = 7, Do5 = 8. Po
   - `acceptedNotes: number[]` — n'importe quelle note de l'ensemble ;
   - `expectedChord: number[]` — un Accord exact (index absolus triés) ;
   - `beatPeriod?: number` — la note n'est valide que si elle est collectée à un tick multiple de `beatPeriod` ;
+  - `minEchoes?: number` — nombre minimal d'échos (`echo ≥ 1`) parmi les `target` dernières notes valides. Une note invalide remet aussi ce compte à 0. `COLLECT_SUCCESS` porte alors le compte courant dans `echoes` ;
   - `target: number`.
   - Une note simple dans un Collecteur d'Accords, ou un Accord dans un Collecteur de notes, est invalide (`COLLECT_FAIL`).
 - **Configuration d'un niveau** :
@@ -192,7 +197,7 @@ Exemple en Fa Majeur Pentatonique (F3) : Fa3 = 0, Sol4 = 6, La4 = 7, Do5 = 8. Po
 
 ### Victoire
 
-- Le niveau est gagné au premier tick où **toutes les jauges sont pleines** et la fenêtre de stabilité éventuelle est tenue. La victoire est alors **verrouillée** (elle ne se perd plus) et `core` émet `LEVEL_COMPLETE`, une seule fois. Le HUD n'affiche la bannière que sur cet événement.
+- Le niveau est gagné au premier tick où **toutes les jauges sont pleines** (échos exigés compris) et la fenêtre de stabilité éventuelle est tenue. La victoire est alors **verrouillée** (elle ne se perd plus) et `core` émet `LEVEL_COMPLETE`, une seule fois. Le HUD n'affiche la bannière que sur cet événement.
 
 ### Nouveaux événements
 
@@ -246,7 +251,7 @@ Le Diviseur et le Boucleur traitent un Accord comme une particule ordinaire.
 
 ## Journal des décisions
 
-Écarts relevés dans les consignes initiales et décisions prises (décembre 2026 ; n° 11 à 14 : implémentation du Niveau 4 ; n° 15 à 20 : Niveau 5).
+Écarts relevés dans les consignes initiales et décisions prises (décembre 2026 ; n° 11 à 14 : implémentation du Niveau 4 ; n° 15 à 20 : Niveau 5 ; n° 21 : révision du Niveau 4).
 
 | # | Point relevé | Décision |
 | --- | --- | --- |
@@ -270,3 +275,4 @@ Le Diviseur et le Boucleur traitent un Accord comme une particule ordinaire.
 | 18 | Niveau 5 : losange La4 / Do5 (1 Transpositeur d'écart). | Synchronisation exacte impossible par parité ; l'écart de 1 tick est absorbé par la tolérance du Fusionneur. Une Basse hors temps fort est un `COLLECT_FAIL`. |
 | 19 | Niveau 5 : positions des Sources et des Collecteurs non définies. | Sources à gauche (B en (0, 4), A en (0, 9)), Collecteurs alignés à droite (Accords (15, 3), Mélodie (15, 6), Basse (15, 9)). La Basse en ligne droite tombe hors temps fort : le détour fait partie du puzzle. |
 | 20 | Niveau 5 : notes de plusieurs octaves dans le HUD (Fa3 et Fa4 s'appelaient tous deux « Fa »). | Le HUD affiche l'octave (Sol4, Do5, Fa3) dès qu'un niveau mélange plusieurs octaves, et précise « sur les temps forts ». En Écoute Libre, la bannière l'annonce et l'usine continue de jouer. |
+| 21 | Niveau 4 : une ligne de tapis avec un seul Transpositeur suffisait (12 Mi au tick 99), le Boucleur n'était pas découvert. | Le Collecteur exige **8 échos sur 12 notes** (`minEchoes`). Un critère de débit a été écarté : il se contourne en stockant des particules sur les tapis, puis en les libérant d'un coup. |

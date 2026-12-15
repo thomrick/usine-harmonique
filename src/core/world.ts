@@ -2,7 +2,7 @@ import type { LevelDefinition } from "./config/levels";
 import { DEFAULT_LOOP_CYCLES } from "./config/timing";
 import type { ScaleDefinition } from "./config/scales";
 import { cellIndex, inBounds, type GridSize } from "./grid";
-import { clearMerger, type Machine, type PlaceableKind } from "./machines";
+import { clearMerger, isCollectorFull, type Machine, type PlaceableKind } from "./machines";
 import type { MusicNoteToken } from "./types";
 
 /** Particule posée sur une machine porteuse (tapis ou transpositeur). */
@@ -52,7 +52,7 @@ export function createWorld(level: LevelDefinition): World {
     putFixed(world, { kind: "source", ...s, octaveOffset: s.octaveOffset ?? 0, held: null });
   }
   for (const c of level.collectors) {
-    putFixed(world, { kind: "collector", ...c, progress: 0 });
+    putFixed(world, { kind: "collector", ...c, progress: 0, recentEchoes: [] });
   }
   return world;
 }
@@ -91,14 +91,17 @@ export function resetRun(world: World): void {
     if (machine?.kind === "source") machine.held = null;
     if (machine?.kind === "splitter") machine.nextSide = "LEFT";
     if (machine?.kind === "merger") clearMerger(machine);
-    if (machine?.kind === "collector") machine.progress = 0;
+    if (machine?.kind === "collector") {
+      machine.progress = 0;
+      machine.recentEchoes.length = 0;
+    }
   }
 }
 
-/** Toutes les jauges sont pleines en ce moment. */
+/** Toutes les jauges (notes, et échos exigés) sont pleines en ce moment. */
 export function gaugesFull(world: World): boolean {
   const collectors = world.machines.filter((m) => m?.kind === "collector");
-  return collectors.length > 0 && collectors.every((m) => m?.kind === "collector" && m.progress >= m.target);
+  return collectors.length > 0 && collectors.every((m) => m?.kind === "collector" && isCollectorFull(m));
 }
 
 /** Niveau gagné (verrouillé au tick de la victoire, voir resolve/victory.ts). */

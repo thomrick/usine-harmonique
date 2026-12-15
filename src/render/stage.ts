@@ -86,7 +86,7 @@ export class Stage {
           break;
         case "COLLECT_SUCCESS":
           this.effects.spawn(event.x, event.y, degreeColor(event.token.degree), 1.1, 0.9);
-          this.machines.setProgress(event.x, event.y, event.progress);
+          this.machines.setProgress(event.x, event.y, event.progress, event.echoes);
           break;
         case "COLLECT_FAIL":
           this.effects.spawn(event.x, event.y, COLORS.fail, 0.9, 0.6);

@@ -91,7 +91,10 @@ export type CollectorMachine = {
   readonly y: number;
   readonly target: number;
   readonly beatPeriod?: number;
+  readonly minEchoes?: number;
   progress: number;
+  /** Les `target` dernières notes valides, de la plus ancienne à la plus récente : est-ce un écho ? */
+  readonly recentEchoes: boolean[];
 } & CollectorExpectation;
 
 export type Machine =
@@ -108,6 +111,13 @@ export type CarrierMachine = BeltMachine | TransposerMachine | SplitterMachine |
 
 export const isCarrier = (machine: Machine | null): machine is CarrierMachine =>
   machine !== null && machine.kind !== "source" && machine.kind !== "collector";
+
+/** Nombre d'échos parmi les `target` dernières notes valides du collecteur. */
+export const echoCount = (collector: CollectorMachine): number => collector.recentEchoes.filter(Boolean).length;
+
+/** Jauge pleine : assez de notes valides d'affilée et, si le niveau l'exige, assez d'échos parmi elles. */
+export const isCollectorFull = (collector: CollectorMachine): boolean =>
+  collector.progress >= collector.target && echoCount(collector) >= (collector.minEchoes ?? 0);
 
 const bySide = <T>(value: T): Record<SplitSide, T> => ({ LEFT: value, RIGHT: value });
 

@@ -14,6 +14,8 @@ export interface CollectorGoal {
   readonly onBeat?: boolean;
   readonly notes: readonly GoalNote[];
   readonly target: number;
+  /** Échos exigés parmi les `target` dernières notes (absent : aucun). */
+  readonly minEchoes?: number;
 }
 
 export interface ObjectiveInfo {
@@ -29,7 +31,8 @@ export interface ObjectiveInfo {
 interface GoalRow {
   readonly goal: CollectorGoal;
   readonly count: HTMLSpanElement;
-  completed: boolean;
+  /** Compteur d'échos, si l'objectif en exige. */
+  readonly echoCount: HTMLSpanElement | null;
 }
 
 const TICKS_PER_BAR = 16;
@@ -46,6 +49,25 @@ const describeGoal = (goal: CollectorGoal): string => {
       return `${goal.target} × ${notes.join("")}${onBeat} d'affilée`;
   }
 };
+
+/** Ajoute une ligne « libellé … compteur » au panneau et renvoie le compteur. */
+function addGoalLine(panel: HTMLElement, labelHtml: string): HTMLSpanElement {
+  const line = document.createElement("span");
+  line.className = "goal";
+  const label = document.createElement("span");
+  label.innerHTML = labelHtml;
+  const count = document.createElement("span");
+  count.className = "count";
+  line.append(label, count);
+  panel.append(line);
+  return count;
+}
+
+function setCount(count: HTMLSpanElement, value: number, target: number): void {
+  const shown = Math.min(value, target);
+  count.textContent = `${shown} / ${target}`;
+  count.classList.toggle("done", shown >= target);
+}
 
 /**
  * Panneau d'objectifs (une jauge par collecteur, la fenêtre de stabilité éventuelle),
@@ -68,27 +90,16 @@ export class Hud {
     title.textContent = info.levelName;
     panel.append(title);
     for (const goal of info.goals) {
-      const line = document.createElement("span");
-      line.className = "goal";
-      const label = document.createElement("span");
-      label.innerHTML = describeGoal(goal);
-      const count = document.createElement("span");
-      count.className = "count";
-      line.append(label, count);
-      panel.append(line);
-      this.rows.set(`${goal.x},${goal.y}`, { goal, count, completed: false });
+      const count = addGoalLine(panel, describeGoal(goal));
+      const echoCount = goal.minEchoes ? addGoalLine(panel, "dont échos (copies du Boucleur)") : null;
+      this.rows.set(`${goal.x},${goal.y}`, { goal, count, echoCount });
     }
 
-    this.calm = info.stableTicks ? { count: document.createElement("span"), target: info.stableTicks } : null;
-    if (this.calm) {
-      const line = document.createElement("span");
-      line.className = "goal";
-      const label = document.createElement("span");
-      const bars = this.calm.target / TICKS_PER_BAR;
-      label.textContent = Number.isInteger(bars) ? `${bars} mesure${bars > 1 ? "s" : ""} sans accroc` : `${this.calm.target} ticks sans accroc`;
-      this.calm.count.className = "count";
-      line.append(label, this.calm.count);
-      panel.append(line);
+    this.calm = null;
+    if (info.stableTicks) {
+      const bars = info.stableTicks / TICKS_PER_BAR;
+      const duration = Number.isInteger(bars) ? `${bars} mesure${bars > 1 ? "s" : ""}` : `${info.stableTicks} ticks`;
+      this.calm = { count: addGoalLine(panel, `${duration} sans accroc`), target: info.stableTicks };
     }
 
     if (info.hint) {
@@ -124,18 +135,14 @@ export class Hud {
       if (event.type !== "COLLECT_SUCCESS" && event.type !== "COLLECT_FAIL") continue;
       const row = this.rows.get(`${event.x},${event.y}`);
       if (!row) continue;
-      const value = event.type === "COLLECT_SUCCESS" ? event.progress : 0;
-      row.completed = value >= row.goal.target;
-      this.setProgress(row, value);
+      if (event.type === "COLLECT_SUCCESS") this.setProgress(row, event.progress, event.echoes ?? 0);
+      else this.setProgress(row, 0, 0);
     }
     this.banner.classList.toggle("visible", this.won);
   }
 
   reset(): void {
-    for (const row of this.rows.values()) {
-      row.completed = false;
-      this.setProgress(row, 0);
-    }
+    for (const row of this.rows.values()) this.setProgress(row, 0, 0);
     this.calmTicks = 0;
     this.won = false;
     this.setCalm();
@@ -150,14 +157,11 @@ export class Hud {
   }
 
   private setCalm(): void {
-    if (!this.calm) return;
-    const value = Math.min(this.calmTicks, this.calm.target);
-    this.calm.count.textContent = `${value} / ${this.calm.target}`;
-    this.calm.count.classList.toggle("done", value >= this.calm.target);
+    if (this.calm) setCount(this.calm.count, this.calmTicks, this.calm.target);
   }
 
-  private setProgress(row: GoalRow, value: number): void {
-    row.count.textContent = `${value} / ${row.goal.target}`;
-    row.count.classList.toggle("done", row.completed);
+  private setProgress(row: GoalRow, value: number, echoes: number): void {
+    setCount(row.count, value, row.goal.target);
+    if (row.echoCount) setCount(row.echoCount, echoes, row.goal.minEchoes ?? 0);
   }
 }

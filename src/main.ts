@@ -66,6 +66,7 @@ async function boot(): Promise<void> {
         color: toCssColor(noteColor(index, scaleLength)),
       })),
       target: c.target,
+      ...(c.minEchoes ? { minEchoes: c.minEchoes } : {}),
     })),
     ...(level.stableTicks ? { stableTicks: level.stableTicks } : {}),
     ...(next ? { onNext: () => goToLevel(next.id) } : {}),
