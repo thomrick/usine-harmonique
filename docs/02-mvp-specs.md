@@ -8,6 +8,7 @@
 - **Monde persistant :** un niveau est une **demande** du bloc central. Quand elle est remplie, le niveau suivant commence aussitôt, dans le même monde : les machines posées restent.
 - **L'usine tourne en permanence :** aucun bouton de lecture, de pause ou d'arrêt. Le navigateur n'autorisant l'audio qu'après un geste, l'horloge démarre au tout premier clic ou à la première touche, n'importe où sur la page. On construit et modifie l'usine pendant qu'elle tourne.
 - **Tempo :** 120 BPM par défaut (`WORLD_MAP.bpm`).
+- **Sauvegarde automatique** dans le `localStorage` (clé `usine-harmonique:save`) : toutes les 2 secondes si la partie a changé, et quand la page est masquée ou fermée. Elle garde les machines posées (type, position, orientation), le niveau en cours (par son id), la progression et les emplacements ouverts. Elle ne garde ni les particules en circulation (l'usine les régénère), ni les Collecteurs (déduits des emplacements ouverts). Format versionné (`SAVE_VERSION`), vérifié au chargement par `core` (`src/core/save.ts`) : une sauvegarde invalide est ignorée, une machine qui n'a plus sa place est écartée. Le bouton « Nouvelle partie » (deux clics pour confirmer) efface la sauvegarde et repart d'un monde vide.
 - **Forme = instrument** (voir [`01-music-system.md`](./01-music-system.md)) : cercle = guitare (mélodie), carré = basse (rythmique), triangle = charleston.
 
 ## 2. Les Machines du Niveau 1

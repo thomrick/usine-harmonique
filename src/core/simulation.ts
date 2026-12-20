@@ -13,6 +13,7 @@ import type { Direction } from "./grid";
 import type { Machine, PlaceableKind } from "./machines";
 import { resolveTick } from "./resolve";
 import type { Result } from "./result";
+import { restoreWorld, serializeWorld, type RestoreReport, type SaveData } from "./save";
 import type { MusicNoteToken } from "./types";
 import { createWorld, currentLevel, isComplete, resetRun, type World } from "./world";
 
@@ -60,6 +61,16 @@ export class Simulation {
     }
     this.currentTick = tick;
     return [...clockEvents(tick, this.timing), ...resolveTick(this.world, tick)];
+  }
+
+  /** Sauvegarde de la partie (machines, niveau, progression), au format JSON. */
+  save(): SaveData {
+    return serializeWorld(this.world);
+  }
+
+  /** Recharge une sauvegarde dans une partie qui n'a pas encore commencé. */
+  load(data: unknown): Result<RestoreReport> {
+    return restoreWorld(this.world, data);
   }
 
   /** Stop : vide les particules ; les machines et la progression des niveaux sont conservées. */

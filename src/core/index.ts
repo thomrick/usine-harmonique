@@ -11,6 +11,7 @@ export * from "./machines";
 export * from "./notes";
 export * from "./resolve";
 export * from "./result";
+export * from "./save";
 export * from "./simulation";
 export * from "./transpose";
 export * from "./types";

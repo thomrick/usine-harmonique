@@ -7,6 +7,8 @@ import { noteLabel } from "./ui/note-label";
 import { PlacementController } from "./ui/placement";
 import { Toolbar } from "./ui/toolbar";
 import { mountTempo, startOnFirstGesture } from "./ui/autostart";
+import { mountNewGameButton } from "./ui/new-game";
+import { saveStorage } from "./ui/save-storage";
 
 function requireElement(id: string): HTMLElement {
   const el = document.getElementById(id);
@@ -19,9 +21,48 @@ const toCssColor = (color: number): string => `#${color.toString(16).padStart(6,
 const SHAPE_GLYPHS: Readonly<Record<Shape, string>> = { circle: "●", square: "■", triangle: "▲" };
 const SHAPE_NAMES: Readonly<Record<Shape, string>> = { circle: "cercles", square: "carrés", triangle: "triangles" };
 
-/** Une seule partie, sur un monde persistant : les niveaux se succèdent sans recharger la page. */
+/** Intervalle de la sauvegarde automatique (seulement si la partie a changé). */
+const AUTOSAVE_MS = 2000;
+
+/** Recharge la partie sauvegardée, s'il y en a une. */
+function restoreSavedGame(simulation: Simulation): void {
+  const saved = saveStorage.read();
+  if (saved === null) return;
+  const result = simulation.load(saved);
+  if (!result.ok) console.warn(`${result.reason} : nouvelle partie`);
+  else if (result.value.skipped > 0) console.warn(`${result.value.skipped} machine(s) de la sauvegarde n'ont plus leur place`);
+}
+
+/**
+ * Sauvegarde automatique dans le localStorage : toutes les 2 secondes si la partie a changé
+ * (machines, niveau, progression), et quand la page est masquée ou fermée.
+ * Renvoie une fonction qui coupe la sauvegarde (avant une nouvelle partie).
+ */
+function autosave(simulation: Simulation): () => void {
+  const world = simulation.world;
+  const stateKey = () => `${world.version}:${world.levelIndex}:${world.progress}`;
+  let savedKey = stateKey();
+  let enabled = true;
+  const save = (): void => {
+    if (!enabled || stateKey() === savedKey) return;
+    saveStorage.write(simulation.save());
+    savedKey = stateKey();
+  };
+  window.setInterval(save, AUTOSAVE_MS);
+  window.addEventListener("pagehide", save);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") save();
+  });
+  return () => {
+    enabled = false;
+  };
+}
+
+/** Une seule partie, sur un monde persistant, sauvegardée : les niveaux se succèdent sans recharger la page. */
 async function boot(): Promise<void> {
   const simulation = new Simulation();
+  restoreSavedGame(simulation);
+  const stopAutosave = autosave(simulation);
   const world = simulation.world;
   const scale = world.scale;
 
@@ -59,6 +100,11 @@ async function boot(): Promise<void> {
 
   // L'usine tourne en permanence ; l'audio du navigateur attend seulement le premier geste.
   mountTempo(requireElement("hud-left"), simulation.timing.bpm);
+  mountNewGameButton(requireElement("hud-left"), () => {
+    stopAutosave();
+    saveStorage.clear();
+    window.location.reload();
+  });
   startOnFirstGesture(() => audio.start());
 
   const placement = new PlacementController(
