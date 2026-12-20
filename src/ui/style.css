@@ -122,3 +122,31 @@ html, body { overscroll-behavior: none; touch-action: none; -webkit-user-select:
 @media (pointer: coarse) and (max-height: 500px) {
   .help { display: none; }
 }
+
+/* Écrans bas (téléphone en paysage) : interface compacte pour laisser la place à la carte. */
+@media (max-height: 500px) {
+  button { padding: 4px 10px; font-size: 13px; }
+  #hud { padding: 6px 10px; }
+  #hud h1 { display: none; }
+  #hud-left { gap: 8px; }
+  #hud-right { width: 230px; gap: 4px; }
+  .objective { font-size: 12px; padding: 4px 8px; }
+  .objective .hint { display: none; }
+  .score { top: 40px; left: 10px; transform: none; width: calc(100vw - 260px); padding: 4px 6px; --label: 72px; }
+  .score-label { font-size: 10px; }
+  .score-cell { height: 8px; }
+  .score-misses .score-label { display: none; }
+  #toolbar { bottom: 4px; gap: 4px; }
+  .toolbar { padding: 4px; gap: 4px; }
+  .toolbar button, .machine-actions button { min-height: 36px; padding: 0 10px; font-size: 13px; }
+  .machine-actions { padding: 4px 6px; }
+  .gate-editor { bottom: 50px; padding: 8px 10px; }
+  .gate-editor.visible { gap: 6px; }
+  .gate-cell { width: 22px; height: 16px; }
+  .gate-grid { grid-template-columns: 18px repeat(16, 22px); gap: 2px; }
+  .home-card { padding: 16px 28px; }
+  .home h2 { font-size: 28px; }
+  .home-tagline { margin-bottom: 12px; }
+  .home-track { margin-top: 8px; }
+  .home-eq { margin-top: 6px; height: 18px; }
+}

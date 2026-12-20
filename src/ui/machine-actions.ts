@@ -22,7 +22,7 @@ interface ActionSpec {
   readonly label: string;
   readonly when: (kind: string, oriented: boolean) => boolean;
   readonly run: (h: MachineActionHandlers, x: number, y: number) => Result<unknown>;
-  /** La machine disparaît : la barre se ferme. */
+  /** La barre se ferme ensuite (machine supprimée, ou éditeur de la Porte ouvert par-dessus). */
   readonly closes?: boolean;
 }
 
@@ -30,7 +30,7 @@ const ACTIONS: readonly ActionSpec[] = [
   { label: "↻ Tourner", when: (_, oriented) => oriented, run: (h, x, y) => h.rotate(x, y) },
   { label: "♩ Cadence", when: (kind) => kind === "source", run: (h, x, y) => h.cycleCadence(x, y) },
   { label: "⇥ Décalage", when: (kind) => kind === "source", run: (h, x, y) => h.cycleOffset(x, y) },
-  { label: "▦ Programmer", when: (kind) => kind === "gate", run: (h, x, y) => h.editGate(x, y) },
+  { label: "▦ Programmer", when: (kind) => kind === "gate", run: (h, x, y) => h.editGate(x, y), closes: true },
   { label: "✕ Supprimer", when: () => true, run: (h, x, y) => h.remove(x, y), closes: true },
 ];
 

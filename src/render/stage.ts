@@ -1,6 +1,6 @@
 import { Application, Container, type FederatedPointerEvent } from "pixi.js";
 import { isPitched, machineAt, splitDirection, type GameEvent, type MusicNoteToken, type Vec2, type World } from "../core";
-import { Camera } from "./camera";
+import { Camera, frameWorld } from "./camera";
 import { CameraControls } from "./camera-controls";
 import { EffectsView } from "./effects-view";
 import { GridView } from "./grid-view";
@@ -50,9 +50,6 @@ export class Stage {
     this.machines = new MachineView(world, this.layout);
     this.sourceLabels = new SourceLabels(world, this.layout);
     this.tokens = new TokenView(world.scale.intervals.length);
-    const focus = world.hub ? { x: world.hub.x + world.hub.size / 2, y: world.hub.y + world.hub.size / 2 } : { x: world.width / 2, y: world.height / 2 };
-    // Assez large pour voir tous les gisements entre la partition (en haut) et la barre d'outils.
-    this.camera.lookAt(focus.x * cell, (focus.y - 1) * cell, 0.75);
   }
 
   async init(host: HTMLElement): Promise<void> {
@@ -63,6 +60,7 @@ export class Stage {
     if (this.hub) this.scene.addChild(this.hub.view);
     this.scene.addChild(this.machines.view, this.sourceLabels.view, this.preview.view, this.tokens.view, this.effects.view, this.labels.view);
     this.app.stage.addChild(this.scene);
+    frameWorld(this.camera, this.world, this.layout.cell, this.app.screen);
     this.controls = new CameraControls(this.camera, this.app.canvas, () => this.app.screen);
     this.setupPointer();
     this.app.ticker.add((ticker) => this.frame(ticker.deltaMS / 1000));
