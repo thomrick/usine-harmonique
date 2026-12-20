@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { Simulation, splitDirection } from "../../src/core";
-import { makeLevel, ofType, placeRow, run } from "./helpers";
+import { makeSetup, ofType, placeRow, run } from "./helpers";
 
 /** Source en (0, 1) vers la droite, un La toutes les 2 ticks, Diviseur en (1, 1) orienté à droite. */
-function splitterSim(overrides: Parameters<typeof makeLevel>[0] = {}): Simulation {
+function splitterSim(overrides: Parameters<typeof makeSetup>[0] = {}): Simulation {
   const sim = new Simulation(
-    makeLevel({ sources: [{ x: 0, y: 1, dir: "RIGHT", interval: 2, degree: 0, timbre: "sine" }], ...overrides }),
+    makeSetup({ sources: [{ x: 0, y: 1, dir: "RIGHT", interval: 2, degree: 0, shape: "circle" }], ...overrides }),
   );
   const placed = sim.place("splitter", 1, 1, "RIGHT");
   if (!placed.ok) throw new Error(placed.reason);
@@ -49,7 +49,7 @@ describe("Diviseur", () => {
   });
 
   it("n'accepte une particule que par l'arrière", () => {
-    const sim = new Simulation(makeLevel({ sources: [{ x: 1, y: 0, dir: "DOWN", interval: 4, degree: 0, timbre: "sine" }] }));
+    const sim = new Simulation(makeSetup({ sources: [{ x: 1, y: 0, dir: "DOWN", interval: 4, degree: 0, shape: "circle" }] }));
     sim.place("splitter", 1, 1, "RIGHT");
     const events = run(sim, 1).flat();
     expect(ofType(events, "SPAWN")).toEqual([]);
@@ -75,19 +75,19 @@ describe("Diviseur", () => {
   it("aiguille directement dans des collecteurs", () => {
     const sim = splitterSim({
       collectors: [
-        { x: 1, y: 0, expectedNote: 0, target: 2 },
-        { x: 1, y: 2, expectedNote: 0, target: 2 },
+        { x: 1, y: 0 },
+        { x: 1, y: 2 },
       ],
     });
     const events = run(sim, 8).flat();
     expect(ofType(events, "SPLIT").map((e) => e.side)).toEqual(["LEFT", "RIGHT", "LEFT", "RIGHT"]);
-    expect(ofType(events, "COLLECT_SUCCESS").map((e) => [e.x, e.y, e.progress])).toEqual([
-      [1, 0, 1],
-      [1, 2, 1],
-      [1, 0, 2],
-      [1, 2, 2],
+    expect(ofType(events, "COLLECT").map((e) => [e.x, e.y])).toEqual([
+      [1, 0],
+      [1, 2],
+      [1, 0],
+      [1, 2],
     ]);
-    expect(sim.completed).toBe(true);
+    expect(sim.world.progress).toBe(4);
   });
 
   it("reset remet l'alternance à gauche", () => {

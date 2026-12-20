@@ -1,5 +1,7 @@
 # Progression des Niveaux — L'Usine Harmonique
 
+> **⏸ Niveaux 2 à 5 en pause (décembre 2026, décision n° 23).** Le jeu est passé à un monde persistant de 100 × 100 cases avec gisements et bloc central (voir [`02-mvp-specs.md`](./02-mvp-specs.md)). Seul le Niveau 1 « Premiers Cercles » est jouable. Les niveaux ci-dessous décrivent l'ancien modèle (Sources et Collecteurs fixes, une attente par Collecteur, `beatPeriod`, `minEchoes`, `stableTicks`, `COLLECT_SUCCESS` / `COLLECT_FAIL`) : ils seront repris comme des demandes du bloc central. Les spécifications du Diviseur, du Fusionneur et du Boucleur restent valides et implémentées.
+
 Après le Niveau 1 « Premier Accord » (voir [`02-mvp-specs.md`](./02-mvp-specs.md)), chaque niveau introduit **une nouvelle machine** qui enrichit à la fois le vocabulaire musical et les mécaniques d'automatisation. Le Niveau 5 sert d'examen et combine les 7 machines.
 
 > Ce document fait foi. Les consignes de game design initiales ont été ajustées pour être cohérentes avec les règles de simulation : voir le [Journal des décisions](#journal-des-décisions).
@@ -250,7 +252,7 @@ Le Diviseur et le Boucleur traitent un Accord comme une particule ordinaire.
 
 ## Journal des décisions
 
-Écarts relevés dans les consignes initiales et décisions prises (décembre 2026 ; n° 11 à 14 : implémentation du Niveau 4 ; n° 15 à 20 : Niveau 5 ; n° 21 : révision du Niveau 4 ; n° 22 : refonte du son).
+Écarts relevés dans les consignes initiales et décisions prises (décembre 2026 ; n° 11 à 14 : implémentation du Niveau 4 ; n° 15 à 20 : Niveau 5 ; n° 21 : révision du Niveau 4 ; n° 22 : refonte du son ; n° 23 à 28 : monde persistant).
 
 | # | Point relevé | Décision |
 | --- | --- | --- |
@@ -276,3 +278,9 @@ Le Diviseur et le Boucleur traitent un Accord comme une particule ordinaire.
 | 20 | Niveau 5 : notes de plusieurs octaves dans le HUD (Fa3 et Fa4 s'appelaient tous deux « Fa »). | Le HUD affiche l'octave (Sol4, Do5, Fa3) dès qu'un niveau mélange plusieurs octaves, et précise « sur les temps forts ». En Écoute Libre, la bannière l'annonce et l'usine continue de jouer. |
 | 21 | Niveau 4 : une ligne de tapis avec un seul Transpositeur suffisait (12 Mi au tick 99), le Boucleur n'était pas découvert. | Le Collecteur exige **8 échos sur 12 notes** (`minEchoes`). Un critère de débit a été écarté : il se contourne en stockant des particules sur les tapis, puis en les libérant d'un coup. |
 | 22 | Toutes les machines jouaient un son (Source, Transpositeur, clics du Diviseur et des blocages, Accord du Fusionneur, écho du Boucleur, cloche avec réverbération du Collecteur) : bruit permanent, et la Source répétant toujours la même note, la musique ne venait pas du joueur. | **Seul le Collecteur joue**, à chaque particule reçue (réussie ou rejetée) : sa note ou son Accord, voix triangle unique, sans réverbération, compresseur ni résonance, vélocité fixe. La décision n° 14 (vélocité des échos) est abandonnée. Le `timbre` des particules n'a plus d'effet audio. |
+| 23 | Refonte inspirée de Shapez : grille fixe, gisements de formes à extraire, bloc central, monde persistant. | Carte de 100 × 100 cases (`WORLD_MAP`), zoom et déplacement de la caméra. Les Niveaux 2 à 5 sont retirés du jeu et de la suite de tests en attendant d'être repensés comme des demandes du bloc. |
+| 24 | Forme = instrument. | Cercle = guitare (mélodie), carré = basse (une octave plus bas), triangle = charleston (sans hauteur). Le type `Timbre` (`sine`, `pluck`, `perc`) devient `Shape` (`circle`, `square`, `triangle`). |
+| 25 | « 8 Collecteurs par côté, 4 au début » : 4 au total ou par côté ? | **4 par côté** (les 4 emplacements centraux), soit 16 au début ; `openSlotsPerSide` permettra d'en ouvrir plus. Le Collecteur est posé par le joueur, sans orientation. |
+| 26 | Source posée par le joueur : quelle note, quel rythme ? | Toujours Do (`degree: 0`, la note de base), une particule toutes les 4 ticks (une noire). La forme vient du gisement sous la Source. |
+| 27 | Que fait le bloc d'une particule qui ne répond pas à la demande ? | Comme dans Shapez, elle est livrée et jouée, sans compter et **sans pénalité** : la progression est cumulée, plus « d'affilée ». `COLLECT_SUCCESS` / `COLLECT_FAIL` deviennent `COLLECT` (livraison, sonore) + `GOAL_PROGRESS` (progression). |
+| 28 | Monde persistant : que deviennent Stop et la sélection de niveau ? | Stop vide les particules et garde machines et progression. La liste déroulante de niveaux disparaît : on enchaîne les niveaux dans l'ordre, et après le dernier, l'usine passe en écoute libre. La partie n'est pas encore sauvegardée : recharger la page repart de zéro. |

@@ -1,5 +1,5 @@
 import * as Tone from "tone";
-import type { GameEvent, LevelDefinition } from "../core";
+import type { GameEvent, ScaleDefinition } from "../core";
 import { AudioEngine } from "./audio-engine";
 import { MasterClock, type TickHandler } from "./master-clock";
 
@@ -13,17 +13,18 @@ export class AudioSystem {
   private readonly clock: MasterClock;
 
   constructor(
-    private readonly level: LevelDefinition,
+    private readonly scale: ScaleDefinition,
+    private readonly bpm: number,
     onTick: TickHandler,
   ) {
     this.clock = new MasterClock(onTick);
   }
 
-  /** `Tone.start()` + création du synthé, une seule fois, sur un geste utilisateur. */
+  /** `Tone.start()` + création des instruments, une seule fois, sur un geste utilisateur. */
   initAudio(): Promise<AudioEngine> {
     this.initializing ??= (async () => {
       await Tone.start();
-      const engine = new AudioEngine(this.level);
+      const engine = new AudioEngine(this.scale);
       this.engine = engine;
       return engine;
     })();
@@ -32,7 +33,7 @@ export class AudioSystem {
 
   async start(): Promise<void> {
     await this.initAudio();
-    this.clock.start(this.level.bpm);
+    this.clock.start(this.bpm);
   }
 
   pause(): void {

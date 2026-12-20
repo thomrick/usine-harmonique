@@ -1,6 +1,6 @@
 import * as Tone from "tone";
-import type { GameEvent, LevelDefinition } from "../core";
-import { createCollectorVoice } from "./instruments";
+import type { GameEvent, ScaleDefinition, Shape } from "../core";
+import { createBass, createGuitar, createHiHat, type Instrument } from "./instruments";
 import { MixBus } from "./mix-bus";
 import { tokenToNotes } from "./notes";
 
@@ -8,36 +8,41 @@ import { tokenToNotes } from "./notes";
  * Sonorise les événements de la simulation au temps audio exact, sans jamais
  * modifier l'état du jeu (docs/03-audio-engine.md).
  *
- * Seul le Collecteur joue : à chaque particule reçue (`COLLECT_SUCCESS` ou `COLLECT_FAIL`),
- * il joue sa note, ou toutes les notes de l'Accord, telle quelle et sans effet.
- * Les autres machines, les blocages et les fusions ratées sont silencieux :
- * la musique est celle que l'usine du joueur livre aux collecteurs.
+ * Seul le Collecteur joue : à chaque particule livrée (`COLLECT`), il joue sa note,
+ * ou toutes les notes de l'Accord, avec l'instrument de sa forme, sans effet.
+ * Les autres machines et les blocages sont silencieux.
  */
 export class AudioEngine {
   private readonly bus = new MixBus();
-  private readonly voice: Tone.PolySynth;
+  private readonly instruments: Record<Shape, Instrument>;
 
-  constructor(private readonly level: LevelDefinition) {
-    this.voice = createCollectorVoice(this.bus.input);
+  constructor(private readonly scale: ScaleDefinition) {
+    this.instruments = {
+      circle: createGuitar(this.bus.input),
+      square: createBass(this.bus.input),
+      triangle: createHiHat(this.bus.input),
+    };
   }
 
-  /** Joue les événements d'un tick. Une même note n'est déclenchée qu'une fois par tick. */
+  /** Joue les événements d'un tick. Une même note d'un même instrument n'est jouée qu'une fois par tick. */
   play(events: readonly GameEvent[], time: number): void {
-    const notes = new Set<Tone.Unit.Note>();
+    const notes: Record<Shape, Set<Tone.Unit.Note>> = { circle: new Set(), square: new Set(), triangle: new Set() };
     for (const event of events) {
-      if (event.type !== "COLLECT_SUCCESS" && event.type !== "COLLECT_FAIL") continue;
-      for (const note of tokenToNotes(event.token, this.level.scale)) notes.add(note);
+      if (event.type !== "COLLECT") continue;
+      for (const note of tokenToNotes(event.token, this.scale)) notes[event.token.shape].add(note);
     }
-    if (notes.size > 0) this.voice.triggerAttackRelease([...notes], "8n", time, 0.8);
+    for (const shape of ["circle", "square", "triangle"] as const) {
+      if (notes[shape].size > 0) this.instruments[shape].play([...notes[shape]], time);
+    }
   }
 
   /** Coupe immédiatement toutes les queues sonores. */
   releaseAll(): void {
-    this.voice.releaseAll();
+    for (const instrument of Object.values(this.instruments)) instrument.release();
   }
 
   dispose(): void {
-    this.voice.dispose();
+    for (const instrument of Object.values(this.instruments)) instrument.dispose();
     this.bus.dispose();
   }
 }

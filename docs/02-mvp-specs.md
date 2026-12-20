@@ -1,53 +1,40 @@
 # Spécifications du MVP — L'Usine Harmonique
 
-## 1. Les 4 Machines du Prototype (La Base)
+## 1. Le Monde : une carte persistante (inspirée de Shapez)
 
-Pour ce premier jalon, toutes les machines occupent 1×1 case sur la grille et possèdent une orientation (`UP`, `RIGHT`, `DOWN`, `LEFT`).
+- **Grille fixe de 100 × 100 cases**, que le joueur explore en zoomant (molette ou pincement) et en se déplaçant (WASD, flèches, clic molette ou Maj + glisser).
+- **Gisements de formes :** des disques de cases portant une forme (cercle, carré ou triangle). Un gisement de chaque forme est proche du bloc central ; d'autres sont dispersés sur la carte. Configuration : `WORLD_MAP` dans `src/core/config/map.ts`.
+- **Bloc central** (8 × 8 cases, au centre de la carte) : il reçoit tout ce que livrent les Collecteurs et affiche la demande du niveau en cours. Chaque côté offre **8 emplacements de Collecteur** ; au début du jeu, seuls les **4 emplacements centraux de chaque côté** sont ouverts (`openSlotsPerSide: 4`).
+- **Monde persistant :** un niveau est une **demande** du bloc central. Quand elle est remplie, le niveau suivant commence aussitôt, dans le même monde : les machines posées restent. Stop vide les particules en circulation, sans toucher aux machines ni à la progression.
+- **Forme = instrument** (voir [`01-music-system.md`](./01-music-system.md)) : cercle = guitare (mélodie), carré = basse (rythmique), triangle = charleston.
 
-Les machines introduites aux Niveaux 2 à 5 (Diviseur, Fusionneur, Boucleur) sont spécifiées dans [`04-levels-progression.md`](./04-levels-progression.md).
+## 2. Les Machines du Niveau 1
 
-| Machine | Rôle Logistique (core) | Rôle Musical (audio) | Règle de fonctionnement |
+Toutes les machines occupent 1 × 1 case. Toutes sont posées et supprimées par le joueur.
+
+| Machine | Pose | Rôle (core) | Son (audio) |
 | --- | --- | --- | --- |
-| **1. La Source** *(Fixe sur la carte)* | Émet une particule brute à intervalle régulier (ex : tous les 4 ticks = chaque noire). | Silencieuse. Sa note (`degree`, `octaveOffset` et timbre définis par le niveau ; au Niveau 1 : Do, `degree: 0`, timbre `sine`) ne s'entend qu'à l'arrivée au Collecteur. | Ne peut pas recevoir d'item. Si la case devant sa sortie est occupée, elle attend le prochain cycle. Voir [§3.2](#32-comportement-de-la-source-bloquée). |
-| **2. Le Tapis Roulant** *(Posable par le joueur)* | Déplace une particule d'une case dans sa direction à chaque tick (1 double-croche). | Silencieux. | Ne peut contenir qu'une seule particule à la fois. Si la case suivante est bloquée, la particule reste sur place (`BLOCKED`, silencieux). |
-| **3. Le Transpositeur** *(Posable par le joueur)* | Reçoit une particule par l'arrière, la transforme et l'expulse vers l'avant au tick suivant. | Monte la hauteur de +1 degré dans la gamme (`degree + 1`), en silence. | Cooldown de 1 tick de traitement : la particule reste 1 tick de plus dans la machine qu'un tapis avant d'en sortir. Permet de créer des gammes ascendantes ou des arpèges en en chaînant plusieurs. Voir [§3.3](#33-chronologie-du-transpositeur). |
-| **4. Le Collecteur** *(Fixe sur la carte)* | Absorbe les particules qui entrent par n'importe quel côté et valide l'objectif du niveau. | Seule machine sonore : joue la note reçue (ou l'Accord), clairement et sans effet.<br>• **Bonne note :** remplit la jauge.<br>• **Mauvaise note :** la note fausse s'entend, la particule est détruite. | Chaque collecteur affiche la couleur (degré) attendue. Il a un compteur (ex : 0 / 8 particules valides). Variantes (ensemble de notes, accord, contrainte de temps) : voir [`04-levels-progression.md`](./04-levels-progression.md#extensions-des-types-et-configurations). |
+| **La Source** | Uniquement sur un gisement ; orientable. | Extrait la forme du gisement et émet une particule **Do** (`degree: 0`, la note de base) toutes les 4 ticks (une noire, `SOURCE_INTERVAL`) sur la case devant elle. Si cette case est occupée, elle garde la particule (voir [§3.2](#32-comportement-de-la-source-bloquée)). | Silencieuse. |
+| **Le Tapis Roulant** | Partout sauf sur le bloc central (gisements compris). | Déplace une particule d'une case par tick (1 double-croche). Une seule particule à la fois ; si la case suivante est bloquée, elle reste sur place (`BLOCKED`). | Silencieux. |
+| **Le Collecteur** | Uniquement sur un emplacement **ouvert** du bloc central ; sans orientation. | Absorbe les particules qui entrent par n'importe quel côté et les livre au bloc central (`COLLECT`). Celles qui répondent à la demande font avancer le niveau (`GOAL_PROGRESS`) ; les autres sont livrées sans compter, **sans pénalité**. | Seule machine sonore : joue chaque particule reçue avec l'instrument de sa forme, sans effet. |
 
-## 2. Le Niveau 1 : « Premier Accord » (Tutoriel Guidé)
+Le Transpositeur, le Diviseur, le Fusionneur et le Boucleur restent implémentés et testés (voir §3.3 et [`04-levels-progression.md`](./04-levels-progression.md)), mais aucun niveau ne les propose pour l'instant.
 
-L'objectif de ce niveau est d'apprendre au joueur que **la distance = le rythme** et que **le transpositeur = la mélodie**.
+## 2bis. Le Niveau 1 : « Premiers Cercles »
 
-### Paramètres du niveau
-
-- **Grille :** 10 × 6 cases.
-- **Tempo :** 110 BPM (gamme : Do Majeur Pentatonique — Do, Ré, Mi, Sol, La).
-- **Outils disponibles :** Tapis roulant (illimité), Transpositeur (illimité).
-
-### Disposition initiale sur la carte
-
-- Une **Source** en `(1, 2)` orientée vers la droite (`RIGHT`), qui émet un Do (`degree: 0`, couleur Bleue) tous les 4 ticks.
-- Un **Collecteur** en `(8, 2)` qui demande 8 particules de Mi (`degree: 2`, couleur Jaune).
-
-### Comment le joueur résout le niveau
-
-1. S'il relie directement la Source au Collecteur avec des tapis, il entend un Do régulier toutes les noires, mais le Collecteur rejette les particules car il veut du Mi (`degree: 2`).
-2. Le joueur doit donc intercaler 2 Transpositeurs sur le chemin (Do (0) → +1 → Ré (1) → +1 → Mi (2)).
-3. **Le moment « Eurêka » :** Selon l'endroit où il place les deux transpositeurs sur la ligne de 6 cases, il entend un motif rythmique différent (Do - Ré - Mi serré sur les doubles-croches, ou espacé sur les temps) avant que la note finale n'atteigne le Collecteur !
-
-### Condition de victoire
-
-Le Collecteur reçoit **8 particules valides d'affilée** : sa jauge atteint 8/8.
-
-- Chaque particule valide incrémente la jauge de 1 (`COLLECT_SUCCESS` avec le nouveau `progress`).
-- **Toute particule invalide remet la jauge à 0** (`COLLECT_FAIL`). Le joueur doit donc obtenir une chaîne stable, pas seulement 8 réussites au total.
-- Le niveau est gagné au tick où `progress === target`.
+- **Demande :** livrer **20 cercles Do** au bloc central (`shape: "circle"`, `expectedNote: 0`, `target: 20`).
+- **Outils :** Source, Tapis, Collecteur.
+- **Tempo :** 110 BPM, gamme Do Majeur Pentatonique (Do, Ré, Mi, Sol, La).
+- **Résolution :** poser une Source sur le gisement de cercles proche du bloc (centré en (38, 49)), la relier par des tapis à un Collecteur accroché au bloc. Solution de référence (`tests/core/levels/level-1.test.ts`) : Source en (40, 49) vers la droite, tapis de (41, 49) à (44, 49), Collecteur en (45, 49) ; la 20ᵉ particule est livrée au tick 80, sans aucun `BLOCKED`.
+- **Contre-exemple testé :** une Source sur le gisement de carrés livre des carrés, qui s'entendent (basse) mais ne comptent pas.
+- **Fin :** `LEVEL_COMPLETE` est émis une seule fois. Les Niveaux 2 à 5 étant en pause, l'usine passe ensuite en **écoute libre** : les livraisons continuent et jouent, sans demande.
 
 ## 3. Spécifications de Simulation (`src/core/`) pour éviter les bugs
 
 Voici les règles techniques à imposer pour que la grille se comporte de façon 100 % déterministe :
 
 1. **Ordre de résolution d'un tick (De l'aval vers l'amont) :**
-   - **Étape 1 :** Les Collecteurs absorbent les particules qui leur font face.
+   - **Étape 1 :** Les Collecteurs absorbent les particules qui leur font face et les livrent au bloc central.
    - **Étape 2 :** Les Transpositeurs et Tapis tentent de pousser leur particule vers la case cible (en commençant par les cases les plus proches des collecteurs, ou via un système de réservation de case sur le tick en cours) pour éviter qu'un tapis ne bloque artificiellement celui de derrière.
    - **Étape 3 :** Les Sources génèrent une nouvelle particule si `tick % interval === 0` et que la case devant est libre.
 2. **Un seul item par case :** Une case `(x, y)` ne peut jamais contenir deux particules simultanément.
@@ -61,8 +48,9 @@ export type GameEvent =
   | { type: 'SPAWN'; x: number; y: number; token: MusicNoteToken }
   | { type: 'MOVE'; fromX: number; fromY: number; toX: number; toY: number; token: MusicNoteToken }
   | { type: 'TRANSPOSE'; x: number; y: number; token: MusicNoteToken }
-  | { type: 'COLLECT_SUCCESS'; x: number; y: number; token: MusicNoteToken; progress: number; target: number }
-  | { type: 'COLLECT_FAIL'; x: number; y: number; token: MusicNoteToken }
+  | { type: 'COLLECT'; x: number; y: number; token: MusicNoteToken }
+  | { type: 'GOAL_PROGRESS'; levelId: string; progress: number; target: number }
+  | { type: 'LEVEL_COMPLETE'; levelId: string; nextLevelId?: string }
   | { type: 'BLOCKED'; x: number; y: number; token: MusicNoteToken };
 ```
 
@@ -72,8 +60,9 @@ export type GameEvent =
 | `SPAWN` | La Source pose une particule sur la case devant sa sortie. | Case où la particule apparaît (devant la Source). |
 | `MOVE` | Une particule passe d'une case à une autre (tapis → tapis, tapis → transpositeur, etc.). | `from` → `to`. |
 | `TRANSPOSE` | Le Transpositeur applique `degree + 1` (tick de traitement, voir §3.3). `token` porte le degré **après** transposition. | Case du Transpositeur. |
-| `COLLECT_SUCCESS` | Le Collecteur absorbe une particule valide (bonne note en [index absolu](./04-levels-progression.md#index-absolu-dune-note)). `progress` = nouvelle valeur de la jauge. | Case du Collecteur. |
-| `COLLECT_FAIL` | Le Collecteur absorbe et détruit une particule invalide. La jauge repasse à 0. | Case du Collecteur. |
+| `COLLECT` | Le Collecteur absorbe une particule et la livre au bloc central (toujours, qu'elle compte ou non). C'est le seul événement sonore. | Case du Collecteur. |
+| `GOAL_PROGRESS` | La particule livrée répond à la demande du niveau (bonne forme, bonne note en [index absolu](./04-levels-progression.md#index-absolu-dune-note)). `progress` = particules valides livrées (cumulées, jamais remises à 0). Émis juste après le `COLLECT`. | — |
+| `LEVEL_COMPLETE` | La demande est remplie, une seule fois. Le niveau `nextLevelId` commence aussitôt (absent : écoute libre). | — |
 | `BLOCKED` | Une particule n'a pas pu avancer ce tick (sur un tapis, un transpositeur **ou une Source**, voir §3.2). | Case de la machine qui retient la particule. |
 
 Les nouvelles machines ajoutent les événements `SPLIT`, `FUSE`, `FUSE_FAIL` et `ECHO` : voir [`04-levels-progression.md`](./04-levels-progression.md#nouveaux-événements).
@@ -82,7 +71,7 @@ Les nouvelles machines ajoutent les événements `SPLIT`, `FUSE`, `FUSE_FAIL` et
 
 À chaque cycle (`tick % interval === 0`) :
 
-1. Si la Source ne retient aucune particule, elle **génère un nouveau token** (`degree`, `octaveOffset` et `timbre` de sa configuration, `echo: 0`, nouvel `id`).
+1. Si la Source ne retient aucune particule, elle **génère un nouveau token** (`degree`, `octaveOffset` de sa configuration, `shape` de son gisement, nouvel `id`).
 2. Si la case devant sa sortie est libre, la particule y est posée → `SPAWN`.
 3. Sinon, la Source **garde ce token** dans sa sortie et émet `BLOCKED` avec ce token, aux coordonnées de la Source (silencieux côté audio).
 4. Au cycle suivant, elle retente avec **le même token** (pas de nouveau token tant que le précédent n'est pas sorti). Entre deux cycles, la Source ne fait rien.

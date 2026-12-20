@@ -5,23 +5,30 @@ import {
   type EventOfType,
   type GameEvent,
   type GameEventType,
+  type GameSetup,
   type LevelDefinition,
+  type MapDefinition,
   type PlaceableKind,
 } from "../../src/core";
 
-/** Niveau de test : grille 8×3 vide, tous les outils. */
-export function makeLevel(overrides: Partial<LevelDefinition> = {}): LevelDefinition {
+export const ALL_TOOLS: readonly PlaceableKind[] = ["source", "collector", "belt", "transposer", "splitter", "merger", "looper"];
+
+/** Demande de test : des cercles Do, cible hors d'atteinte (le niveau ne se termine pas). */
+export function testLevel(overrides: Partial<LevelDefinition> = {}): LevelDefinition {
+  return { id: "test", name: "Test", shape: "circle", expectedNote: 0, target: 1000, tools: ALL_TOOLS, ...overrides } as LevelDefinition;
+}
+
+export interface SetupOptions extends Partial<Omit<MapDefinition, "scale" | "bpm">> {
+  readonly tools?: readonly PlaceableKind[];
+  readonly levels?: readonly LevelDefinition[];
+}
+
+/** Carte de test : grille 8×3 vide, sans bloc central ni gisement, tous les outils. */
+export function makeSetup(options: SetupOptions = {}): GameSetup {
+  const { tools, levels, ...map } = options;
   return {
-    id: "test",
-    name: "Test",
-    width: 8,
-    height: 3,
-    bpm: 120,
-    scale: C_MAJOR_PENTATONIC,
-    tools: ["belt", "transposer", "splitter", "merger", "looper"],
-    sources: [],
-    collectors: [],
-    ...overrides,
+    map: { width: 8, height: 3, bpm: 120, scale: C_MAJOR_PENTATONIC, deposits: [], ...map },
+    levels: levels ?? [testLevel(tools ? { tools } : {})],
   };
 }
 
@@ -40,6 +47,12 @@ export function placeRow(
   }
 }
 
+/** Pose une machine et échoue si la pose est refusée. */
+export function mustPlace(sim: Simulation, kind: PlaceableKind, x: number, y: number, dir: Direction = "RIGHT"): void {
+  const result = sim.place(kind, x, y, dir);
+  if (!result.ok) throw new Error(result.reason);
+}
+
 /** Avance de `count` ticks et renvoie les événements de chaque tick. */
 export function run(sim: Simulation, count: number): GameEvent[][] {
   return Array.from({ length: count }, () => sim.step(sim.tick + 1));
@@ -49,11 +62,12 @@ export function ofType<T extends GameEventType>(events: readonly GameEvent[], ty
   return events.filter((e): e is EventOfType<T> => e.type === type);
 }
 
-/** Niveau 1 résolu : tapis de x=2 à x=7, transpositeurs aux positions données. */
-export function buildLevel1(sim: Simulation, transposerXs: readonly number[]): void {
-  for (let x = 2; x <= 7; x++) {
-    const kind: PlaceableKind = transposerXs.includes(x) ? "transposer" : "belt";
-    const result = sim.place(kind, x, 2, "RIGHT");
-    if (!result.ok) throw new Error(result.reason);
-  }
+/**
+ * Solution de référence du Niveau 1 sur la carte du jeu : Source sur le gisement de cercles
+ * en (40, 49), tapis jusqu'en (44, 49), Collecteur sur l'emplacement gauche (45, 49) du bloc.
+ */
+export function buildLevel1(sim: Simulation): void {
+  mustPlace(sim, "source", 40, 49);
+  placeRow(sim, "belt", 41, 44, 49);
+  mustPlace(sim, "collector", 45, 49);
 }

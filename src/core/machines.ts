@@ -1,10 +1,12 @@
-import type { CollectorExpectation } from "./config/levels";
 import { opposite, rotateClockwise, rotateCounterClockwise, type Direction } from "./grid";
 import { isChord } from "./notes";
-import type { MusicNoteToken, Octave, Timbre } from "./types";
+import type { MusicNoteToken, Octave, Shape } from "./types";
 
-/** Machines que le joueur peut poser, tourner et supprimer. */
-export type PlaceableKind = "belt" | "transposer" | "splitter" | "merger" | "looper";
+/** Machines porteuses : elles transportent ou transforment une particule. */
+export type CarrierKind = "belt" | "transposer" | "splitter" | "merger" | "looper";
+
+/** Machines que le joueur peut poser et supprimer. */
+export type PlaceableKind = "source" | "collector" | CarrierKind;
 
 /** Côté d'une machine, relatif à son orientation (sorties du Diviseur, entrées du Fusionneur). */
 export type SplitSide = "LEFT" | "RIGHT";
@@ -17,11 +19,12 @@ export interface SourceMachine {
   readonly kind: "source";
   readonly x: number;
   readonly y: number;
-  readonly dir: Direction;
+  dir: Direction;
   readonly interval: number;
   readonly degree: number;
   readonly octaveOffset: Octave;
-  readonly timbre: Timbre;
+  /** Forme extraite du gisement sous la Source. */
+  readonly shape: Shape;
   /** Token généré mais pas encore sorti (sortie bloquée), voir docs §3.2. */
   held: MusicNoteToken | null;
 }
@@ -85,17 +88,12 @@ export interface LooperMachine {
   dir: Direction;
 }
 
-export type CollectorMachine = {
+/** Collecteur : accroché au bloc central, il absorbe les particules et les livre au bloc. */
+export interface CollectorMachine {
   readonly kind: "collector";
   readonly x: number;
   readonly y: number;
-  readonly target: number;
-  readonly beatPeriod?: number;
-  readonly minEchoes?: number;
-  progress: number;
-  /** Les `target` dernières notes valides, de la plus ancienne à la plus récente : est-ce un écho ? */
-  readonly recentEchoes: boolean[];
-} & CollectorExpectation;
+}
 
 export type Machine =
   | SourceMachine
@@ -112,13 +110,6 @@ export type CarrierMachine = BeltMachine | TransposerMachine | SplitterMachine |
 export const isCarrier = (machine: Machine | null): machine is CarrierMachine =>
   machine !== null && machine.kind !== "source" && machine.kind !== "collector";
 
-/** Nombre d'échos parmi les `target` dernières notes valides du collecteur. */
-export const echoCount = (collector: CollectorMachine): number => collector.recentEchoes.filter(Boolean).length;
-
-/** Jauge pleine : assez de notes valides d'affilée et, si le niveau l'exige, assez d'échos parmi elles. */
-export const isCollectorFull = (collector: CollectorMachine): boolean =>
-  collector.progress >= collector.target && echoCount(collector) >= (collector.minEchoes ?? 0);
-
 const bySide = <T>(value: T): Record<SplitSide, T> => ({ LEFT: value, RIGHT: value });
 
 /** Remet l'état interne d'un Fusionneur à vide. */
@@ -129,7 +120,7 @@ export function clearMerger(merger: MergerMachine): void {
 }
 
 /** Crée une machine posable dans son état initial. */
-export function createCarrier(kind: PlaceableKind, x: number, y: number, dir: Direction): CarrierMachine {
+export function createCarrier(kind: CarrierKind, x: number, y: number, dir: Direction): CarrierMachine {
   switch (kind) {
     case "splitter":
       return { kind, x, y, dir, nextSide: "LEFT" };

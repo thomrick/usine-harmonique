@@ -5,18 +5,28 @@ import {
   setMachineDirection,
 } from "./actions";
 import { clockEvents } from "./clock";
-import type { LevelDefinition } from "./config/levels";
+import { LEVELS, type LevelDefinition } from "./config/levels";
+import { WORLD_MAP, type MapDefinition } from "./config/map";
 import { DEFAULT_TIMING, type TimingConfig } from "./config/timing";
 import type { GameEvent } from "./events";
 import type { Direction } from "./grid";
-import type { CarrierMachine, PlaceableKind } from "./machines";
+import type { Machine, PlaceableKind } from "./machines";
 import { resolveTick } from "./resolve";
 import type { Result } from "./result";
 import type { MusicNoteToken } from "./types";
-import { createWorld, isComplete, resetRun, type World } from "./world";
+import { createWorld, currentLevel, isComplete, resetRun, type World } from "./world";
+
+/** Carte et suite de niveaux d'une partie. */
+export interface GameSetup {
+  readonly map: MapDefinition;
+  readonly levels: readonly LevelDefinition[];
+}
+
+export const DEFAULT_SETUP: GameSetup = { map: WORLD_MAP, levels: LEVELS };
 
 /**
- * Simulation déterministe avancée par ticks discrets.
+ * Simulation déterministe avancée par ticks discrets, sur un monde persistant :
+ * les niveaux se succèdent sans recréer le monde.
  * Ne dépend ni du framerate, ni de l'audio, ni du DOM.
  */
 export class Simulation {
@@ -24,15 +34,21 @@ export class Simulation {
   readonly timing: TimingConfig;
   private currentTick = -1;
 
-  constructor(readonly level: LevelDefinition) {
-    this.world = createWorld(level);
-    this.timing = { ...DEFAULT_TIMING, bpm: level.bpm };
+  constructor(setup: GameSetup = DEFAULT_SETUP) {
+    this.world = createWorld(setup.map, setup.levels);
+    this.timing = { ...DEFAULT_TIMING, bpm: setup.map.bpm };
   }
 
   get tick(): number {
     return this.currentTick;
   }
 
+  /** Niveau en cours, ou null en écoute libre. */
+  get level(): LevelDefinition | null {
+    return currentLevel(this.world);
+  }
+
+  /** Tous les niveaux sont terminés. */
   get completed(): boolean {
     return isComplete(this.world);
   }
@@ -46,12 +62,13 @@ export class Simulation {
     return [...clockEvents(tick, this.timing), ...resolveTick(this.world, tick)];
   }
 
+  /** Stop : vide les particules ; les machines et la progression des niveaux sont conservées. */
   reset(): void {
     this.currentTick = -1;
     resetRun(this.world);
   }
 
-  place(kind: PlaceableKind, x: number, y: number, dir: Direction): Result<CarrierMachine> {
+  place(kind: PlaceableKind, x: number, y: number, dir: Direction): Result<Machine> {
     return placeMachine(this.world, kind, x, y, dir);
   }
 

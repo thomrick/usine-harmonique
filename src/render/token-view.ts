@@ -89,12 +89,9 @@ export class TokenView {
         sprite.g.tint = COLORS.fail;
         break;
       }
-      case "COLLECT_SUCCESS":
-      case "COLLECT_FAIL": {
+      case "COLLECT": {
         const sprite = this.active.get(event.token.id);
-        if (!sprite) break;
-        sprite.fate = event.type === "COLLECT_SUCCESS" ? "collected" : "rejected";
-        if (sprite.fate === "rejected") sprite.g.tint = COLORS.fail;
+        if (sprite) sprite.fate = "collected";
         break;
       }
       case "BLOCKED": {
@@ -105,6 +102,7 @@ export class TokenView {
       case "BEAT":
       case "SPLIT":
       case "FUSE_OFFSET":
+      case "GOAL_PROGRESS":
       case "LEVEL_COMPLETE":
         break;
     }
@@ -138,7 +136,7 @@ export class TokenView {
       if (sprite.spawning) scale *= 0.3 + 0.7 * progress;
       if (sprite.fate !== "alive") scale *= 1 - 0.7 * progress;
       sprite.g.scale.set(scale);
-      // Un écho est de plus en plus pâle, comme il est de plus en plus doux.
+      // Un écho est de plus en plus pâle.
       const echo = Math.max(0.4, 1 - 0.15 * (sprite.token.echo ?? 0));
       sprite.g.alpha = echo * (sprite.fate === "alive" ? 1 : 1 - progress);
     }
@@ -148,10 +146,10 @@ export class TokenView {
     this.release(token.id);
     const g = this.pool.pop() ?? new Graphics();
     if (token.chordDegrees) {
-      drawChordShape(g, token.timbre, token.chordDegrees.map((n) => noteColor(n, this.scaleLength)));
+      drawChordShape(g, token.shape, token.chordDegrees.map((n) => noteColor(n, this.scaleLength)));
       g.tint = 0xffffff;
     } else {
-      drawTokenShape(g, token.timbre);
+      drawTokenShape(g, token.shape);
       g.tint = degreeColor(token.degree);
     }
     g.alpha = 1;

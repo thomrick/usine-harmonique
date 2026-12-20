@@ -1,9 +1,9 @@
 import type { GameEvent } from "../events";
 import { cellAt } from "../grid";
-import { echoCount, isCarrier, type CarrierMachine, type CollectorMachine } from "../machines";
-import { matchesExpectation } from "../notes";
+import { isCarrier, type CarrierMachine, type CollectorMachine } from "../machines";
+import { matchesLevel } from "../notes";
 import type { MusicNoteToken } from "../types";
-import type { ItemSlot, World } from "../world";
+import { currentLevel, type ItemSlot, type World } from "../world";
 
 /** Une particule peut-elle quitter sa case à ce tick ? (voir docs §3.3) */
 export function isReady(slot: ItemSlot, machine: CarrierMachine, tick: number): boolean {
@@ -18,12 +18,11 @@ export function noteExit(machine: CarrierMachine, token: MusicNoteToken, events:
   machine.nextSide = machine.nextSide === "LEFT" ? "RIGHT" : "LEFT";
 }
 
-/** Le collecteur absorbe la particule de la case `fromIndex` et met à jour sa jauge. */
+/** Le collecteur absorbe la particule de la case `fromIndex` et la livre au bloc central. */
 export function absorb(
   world: World,
   fromIndex: number,
   collector: CollectorMachine,
-  tick: number,
   events: GameEvent[],
 ): void {
   const slot = world.items[fromIndex];
@@ -36,32 +35,25 @@ export function absorb(
   if (isCarrier(carrier)) noteExit(carrier, token, events);
   events.push({ type: "MOVE", fromX: from.x, fromY: from.y, toX: x, toY: y, token });
 
-  scoreCollect(world, collector, token, tick, events);
+  deliverToHub(world, collector, token, events);
 }
 
-/** Le collecteur accepte-t-il `token` à ce tick ? (bonne note, et sur le temps si `beatPeriod`) */
-const isValidCollect = (world: World, collector: CollectorMachine, token: MusicNoteToken, tick: number): boolean =>
-  matchesExpectation(collector, token, world.scale.intervals.length) &&
-  (collector.beatPeriod === undefined || tick % collector.beatPeriod === 0);
-
-/** La particule `token` entre dans le collecteur au tick `tick` : la jauge monte, ou retombe à 0. */
-export function scoreCollect(
-  world: World,
-  collector: CollectorMachine,
-  token: MusicNoteToken,
-  tick: number,
-  events: GameEvent[],
-): void {
+/**
+ * La particule `token` entre dans le Collecteur et rejoint le bloc central (COLLECT).
+ * Si elle répond à la demande du niveau, la progression avance (GOAL_PROGRESS) ;
+ * à la cible, le niveau est terminé (LEVEL_COMPLETE) et le suivant commence.
+ * Une particule qui ne répond pas à la demande est livrée sans compter, sans pénalité.
+ */
+export function deliverToHub(world: World, collector: CollectorMachine, token: MusicNoteToken, events: GameEvent[]): void {
   const { x, y } = collector;
-  if (isValidCollect(world, collector, token, tick)) {
-    collector.progress = Math.min(collector.progress + 1, collector.target);
-    collector.recentEchoes.push((token.echo ?? 0) > 0);
-    if (collector.recentEchoes.length > collector.target) collector.recentEchoes.shift();
-    const echoes = collector.minEchoes === undefined ? {} : { echoes: echoCount(collector) };
-    events.push({ type: "COLLECT_SUCCESS", x, y, token, progress: collector.progress, target: collector.target, ...echoes });
-  } else {
-    collector.progress = 0;
-    collector.recentEchoes.length = 0;
-    events.push({ type: "COLLECT_FAIL", x, y, token });
-  }
+  events.push({ type: "COLLECT", x, y, token });
+  const level = currentLevel(world);
+  if (!level || !matchesLevel(level, token, world.scale.intervals.length)) return;
+  world.progress = Math.min(world.progress + 1, level.target);
+  events.push({ type: "GOAL_PROGRESS", levelId: level.id, progress: world.progress, target: level.target });
+  if (world.progress < level.target) return;
+  world.levelIndex += 1;
+  world.progress = 0;
+  const next = currentLevel(world);
+  events.push({ type: "LEVEL_COMPLETE", levelId: level.id, ...(next ? { nextLevelId: next.id } : {}) });
 }

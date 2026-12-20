@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { echoDirection, Simulation } from "../../src/core";
-import { makeLevel, ofType, placeRow, run } from "./helpers";
+import { makeSetup, ofType, placeRow, run } from "./helpers";
 
 /** Source en (0, 1) vers la droite (un Do toutes les 16 ticks), Boucleur en (1, 1) orienté à droite. */
-function looperSim(overrides: Parameters<typeof makeLevel>[0] = {}): Simulation {
+function looperSim(overrides: Parameters<typeof makeSetup>[0] = {}): Simulation {
   const sim = new Simulation(
-    makeLevel({ sources: [{ x: 0, y: 1, dir: "RIGHT", interval: 16, degree: 0, timbre: "sine" }], ...overrides }),
+    makeSetup({ sources: [{ x: 0, y: 1, dir: "RIGHT", interval: 16, degree: 0, shape: "circle" }], ...overrides }),
   );
   const placed = sim.place("looper", 1, 1, "RIGHT");
   if (!placed.ok) throw new Error(placed.reason);
@@ -25,7 +25,7 @@ describe("Boucleur", () => {
     const [first, second] = run(sim, 2);
     expect(ofType(first ?? [], "ECHO")).toEqual([]);
     expect(ofType(second ?? [], "ECHO")).toEqual([
-      { type: "ECHO", x: 1, y: 1, token: { id: "n1", degree: 0, octaveOffset: 0, timbre: "sine", echo: 1 } },
+      { type: "ECHO", x: 1, y: 1, token: { id: "n1", degree: 0, octaveOffset: 0, shape: "circle", echo: 1 } },
     ]);
     const moves = ofType(second ?? [], "MOVE").map((e) => [e.token.id, e.toX, e.toY]);
     expect(moves).toEqual([
@@ -76,7 +76,7 @@ describe("Boucleur", () => {
   });
 
   it("n'accepte une particule que par l'arrière", () => {
-    const sim = new Simulation(makeLevel({ sources: [{ x: 1, y: 0, dir: "DOWN", interval: 4, degree: 0, timbre: "sine" }] }));
+    const sim = new Simulation(makeSetup({ sources: [{ x: 1, y: 0, dir: "DOWN", interval: 4, degree: 0, shape: "circle" }] }));
     sim.place("looper", 1, 1, "RIGHT");
     const events = run(sim, 1).flat();
     expect(ofType(events, "SPAWN")).toEqual([]);
@@ -85,10 +85,10 @@ describe("Boucleur", () => {
 
   it("traite un Accord comme une particule ordinaire", () => {
     const sim = new Simulation(
-      makeLevel({
+      makeSetup({
         sources: [
-          { x: 2, y: 0, dir: "DOWN", interval: 16, degree: 0, timbre: "sine" },
-          { x: 2, y: 2, dir: "UP", interval: 16, degree: 2, timbre: "sine" },
+          { x: 2, y: 0, dir: "DOWN", interval: 16, degree: 0, shape: "circle" },
+          { x: 2, y: 2, dir: "UP", interval: 16, degree: 2, shape: "circle" },
         ],
       }),
     );
@@ -104,9 +104,9 @@ describe("Boucleur", () => {
     // Source (0, 1) → Jonction (1, 1) → Transpositeur (2, 1) → Boucleur (6, 1) → Collecteur (7, 1) ;
     // écho vers le bas, retour par la ligne 2 et remontée dans la Jonction.
     const sim = new Simulation(
-      makeLevel({
-        sources: [{ x: 0, y: 1, dir: "RIGHT", interval: 64, degree: 0, timbre: "sine" }],
-        collectors: [{ x: 7, y: 1, acceptedNotes: [1, 2, 3], target: 3 }],
+      makeSetup({
+        sources: [{ x: 0, y: 1, dir: "RIGHT", interval: 64, degree: 0, shape: "circle" }],
+        collectors: [{ x: 7, y: 1 }],
         loopCycles: 3,
       }),
     );
@@ -117,7 +117,7 @@ describe("Boucleur", () => {
     placeRow(sim, "belt", 2, 6, 2, "LEFT");
     sim.place("belt", 1, 2, "UP");
     const events = run(sim, 40).flat();
-    const collected = ofType(events, "COLLECT_SUCCESS");
+    const collected = ofType(events, "COLLECT");
     expect(collected.map((e) => [e.token.degree, e.token.echo ?? 0])).toEqual([
       [1, 0],
       [2, 1],

@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { Simulation } from "../../src/core";
-import { makeLevel, ofType, placeRow, run } from "./helpers";
+import { makeSetup, ofType, placeRow, run } from "./helpers";
 
 const sourceAt = (interval = 4) =>
-  makeLevel({ sources: [{ x: 0, y: 1, dir: "RIGHT", interval, degree: 0, timbre: "sine" }] });
+  makeSetup({ sources: [{ x: 0, y: 1, dir: "RIGHT", interval, degree: 0, shape: "circle" }] });
 
 describe("Source", () => {
   it("pose une particule devant elle au tick 0 (SPAWN)", () => {
@@ -11,7 +11,7 @@ describe("Source", () => {
     placeRow(sim, "belt", 1, 5, 1);
     const [tick0] = run(sim, 1);
     expect(ofType(tick0 ?? [], "SPAWN")).toEqual([
-      { type: "SPAWN", x: 1, y: 1, token: { id: "n0", degree: 0, octaveOffset: 0, timbre: "sine" } },
+      { type: "SPAWN", x: 1, y: 1, token: { id: "n0", degree: 0, octaveOffset: 0, shape: "circle" } },
     ]);
   });
 
@@ -71,10 +71,10 @@ describe("Tapis", () => {
   });
 
   it("ne perd ni ne duplique aucune particule lors d'une fusion de deux lignes", () => {
-    const level = makeLevel({
+    const level = makeSetup({
       sources: [
-        { x: 0, y: 0, dir: "RIGHT", interval: 1, degree: 0, timbre: "sine" },
-        { x: 0, y: 2, dir: "RIGHT", interval: 1, degree: 1, timbre: "sine" },
+        { x: 0, y: 0, dir: "RIGHT", interval: 1, degree: 0, shape: "circle" },
+        { x: 0, y: 2, dir: "RIGHT", interval: 1, degree: 1, shape: "circle" },
       ],
     });
     const sim = new Simulation(level);

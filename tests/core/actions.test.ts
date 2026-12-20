@@ -1,42 +1,54 @@
 import { describe, expect, it } from "vitest";
-import { LEVEL_1, machineAt, Simulation } from "../../src/core";
-import { makeLevel, run } from "./helpers";
+import { machineAt, Simulation } from "../../src/core";
+import { makeSetup, run } from "./helpers";
+
+/** Le monde du jeu (Niveau 1) : bloc central en (46..53, 46..53), cercles autour de (38, 49). */
+const game = () => new Simulation();
 
 describe("Actions joueur", () => {
   it("pose un tapis sur une case libre", () => {
-    const sim = new Simulation(LEVEL_1);
-    const result = sim.place("belt", 4, 2, "RIGHT");
-    expect(result.ok).toBe(true);
-    expect(machineAt(sim.world, 4, 2)).toEqual({ kind: "belt", x: 4, y: 2, dir: "RIGHT" });
+    const sim = game();
+    expect(sim.place("belt", 10, 10, "RIGHT").ok).toBe(true);
+    expect(machineAt(sim.world, 10, 10)).toEqual({ kind: "belt", x: 10, y: 10, dir: "RIGHT" });
   });
 
-  it("refuse une case occupée, hors grille ou un outil indisponible", () => {
-    const sim = new Simulation(makeLevel({ tools: ["belt"] }));
-    sim.place("belt", 1, 1, "RIGHT");
-    expect(sim.place("belt", 1, 1, "UP")).toEqual({ ok: false, reason: "Case (1, 1) déjà occupée" });
-    expect(sim.place("belt", 8, 0, "UP").ok).toBe(false);
-    expect(sim.place("transposer", 2, 1, "UP")).toEqual({
-      ok: false,
-      reason: "Transpositeur indisponible dans ce niveau",
-    });
+  it("refuse une case occupée, hors grille, le bloc central ou un outil indisponible", () => {
+    const sim = game();
+    sim.place("belt", 10, 10, "RIGHT");
+    expect(sim.place("belt", 10, 10, "UP")).toEqual({ ok: false, reason: "Case (10, 10) déjà occupée" });
+    expect(sim.place("belt", 100, 0, "UP").ok).toBe(false);
+    expect(sim.place("belt", 50, 50, "UP")).toEqual({ ok: false, reason: "Le bloc central est réservé" });
+    expect(sim.place("transposer", 2, 1, "UP")).toEqual({ ok: false, reason: "Transpositeur indisponible dans ce niveau" });
   });
 
-  it("refuse de modifier les sources et collecteurs", () => {
-    const sim = new Simulation(LEVEL_1);
-    expect(sim.remove(1, 2).ok).toBe(false);
-    expect(sim.rotate(8, 2).ok).toBe(false);
+  it("pose une Source uniquement sur un gisement ; elle en extrait la forme", () => {
+    const sim = game();
+    expect(sim.place("source", 10, 40, "RIGHT")).toEqual({ ok: false, reason: "Une Source se pose sur un gisement de formes" });
+    expect(sim.place("source", 40, 49, "RIGHT").ok).toBe(true);
+    expect(machineAt(sim.world, 40, 49)).toMatchObject({ kind: "source", shape: "circle", degree: 0, interval: 4 });
+    expect(sim.place("source", 50, 38, "DOWN").ok).toBe(true);
+    expect(machineAt(sim.world, 50, 38)).toMatchObject({ shape: "square" });
+  });
+
+  it("accroche un Collecteur au bloc central, sur un emplacement ouvert", () => {
+    const sim = game();
+    expect(sim.place("collector", 40, 40, "RIGHT")).toEqual({ ok: false, reason: "Un Collecteur s'accroche au bloc central" });
+    expect(sim.place("collector", 45, 46, "RIGHT")).toEqual({ ok: false, reason: "Emplacement de Collecteur verrouillé" });
+    for (const [x, y] of [[45, 49], [48, 45], [54, 51], [50, 54]] as const) expect(sim.place("collector", x, y, "UP").ok).toBe(true);
+    expect(sim.rotate(45, 49)).toEqual({ ok: false, reason: "Le Collecteur n'a pas d'orientation" });
+  });
+
+  it("tourne, oriente et supprime toutes les machines du joueur, Sources comprises", () => {
+    const sim = game();
+    sim.place("source", 40, 49, "RIGHT");
+    expect(sim.rotate(40, 49)).toEqual({ ok: true, value: "DOWN" });
+    expect(sim.setDirection(40, 49, "UP")).toEqual({ ok: true, value: "UP" });
+    expect(sim.remove(40, 49).ok).toBe(true);
     expect(sim.remove(5, 5)).toEqual({ ok: false, reason: "Aucune machine en (5, 5)" });
   });
 
-  it("tourne une machine dans le sens horaire", () => {
-    const sim = new Simulation(LEVEL_1);
-    sim.place("transposer", 4, 2, "RIGHT");
-    expect(sim.rotate(4, 2)).toEqual({ ok: true, value: "DOWN" });
-    expect(sim.setDirection(4, 2, "UP")).toEqual({ ok: true, value: "UP" });
-  });
-
   it("détruit et renvoie la particule portée par une machine supprimée", () => {
-    const sim = new Simulation(LEVEL_1);
+    const sim = new Simulation(makeSetup({ sources: [{ x: 1, y: 2, dir: "RIGHT", shape: "circle" }] }));
     sim.place("belt", 2, 2, "RIGHT");
     run(sim, 1);
     const result = sim.remove(2, 2);
@@ -45,7 +57,7 @@ describe("Actions joueur", () => {
   });
 
   it("incrémente la version du monde à chaque changement de machine", () => {
-    const sim = new Simulation(LEVEL_1);
+    const sim = game();
     const v0 = sim.world.version;
     sim.place("belt", 2, 2, "RIGHT");
     sim.rotate(2, 2);

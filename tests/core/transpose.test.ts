@@ -5,7 +5,7 @@ const token = (degree: number, octaveOffset: -1 | 0 | 1 = 0): MusicNoteToken => 
   id: "t",
   degree,
   octaveOffset,
-  timbre: "sine",
+  shape: "circle",
 });
 
 describe("transposeUp", () => {

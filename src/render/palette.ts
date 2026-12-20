@@ -7,10 +7,23 @@ export const degreeColor = (degree: number): number => DEGREE_COLORS[degree] ?? 
 export const noteColor = (index: number, scaleLength: number): number =>
   degreeColor(((index % scaleLength) + scaleLength) % scaleLength);
 
+/** Teinte des gisements, par forme (fond de case et motif). */
+export const DEPOSIT_COLORS = {
+  circle: 0x3b82f6,
+  square: 0xf59e0b,
+  triangle: 0xe879f9,
+} as const;
+
 export const COLORS = {
   background: 0x0f172a,
   cell: 0x16213a,
   cellBorder: 0x1e2a44,
+  gridLine: 0x1b2742,
+  hub: 0x1e293b,
+  hubBorder: 0x7dd3fc,
+  slotOpen: 0x7dd3fc,
+  slotLocked: 0x334155,
+  collectorAccent: 0x7dd3fc,
   beatGlow: 0x7dd3fc,
   belt: 0x2b3a55,
   beltArrow: 0x7c8db0,

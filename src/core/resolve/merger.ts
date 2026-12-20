@@ -58,7 +58,7 @@ export function feedMerger(
   merger.waiting[side] = { token, arrivedAt: tick, measured };
 }
 
-/** Accord : index absolus triés, nouvel id ; degré, octave et timbre de la note la plus grave. */
+/** Accord : index absolus triés, nouvel id ; degré, octave et forme de la note la plus grave. */
 function fuse(world: World, a: MusicNoteToken, b: MusicNoteToken): MusicNoteToken {
   const size = world.scale.intervals.length;
   const notesA = tokenNotes(a, size);
@@ -68,7 +68,7 @@ function fuse(world: World, a: MusicNoteToken, b: MusicNoteToken): MusicNoteToke
     id: createTokenId(world),
     degree: low.degree,
     octaveOffset: low.octaveOffset,
-    timbre: low.timbre,
+    shape: low.shape,
     chordDegrees: [...notesA, ...notesB].sort((p, q) => p - q),
   };
 }

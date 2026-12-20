@@ -1,5 +1,5 @@
 import type { Graphics } from "pixi.js";
-import type { Direction, Timbre } from "../core";
+import type { Direction, Shape } from "../core";
 
 const ANGLE: Readonly<Record<Direction, number>> = {
   RIGHT: 0,
@@ -34,32 +34,33 @@ export const directionOffset = (dir: Direction): { dx: number; dy: number } => (
   dy: Math.round(Math.sin(ANGLE[dir])),
 });
 
-/** Forme unitaire (rayon 1, blanche, teintée ensuite) d'une particule selon son timbre. */
-export function drawTokenShape(g: Graphics, timbre: Timbre): void {
-  g.clear();
-  switch (timbre) {
-    case "sine":
-      g.circle(0, 0, 1).fill(0xffffff);
-      break;
-    case "pluck":
-      g.rect(-0.85, -0.85, 1.7, 1.7).fill(0xffffff);
-      break;
-    case "perc":
-      g.poly([0, -1.1, 1, 0.75, -1, 0.75]).fill(0xffffff);
-      break;
+/** Ajoute le contour d'une forme centrée en (cx, cy), de rayon `r`, à remplir ou tracer ensuite. */
+export function shapePath(g: Graphics, shape: Shape, cx: number, cy: number, r: number): Graphics {
+  switch (shape) {
+    case "circle":
+      return g.circle(cx, cy, r);
+    case "square":
+      return g.rect(cx - r * 0.85, cy - r * 0.85, r * 1.7, r * 1.7);
+    case "triangle":
+      return g.poly([cx, cy - r * 1.1, cx + r, cy + r * 0.75, cx - r, cy + r * 0.75]);
   }
+}
+
+/** Forme unitaire (rayon 1, blanche, teintée ensuite) d'une particule. */
+export function drawTokenShape(g: Graphics, shape: Shape): void {
+  shapePath(g.clear(), shape, 0, 0, 1).fill(0xffffff);
 }
 
 type Point = readonly [number, number];
 
-/** Contour unitaire (rayon ≈ 1) d'un timbre, en polygone convexe. */
-function timbreOutline(timbre: Timbre): Point[] {
-  switch (timbre) {
-    case "sine":
+/** Contour unitaire (rayon ≈ 1) d'une forme, en polygone convexe. */
+function shapeOutline(shape: Shape): Point[] {
+  switch (shape) {
+    case "circle":
       return Array.from({ length: 32 }, (_, i): Point => [Math.cos((i / 32) * Math.PI * 2), Math.sin((i / 32) * Math.PI * 2)]);
-    case "pluck":
+    case "square":
       return [[-0.85, -0.85], [0.85, -0.85], [0.85, 0.85], [-0.85, 0.85]];
-    case "perc":
+    case "triangle":
       return [[0, -1.1], [1, 0.75], [-1, 0.75]];
   }
 }
@@ -80,12 +81,12 @@ function clipX(points: readonly Point[], at: number, keep: "above" | "below"): P
 }
 
 /**
- * Accord : la forme du timbre découpée en bandes verticales, une couleur par note
+ * Accord : la forme découpée en bandes verticales, une couleur par note
  * (de gauche à droite, du grave à l'aigu). Dessiné en couleurs réelles : laisser le tint à blanc.
  */
-export function drawChordShape(g: Graphics, timbre: Timbre, colors: readonly number[]): void {
+export function drawChordShape(g: Graphics, shape: Shape, colors: readonly number[]): void {
   g.clear();
-  const outline = timbreOutline(timbre);
+  const outline = shapeOutline(shape);
   const xs = outline.map((p) => p[0]);
   const min = Math.min(...xs);
   const width = Math.max(...xs) - min;

@@ -1,19 +1,9 @@
 import { AudioSystem } from "./audio/audio-system";
-import {
-  expectationKind,
-  expectedNotes,
-  findLevel,
-  LEVELS,
-  machineAt,
-  Simulation,
-  tickDurationSeconds,
-  type LevelDefinition,
-} from "./core";
+import { expectedNotes, machineAt, Simulation, tickDurationSeconds, type LevelDefinition, type Shape } from "./core";
 import { noteColor } from "./render/palette";
 import { Stage } from "./render/stage";
-import { Hud } from "./ui/hud";
+import { Hud, type LevelGoal } from "./ui/hud";
 import { noteLabel } from "./ui/note-label";
-import { mountLevelSelect } from "./ui/level-select";
 import { PlacementController } from "./ui/placement";
 import { Toolbar } from "./ui/toolbar";
 import { mountTransportControls } from "./ui/transport-controls";
@@ -26,60 +16,39 @@ function requireElement(id: string): HTMLElement {
 
 const toCssColor = (color: number): string => `#${color.toString(16).padStart(6, "0")}`;
 
-const levelLabel = (level: LevelDefinition): string => `Niveau ${LEVELS.indexOf(level) + 1} : ${level.name}`;
+const SHAPE_GLYPHS: Readonly<Record<Shape, string>> = { circle: "●", square: "■", triangle: "▲" };
+const SHAPE_NAMES: Readonly<Record<Shape, string>> = { circle: "cercles", square: "carrés", triangle: "triangles" };
 
-/** Niveau choisi par `?level=<id>` (Niveau 1 par défaut). */
-function currentLevel(): LevelDefinition {
-  const id = new URLSearchParams(window.location.search).get("level");
-  const fallback = LEVELS[0];
-  if (!fallback) throw new Error("Aucun niveau défini");
-  return (id ? findLevel(id) : undefined) ?? fallback;
-}
-
-/** Changer de niveau recharge la page : Pixi, Tone et les écouteurs repartent de zéro. */
-function goToLevel(id: string): void {
-  const url = new URL(window.location.href);
-  url.searchParams.set("level", id);
-  window.location.assign(url);
-}
-
+/** Une seule partie, sur un monde persistant : les niveaux se succèdent sans recharger la page. */
 async function boot(): Promise<void> {
-  const level = currentLevel();
-  const simulation = new Simulation(level);
+  const simulation = new Simulation();
   const world = simulation.world;
-  const next = LEVELS[LEVELS.indexOf(level) + 1];
+  const scale = world.scale;
 
   const stage = new Stage(world, tickDurationSeconds(simulation.timing));
   await stage.init(requireElement("stage"));
 
-  const scaleLength = level.scale.intervals.length;
-  const hud = new Hud(requireElement("hud-right"), {
-    levelName: levelLabel(level),
-    ...(level.hint ? { hint: level.hint } : {}),
-    goals: level.collectors.map((c) => ({
-      x: c.x,
-      y: c.y,
-      kind: expectationKind(c),
-      onBeat: c.beatPeriod !== undefined,
-      notes: expectedNotes(c).map((index) => ({
-        name: noteLabel(index, level),
-        color: toCssColor(noteColor(index, scaleLength)),
-      })),
-      target: c.target,
-      ...(c.minEchoes ? { minEchoes: c.minEchoes } : {}),
-    })),
-    ...(level.stableTicks ? { stableTicks: level.stableTicks } : {}),
-    ...(next ? { onNext: () => goToLevel(next.id) } : {}),
+  const goalOf = (level: LevelDefinition, i: number): LevelGoal => {
+    const notes = expectedNotes(level).map(
+      (n) => `<span class="note" style="--note:${toCssColor(noteColor(n, scale.intervals.length))}">${SHAPE_GLYPHS[level.shape]} ${noteLabel(n, scale)}</span>`,
+    );
+    return {
+      id: level.id,
+      label: `Niveau ${i + 1} : ${level.name}`,
+      shapeHtml: `${level.target} ${SHAPE_NAMES[level.shape]} ${notes.join(" + ")}`,
+      target: level.target,
+      ...(level.hint ? { hint: level.hint } : {}),
+    };
+  };
+
+  const toolbar = new Toolbar(requireElement("toolbar"), simulation.level?.tools ?? []);
+  const hud = new Hud(requireElement("hud-right"), world.levels.map(goalOf), (levelId) => {
+    const level = world.levels.find((l) => l.id === levelId);
+    if (level) toolbar.setTools(level.tools);
   });
+  hud.show(simulation.level?.id ?? null, world.progress);
 
-  // La grille ne passe pas sous le panneau d'objectifs (Niveau 5 : 16 colonnes).
-  const objectives = requireElement("hud-right");
-  const reserve = () => stage.setReservedRight(window.innerWidth - objectives.getBoundingClientRect().left);
-  new ResizeObserver(reserve).observe(objectives);
-  window.addEventListener("resize", reserve);
-  reserve();
-
-  const audio = new AudioSystem(level, (tick, time) => {
+  const audio = new AudioSystem(scale, simulation.timing.bpm, (tick, time) => {
     const events = simulation.step(tick);
     audio.play(events, time);
     audio.atAudibleTime(() => {
@@ -88,18 +57,12 @@ async function boot(): Promise<void> {
     }, time);
   });
 
-  mountLevelSelect(
-    requireElement("hud-left"),
-    LEVELS.map((l) => ({ id: l.id, label: levelLabel(l) })),
-    level.id,
-    goToLevel,
-  );
-  mountTransportControls(requireElement("hud-left"), level.bpm, {
+  mountTransportControls(requireElement("hud-left"), simulation.timing.bpm, {
     onPlay: async (fromStop) => {
       if (fromStop) {
         simulation.reset();
         stage.reset();
-        hud.reset();
+        hud.show(simulation.level?.id ?? null, world.progress);
       }
       await audio.start();
     },
@@ -107,7 +70,6 @@ async function boot(): Promise<void> {
     onStop: () => audio.stop(),
   });
 
-  const toolbar = new Toolbar(requireElement("toolbar"), level.tools);
   const placement = new PlacementController(
     toolbar,
     {
@@ -119,7 +81,10 @@ async function boot(): Promise<void> {
         if (result.ok) for (const token of result.value.removedTokens) stage.removeToken(token.id);
         return result;
       },
-      machineAt: (x, y) => machineAt(world, x, y),
+      machineAt: (x, y) => {
+        const machine = machineAt(world, x, y);
+        return machine && { kind: machine.kind, ...(machine.kind === "collector" ? {} : { dir: machine.dir }) };
+      },
     },
     (reason) => hud.showError(reason),
     (preview) => stage.setPreview(preview),

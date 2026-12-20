@@ -19,7 +19,7 @@ export function collectStep(world: World, tick: number, events: GameEvent[]): vo
       const slot = world.items[index];
       if (!slot || !isCarrier(machine) || machine.kind === "looper") continue;
       if (exitDirection(machine) !== opposite(dir) || !isReady(slot, machine, tick)) continue;
-      absorb(world, index, collector, tick, events);
+      absorb(world, index, collector, events);
     }
   }
 }

@@ -1,8 +1,6 @@
-import { Container, Graphics, Text } from "pixi.js";
+import { Container, Graphics } from "pixi.js";
 import {
-  cellIndex,
-  expectationKind,
-  expectedNotes,
+  hubSlotAt,
   machineAt,
   opposite,
   splitDirection,
@@ -14,53 +12,31 @@ import {
 } from "../core";
 import { cellCenter, type Layout } from "./layout";
 import { drawLooper, drawMerger } from "./machine-shapes";
-import { COLORS, degreeColor, noteColor } from "./palette";
-import { directionOffset, drawChevron } from "./shapes";
+import { COLORS, degreeColor } from "./palette";
+import { directionOffset, drawChevron, shapePath } from "./shapes";
 
 /**
  * Dessine les machines du monde. Redessine uniquement quand le monde change
- * (`world.version`), quand la mise en page change, ou quand une jauge bouge.
- * La jauge et le prochain côté d'un Diviseur suivent les événements (temps audible),
+ * (`world.version`) ou quand un Diviseur change de côté.
+ * Le prochain côté d'un Diviseur suit les événements (temps audible),
  * pas l'état interne de la simulation, qui est en avance.
  */
 export class MachineView {
   readonly view = new Container();
   private readonly g = new Graphics();
-  private readonly labels = new Map<number, Text>();
-  private readonly progress = new Map<number, number>();
-  private readonly echoes = new Map<number, number>();
   /** Prochain côté affiché par Diviseur (absent = gauche, comme un Diviseur neuf). */
   private splitSides = new WeakMap<SplitterMachine, SplitSide>();
-  private layout: Layout | null = null;
   private renderedVersion = -1;
   private dirty = true;
 
-  constructor(private readonly world: World) {
+  constructor(
+    private readonly world: World,
+    private readonly layout: Layout,
+  ) {
     this.view.addChild(this.g);
-    for (const machine of world.machines) {
-      if (machine?.kind !== "collector") continue;
-      const label = new Text({ text: "", style: { fill: COLORS.text, fontSize: 14, fontFamily: "system-ui", fontWeight: "600", align: "center" } });
-      label.anchor.set(0.5, 0);
-      this.labels.set(cellIndex(world, machine.x, machine.y), label);
-      this.view.addChild(label);
-    }
-    this.resetProgress();
   }
 
-  setLayout(layout: Layout): void {
-    this.layout = layout;
-    this.dirty = true;
-  }
-
-  setProgress(x: number, y: number, value: number, echoes = 0): void {
-    this.echoes.set(cellIndex(this.world, x, y), echoes);
-    this.progress.set(cellIndex(this.world, x, y), value);
-    this.dirty = true;
-  }
-
-  resetProgress(): void {
-    for (const key of this.labels.keys()) this.progress.set(key, 0);
-    this.echoes.clear();
+  reset(): void {
     this.splitSides = new WeakMap();
     this.dirty = true;
   }
@@ -74,7 +50,7 @@ export class MachineView {
   }
 
   update(): void {
-    if (!this.layout || (!this.dirty && this.renderedVersion === this.world.version)) return;
+    if (!this.dirty && this.renderedVersion === this.world.version) return;
     this.g.clear();
     for (const machine of this.world.machines) {
       if (machine) this.drawMachine(machine, this.layout);
@@ -120,8 +96,8 @@ export class MachineView {
         break;
       case "source": {
         const color = degreeColor(machine.degree);
-        g.circle(c.x, c.y, cell * 0.32).fill({ color, alpha: 0.18 }).stroke({ width: 3, color });
-        g.circle(c.x, c.y, cell * 0.11).fill(color);
+        g.roundRect(left, top, size, size, cell * 0.2).fill(COLORS.source).stroke({ width: 3, color });
+        shapePath(g, machine.shape, c.x, c.y, cell * 0.16).fill(color);
         const { dx, dy } = directionOffset(machine.dir);
         drawChevron(g, c.x + dx * cell * 0.42, c.y + dy * cell * 0.42, cell * 0.07, machine.dir, color);
         break;
@@ -155,46 +131,17 @@ export class MachineView {
     g.circle(c.x, c.y, cell * 0.07).fill(COLORS.splitterAccent);
   }
 
+  /** Boîte accrochée au bloc central, avec une flèche vers le bloc. */
   private drawCollector(machine: CollectorMachine, layout: Layout, left: number, top: number, size: number): void {
     const { cell } = layout;
     const c = cellCenter(layout, machine.x, machine.y);
-    const colors = expectedNotes(machine).map((n) => noteColor(n, this.world.scale.intervals.length));
-    const kind = expectationKind(machine);
-    // Collecteur à ensemble : une pastille par note acceptée, jauge neutre.
-    const color = kind === "set" ? COLORS.text : (colors[0] ?? degreeColor(0));
-    const key = cellIndex(this.world, machine.x, machine.y);
-    const value = this.progress.get(key) ?? 0;
-    const r = cell * 0.28;
-
-    this.g.roundRect(left, top, size, size, cell * 0.2).fill(COLORS.collector).stroke({ width: 4, color });
-    if (kind === "set") {
-      const dot = cell * 0.06;
-      colors.forEach((dotColor, i) => {
-        const x = c.x + (i - (colors.length - 1) / 2) * dot * 3;
-        this.g.circle(x, top + size * 0.14, dot).fill(dotColor);
-      });
-    }
-    // Collecteur d'Accords : une bordure intérieure par note supplémentaire.
-    (kind === "chord" ? colors.slice(1) : []).forEach((extra, i) => {
-      const inset = Math.max(4, cell * 0.1) * (i + 1);
-      this.g.roundRect(left + inset, top + inset, size - 2 * inset, size - 2 * inset, cell * 0.14).stroke({ width: 3, color: extra });
-    });
-    this.g.circle(c.x, c.y, r).fill({ color, alpha: 0.15 });
-    // Échos exigés : le disque suit la plus en retard des deux jauges.
-    const { minEchoes = 0 } = machine;
-    const echoes = Math.min(this.echoes.get(key) ?? 0, minEchoes);
-    const fraction = Math.min(1, value / machine.target, minEchoes ? echoes / minEchoes : 1);
-    if (fraction >= 1) {
-      this.g.circle(c.x, c.y, r).fill({ color, alpha: 0.85 });
-    } else if (fraction > 0) {
-      const start = -Math.PI / 2;
-      this.g.moveTo(c.x, c.y).arc(c.x, c.y, r, start, start + fraction * Math.PI * 2).lineTo(c.x, c.y).fill({ color, alpha: 0.85 });
-    }
-
-    const label = this.labels.get(key);
-    if (label) {
-      label.text = `${value} / ${machine.target}` + (minEchoes ? `\néchos ${echoes} / ${minEchoes}` : "");
-      label.position.set(c.x, c.y + cell / 2 + 4);
-    }
+    const g = this.g;
+    g.roundRect(left, top, size, size, cell * 0.2).fill(COLORS.collector).stroke({ width: 3, color: COLORS.collectorAccent });
+    g.circle(c.x, c.y, cell * 0.14).fill({ color: COLORS.collectorAccent, alpha: 0.35 });
+    const slot = this.world.hub ? hubSlotAt(this.world.hub, machine.x, machine.y) : null;
+    if (!slot) return;
+    const toHub = opposite(slot.side);
+    const { dx, dy } = directionOffset(toHub);
+    drawChevron(g, c.x + dx * cell * 0.3, c.y + dy * cell * 0.3, cell * 0.08, toHub, COLORS.collectorAccent);
   }
 }

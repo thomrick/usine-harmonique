@@ -1,41 +1,37 @@
 import { Container, Graphics } from "pixi.js";
-import type { GridSize } from "../core";
+import type { World } from "../core";
 import type { Layout } from "./layout";
-import { COLORS } from "./palette";
+import { COLORS, DEPOSIT_COLORS } from "./palette";
+import { shapePath } from "./shapes";
 
-/** Fond de grille + halo qui pulse sur chaque temps (BEAT). */
+/**
+ * Fond statique de la carte, dessiné une seule fois dans le repère du monde :
+ * cases, lignes de grille et gisements (une forme par case).
+ */
 export class GridView {
   readonly view = new Container();
-  private readonly cells = new Graphics();
-  private readonly glow = new Graphics();
-  private energy = 0;
 
-  constructor(private readonly grid: GridSize) {
-    this.view.addChild(this.glow, this.cells);
-  }
+  constructor(world: World, layout: Layout) {
+    const { cell } = layout;
+    const w = world.width * cell;
+    const h = world.height * cell;
+    const g = new Graphics();
+    g.rect(0, 0, w, h).fill(COLORS.cell);
 
-  layout(layout: Layout): void {
-    const { cell, originX, originY } = layout;
-    const gap = Math.max(1, Math.round(cell * 0.04));
-    this.cells.clear();
-    for (let y = 0; y < this.grid.height; y++) {
-      for (let x = 0; x < this.grid.width; x++) {
-        this.cells
-          .roundRect(originX + x * cell + gap, originY + y * cell + gap, cell - 2 * gap, cell - 2 * gap, cell * 0.12)
-          .fill(COLORS.cell);
+    for (let y = 0; y < world.height; y++) {
+      for (let x = 0; x < world.width; x++) {
+        const shape = world.deposits[y * world.width + x];
+        if (!shape) continue;
+        const color = DEPOSIT_COLORS[shape];
+        g.rect(x * cell, y * cell, cell, cell).fill({ color, alpha: 0.16 });
+        shapePath(g, shape, (x + 0.5) * cell, (y + 0.5) * cell, cell * 0.16).fill({ color, alpha: 0.55 });
       }
     }
-    const w = cell * this.grid.width;
-    const h = cell * this.grid.height;
-    this.glow.clear().roundRect(originX - 6, originY - 6, w + 12, h + 12, 14).stroke({ width: 3, color: COLORS.beatGlow });
-  }
 
-  beat(isDownbeat: boolean): void {
-    this.energy = isDownbeat ? 1 : 0.5;
-  }
-
-  update(dt: number): void {
-    this.energy *= Math.exp(-5 * dt);
-    this.glow.alpha = 0.08 + 0.5 * this.energy;
+    for (let x = 0; x <= world.width; x++) g.moveTo(x * cell, 0).lineTo(x * cell, h);
+    for (let y = 0; y <= world.height; y++) g.moveTo(0, y * cell).lineTo(w, y * cell);
+    g.stroke({ width: 1, color: COLORS.gridLine });
+    g.rect(0, 0, w, h).stroke({ width: 4, color: COLORS.cellBorder });
+    this.view.addChild(g);
   }
 }

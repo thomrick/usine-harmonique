@@ -22,15 +22,14 @@ export type GameEvent =
       readonly side: SplitSide;
       readonly token: MusicNoteToken;
     }
+  /** Le Collecteur (x, y) absorbe `token` et le livre au bloc central ; il joue sa note. */
+  | { readonly type: "COLLECT"; readonly x: number; readonly y: number; readonly token: MusicNoteToken }
+  /** La livraison répond à la demande du niveau : `progress` particules valides sur `target`. */
   | {
-      readonly type: "COLLECT_SUCCESS";
-      readonly x: number;
-      readonly y: number;
-      readonly token: MusicNoteToken;
+      readonly type: "GOAL_PROGRESS";
+      readonly levelId: string;
       readonly progress: number;
       readonly target: number;
-      /** Échos parmi les `target` dernières notes valides ; présent si le collecteur en exige (`minEchoes`). */
-      readonly echoes?: number;
     }
   /** Deux particules fusionnent en un Accord (`token`) dans le Fusionneur (x, y). */
   | {
@@ -52,15 +51,13 @@ export type GameEvent =
     }
   /** Le Boucleur (x, y) laisse partir une copie par sa droite ; `token` = la copie (echo ≥ 1). */
   | { readonly type: "ECHO"; readonly x: number; readonly y: number; readonly token: MusicNoteToken }
-  | { readonly type: "COLLECT_FAIL"; readonly x: number; readonly y: number; readonly token: MusicNoteToken }
   | { readonly type: "BLOCKED"; readonly x: number; readonly y: number; readonly token: MusicNoteToken }
-  /** Émis une seule fois, au tick de la victoire (jauges pleines et fenêtre de stabilité tenue). */
-  | { readonly type: "LEVEL_COMPLETE" };
+  /**
+   * Demande du niveau `levelId` remplie, une seule fois : le niveau suivant (`nextLevelId`)
+   * commence aussitôt dans le même monde ; absent, l'usine passe en écoute libre.
+   */
+  | { readonly type: "LEVEL_COMPLETE"; readonly levelId: string; readonly nextLevelId?: string };
 
 export type GameEventType = GameEvent["type"];
 
 export type EventOfType<T extends GameEventType> = Extract<GameEvent, { type: T }>;
-
-/** Un accroc interrompt la fenêtre de stabilité (docs/04 §Niveau 4 et §Niveau 5). */
-export const isDisturbance = (event: GameEvent): boolean =>
-  event.type === "BLOCKED" || event.type === "COLLECT_FAIL" || event.type === "FUSE_FAIL";

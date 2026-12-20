@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { Simulation, type CollectorSpec, type SourceSpec } from "../../src/core";
-import { makeLevel, ofType, placeRow, run } from "./helpers";
+import { Simulation, type SourceSpec, type Vec2 } from "../../src/core";
+import { makeSetup, ofType, placeRow, run, testLevel } from "./helpers";
 
 /**
  * Fusionneur en (6, 1) orienté à droite, Collecteur en (7, 1).
@@ -12,15 +12,17 @@ function mergerSim(opts: {
   leftDegree?: number;
   rightDegree?: number;
   leftInterval?: number;
-  collector?: CollectorSpec | null;
+  collector?: Vec2 | null;
+  expectNote?: boolean;
 }): Simulation {
   const rightX = opts.rightX ?? 0;
   const sources: SourceSpec[] = [
-    { x: 0, y: 0, dir: "RIGHT", interval: opts.leftInterval ?? 16, degree: opts.leftDegree ?? 0, timbre: "sine" },
-    { x: rightX, y: 2, dir: "RIGHT", interval: 16, degree: opts.rightDegree ?? 2, timbre: "pluck" },
+    { x: 0, y: 0, dir: "RIGHT", interval: opts.leftInterval ?? 16, degree: opts.leftDegree ?? 0, shape: "circle" },
+    { x: rightX, y: 2, dir: "RIGHT", interval: 16, degree: opts.rightDegree ?? 2, shape: "square" },
   ];
-  const collector = opts.collector === undefined ? { x: 7, y: 1, expectedChord: [0, 2], target: 2 } : opts.collector;
-  const sim = new Simulation(makeLevel({ sources, collectors: collector ? [collector] : [] }));
+  const collector = opts.collector === undefined ? { x: 7, y: 1 } : opts.collector;
+  const level = opts.expectNote ? testLevel({ expectedNote: 0 }) : testLevel({ expectedChord: [0, 2] });
+  const sim = new Simulation(makeSetup({ sources, collectors: collector ? [collector] : [], levels: [level] }));
   placeRow(sim, "belt", 1, 5, 0);
   placeRow(sim, "belt", rightX + 1, 5, 2);
   sim.place("belt", 6, 0, "DOWN");
@@ -38,7 +40,7 @@ describe("Fusionneur", () => {
     const ticks = run(sim, 8);
     const [fuse] = ofType(at(ticks, 6), "FUSE");
     expect(fuse).toMatchObject({ x: 6, y: 1 });
-    expect(fuse?.token).toMatchObject({ degree: 0, octaveOffset: 0, timbre: "pluck", chordDegrees: [0, 2] });
+    expect(fuse?.token).toMatchObject({ degree: 0, octaveOffset: 0, shape: "square", chordDegrees: [0, 2] });
     expect(fuse?.token.id).not.toMatch(/^n[01]$/);
     expect(fuse?.inputs.map((t) => t.degree).sort()).toEqual([0, 2]);
   });
@@ -46,8 +48,9 @@ describe("Fusionneur", () => {
   it("fait sortir l'Accord au tick suivant, vers l'avant (collecteur d'Accords)", () => {
     const sim = mergerSim({});
     const ticks = run(sim, 8);
-    expect(ofType(at(ticks, 6), "COLLECT_SUCCESS")).toEqual([]);
-    expect(ofType(at(ticks, 7), "COLLECT_SUCCESS").map((e) => e.token.chordDegrees)).toEqual([[0, 2]]);
+    expect(ofType(at(ticks, 6), "COLLECT")).toEqual([]);
+    expect(ofType(at(ticks, 7), "COLLECT").map((e) => e.token.chordDegrees)).toEqual([[0, 2]]);
+    expect(ofType(at(ticks, 7), "GOAL_PROGRESS").map((e) => e.progress)).toEqual([1]);
   });
 
   it("tolère 1 tick d'écart", () => {
@@ -71,7 +74,7 @@ describe("Fusionneur", () => {
   });
 
   it("n'accepte rien par l'arrière ni par l'avant", () => {
-    const sim = new Simulation(makeLevel({ sources: [{ x: 0, y: 1, dir: "RIGHT", interval: 16, degree: 0, timbre: "sine" }] }));
+    const sim = new Simulation(makeSetup({ sources: [{ x: 0, y: 1, dir: "RIGHT", interval: 16, degree: 0, shape: "circle" }] }));
     sim.place("belt", 1, 1, "RIGHT");
     sim.place("merger", 2, 1, "RIGHT");
     const events = run(sim, 3).flat();
@@ -103,9 +106,11 @@ describe("Fusionneur", () => {
     expect(ofType(at(ticks, 7), "BLOCKED").map((e) => [e.x, e.y, e.token.chordDegrees])).toEqual([[6, 1, [0, 2]]]);
   });
 
-  it("un collecteur de note rejette un Accord", () => {
-    const sim = mergerSim({ collector: { x: 7, y: 1, expectedNote: 0, target: 2 } });
-    expect(ofType(run(sim, 8).flat(), "COLLECT_FAIL")).toHaveLength(1);
+  it("un Accord ne répond pas à une demande de note simple", () => {
+    const sim = mergerSim({ expectNote: true });
+    const events = run(sim, 8).flat();
+    expect(ofType(events, "COLLECT")).toHaveLength(1);
+    expect(ofType(events, "GOAL_PROGRESS")).toEqual([]);
   });
 
   it("reset vide les entrées ; supprimer le Fusionneur renvoie les particules en attente", () => {

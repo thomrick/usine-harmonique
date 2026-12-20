@@ -1,9 +1,11 @@
 import type { LevelDefinition } from "./config/levels";
-import { DEFAULT_LOOP_CYCLES } from "./config/timing";
+import type { DepositSpec, HubSpec, MapDefinition, SourceSpec } from "./config/map";
 import type { ScaleDefinition } from "./config/scales";
+import { DEFAULT_LOOP_CYCLES, SOURCE_INTERVAL } from "./config/timing";
 import { cellIndex, inBounds, type GridSize } from "./grid";
-import { clearMerger, isCollectorFull, type Machine, type PlaceableKind } from "./machines";
-import type { MusicNoteToken } from "./types";
+import { hubSlotAt, isHubCell } from "./hub";
+import { clearMerger, type Machine, type SourceMachine } from "./machines";
+import type { MusicNoteToken, Shape } from "./types";
 
 /** Particule posée sur une machine porteuse (tapis ou transpositeur). */
 export interface ItemSlot {
@@ -14,17 +16,24 @@ export interface ItemSlot {
   readonly transposedAt: number | null;
 }
 
+/**
+ * Monde persistant : la carte, les machines posées et la progression des niveaux.
+ * Changer de niveau ne recrée pas le monde.
+ */
 export interface World extends GridSize {
   readonly scale: ScaleDefinition;
-  readonly tools: readonly PlaceableKind[];
+  readonly hub: HubSpec | null;
+  /** Emplacements de Collecteur ouverts par côté du bloc central. */
+  openSlotsPerSide: number;
+  /** Forme du gisement de chaque case (null : pas de gisement). */
+  readonly deposits: readonly (Shape | null)[];
   /** Passages d'une particule dans un Boucleur avant sa sortie définitive. */
   readonly loopCycles: number;
-  /** Ticks consécutifs sans accroc exigés pour la victoire (0 : aucune exigence). */
-  readonly stableTicks: number;
-  /** Ticks consécutifs écoulés sans accroc (BLOCKED, COLLECT_FAIL, FUSE_FAIL). */
-  calmTicks: number;
-  /** Verrouillé à true au tick de la victoire. */
-  won: boolean;
+  readonly levels: readonly LevelDefinition[];
+  /** Niveau en cours ; `levels.length` une fois tous les niveaux terminés (écoute libre). */
+  levelIndex: number;
+  /** Particules valides livrées pour le niveau en cours. */
+  progress: number;
   readonly machines: (Machine | null)[];
   readonly items: (ItemSlot | null)[];
   nextTokenId: number;
@@ -32,34 +41,63 @@ export interface World extends GridSize {
   version: number;
 }
 
-export function createWorld(level: LevelDefinition): World {
-  const size = level.width * level.height;
+export function createWorld(map: MapDefinition, levels: readonly LevelDefinition[]): World {
+  const size = map.width * map.height;
   const world: World = {
-    width: level.width,
-    height: level.height,
-    scale: level.scale,
-    tools: level.tools,
-    loopCycles: level.loopCycles ?? DEFAULT_LOOP_CYCLES,
-    stableTicks: level.stableTicks ?? 0,
-    calmTicks: 0,
-    won: false,
+    width: map.width,
+    height: map.height,
+    scale: map.scale,
+    hub: map.hub ?? null,
+    openSlotsPerSide: map.hub?.openSlotsPerSide ?? 0,
+    deposits: paintDeposits(map, map.deposits),
+    loopCycles: map.loopCycles ?? DEFAULT_LOOP_CYCLES,
+    levels,
+    levelIndex: 0,
+    progress: 0,
     machines: new Array<Machine | null>(size).fill(null),
     items: new Array<ItemSlot | null>(size).fill(null),
     nextTokenId: 0,
     version: 0,
   };
-  for (const s of level.sources) {
-    putFixed(world, { kind: "source", ...s, octaveOffset: s.octaveOffset ?? 0, held: null });
-  }
-  for (const c of level.collectors) {
-    putFixed(world, { kind: "collector", ...c, progress: 0, recentEchoes: [] });
-  }
+  for (const s of map.sources ?? []) putMachine(world, createSource(s));
+  for (const c of map.collectors ?? []) putMachine(world, { kind: "collector", x: c.x, y: c.y });
   return world;
 }
 
-function putFixed(world: World, machine: Machine): void {
+/** Disques de gisements ; ils s'arrêtent au bord du bloc central et de ses emplacements. */
+function paintDeposits(map: MapDefinition, deposits: readonly DepositSpec[]): (Shape | null)[] {
+  const cells = new Array<Shape | null>(map.width * map.height).fill(null);
+  for (const d of deposits) {
+    const r = Math.ceil(d.radius);
+    for (let y = d.y - r; y <= d.y + r; y++) {
+      for (let x = d.x - r; x <= d.x + r; x++) {
+        const inDisc = (x - d.x) ** 2 + (y - d.y) ** 2 <= d.radius * (d.radius + 1);
+        const nearHub = map.hub && (isHubCell(map.hub, x, y) || hubSlotAt(map.hub, x, y));
+        if (inDisc && !nearHub && inBounds(map, x, y)) cells[cellIndex(map, x, y)] = d.shape;
+      }
+    }
+  }
+  return cells;
+}
+
+export function createSource(spec: SourceSpec): SourceMachine {
+  return {
+    kind: "source",
+    x: spec.x,
+    y: spec.y,
+    dir: spec.dir,
+    interval: spec.interval ?? SOURCE_INTERVAL,
+    degree: spec.degree ?? 0,
+    octaveOffset: spec.octaveOffset ?? 0,
+    shape: spec.shape,
+    held: null,
+  };
+}
+
+/** Installe une machine de la carte, sans les règles de pose du joueur. */
+function putMachine(world: World, machine: Machine): void {
   if (!inBounds(world, machine.x, machine.y) || machineAt(world, machine.x, machine.y)) {
-    throw new Error(`Niveau invalide : ${machine.kind} en (${machine.x}, ${machine.y})`);
+    throw new Error(`Carte invalide : ${machine.kind} en (${machine.x}, ${machine.y})`);
   }
   world.machines[cellIndex(world, machine.x, machine.y)] = machine;
 }
@@ -81,28 +119,31 @@ export function itemAt(world: World, x: number, y: number): ItemSlot | null {
   return world.items[cellIndex(world, x, y)] ?? null;
 }
 
-/** Remet la partie à zéro (particules, sources, jauges) en gardant les machines posées. */
+export function depositAt(world: World, x: number, y: number): Shape | null {
+  if (!inBounds(world, x, y)) return null;
+  return world.deposits[cellIndex(world, x, y)] ?? null;
+}
+
+/** Niveau en cours, ou null une fois tous les niveaux terminés. */
+export const currentLevel = (world: World): LevelDefinition | null => world.levels[world.levelIndex] ?? null;
+
+/** Tous les niveaux sont terminés : l'usine tourne en écoute libre. */
+export const isComplete = (world: World): boolean => world.levelIndex >= world.levels.length;
+
+/** Machines posables : celles du niveau en cours, ou du dernier niveau en écoute libre. */
+export const availableTools = (world: World) =>
+  (currentLevel(world) ?? world.levels[world.levels.length - 1])?.tools ?? [];
+
+/**
+ * Vide les particules en circulation (Stop), en gardant les machines posées
+ * et la progression des niveaux : le monde est persistant.
+ */
 export function resetRun(world: World): void {
   world.items.fill(null);
   world.nextTokenId = 0;
-  world.calmTicks = 0;
-  world.won = false;
   for (const machine of world.machines) {
     if (machine?.kind === "source") machine.held = null;
     if (machine?.kind === "splitter") machine.nextSide = "LEFT";
     if (machine?.kind === "merger") clearMerger(machine);
-    if (machine?.kind === "collector") {
-      machine.progress = 0;
-      machine.recentEchoes.length = 0;
-    }
   }
 }
-
-/** Toutes les jauges (notes, et échos exigés) sont pleines en ce moment. */
-export function gaugesFull(world: World): boolean {
-  const collectors = world.machines.filter((m) => m?.kind === "collector");
-  return collectors.length > 0 && collectors.every((m) => m?.kind === "collector" && isCollectorFull(m));
-}
-
-/** Niveau gagné (verrouillé au tick de la victoire, voir resolve/victory.ts). */
-export const isComplete = (world: World): boolean => world.won;

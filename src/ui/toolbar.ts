@@ -10,6 +10,8 @@ export interface ToolState {
 const ARROWS: Readonly<Record<Direction, string>> = { UP: "↑", RIGHT: "→", DOWN: "↓", LEFT: "←" };
 
 const TOOL_LABELS: Readonly<Record<Tool, string>> = {
+  source: "Source",
+  collector: "Collecteur",
   belt: "Tapis",
   transposer: "Transpositeur +1",
   splitter: "Diviseur",
@@ -18,18 +20,48 @@ const TOOL_LABELS: Readonly<Record<Tool, string>> = {
   delete: "Supprimer",
 };
 
-/** Barre d'outils : choix de l'outil (1/2/3) et de l'orientation de pose (R). */
+/** Barre d'outils : choix de l'outil (1, 2, 3…) et de l'orientation de pose (R). */
 export class Toolbar {
   private state: ToolState = { tool: "belt", dir: "RIGHT" };
   private readonly buttons = new Map<Tool, HTMLButtonElement>();
+  private readonly bar = document.createElement("div");
   private readonly dirButton = document.createElement("button");
+  private all: Tool[] = [];
   private listener: ((state: ToolState) => void) | null = null;
 
   constructor(host: HTMLElement, tools: readonly PlaceableKind[]) {
-    const bar = document.createElement("div");
+    const bar = this.bar;
     bar.className = "toolbar";
-    const all: Tool[] = [...tools, "delete"];
-    all.forEach((tool, i) => {
+    this.dirButton.className = "dir";
+    this.dirButton.title = "Orientation de pose (R)";
+    this.dirButton.addEventListener("click", () => {
+      this.dirButton.blur();
+      this.rotate();
+    });
+
+    const help = document.createElement("p");
+    help.className = "help";
+    help.textContent =
+      "Clic : poser / tourner · Glisser : tracer · Clic droit : supprimer · R : orientation · Espace : lecture · " +
+      "Molette : zoom · WASD, flèches, Maj + glisser : se déplacer";
+    host.append(bar, help);
+
+    window.addEventListener("keydown", (e) => {
+      if (e.target instanceof HTMLInputElement) return;
+      const index = Number.parseInt(e.key, 10) - 1;
+      const tool = this.all[index];
+      if (tool) this.setTool(tool);
+      if (e.key === "r" || e.key === "R") this.rotate();
+    });
+    this.setTools(tools);
+  }
+
+  /** Remplace les outils proposés (changement de niveau). */
+  setTools(tools: readonly PlaceableKind[]): void {
+    this.all = [...tools, "delete"];
+    this.buttons.clear();
+    this.bar.replaceChildren();
+    this.all.forEach((tool, i) => {
       const button = document.createElement("button");
       button.innerHTML = `<kbd>${i + 1}</kbd> ${TOOL_LABELS[tool]}`;
       button.addEventListener("click", () => {
@@ -37,28 +69,10 @@ export class Toolbar {
         this.setTool(tool);
       });
       this.buttons.set(tool, button);
-      bar.append(button);
+      this.bar.append(button);
     });
-    this.dirButton.className = "dir";
-    this.dirButton.title = "Orientation de pose (R)";
-    this.dirButton.addEventListener("click", () => {
-      this.dirButton.blur();
-      this.rotate();
-    });
-    bar.append(this.dirButton);
-
-    const help = document.createElement("p");
-    help.className = "help";
-    help.textContent = "Clic : poser / tourner · Glisser : tracer un tapis · Clic droit : supprimer · R : orientation · Espace : lecture";
-    host.append(bar, help);
-
-    window.addEventListener("keydown", (e) => {
-      if (e.target instanceof HTMLInputElement) return;
-      const index = Number.parseInt(e.key, 10) - 1;
-      const tool = all[index];
-      if (tool) this.setTool(tool);
-      if (e.key === "r" || e.key === "R") this.rotate();
-    });
+    this.bar.append(this.dirButton);
+    if (!this.all.includes(this.state.tool)) this.state = { ...this.state, tool: this.all[0] ?? "delete" };
     this.refresh();
   }
 

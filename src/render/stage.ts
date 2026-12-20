@@ -1,9 +1,12 @@
-import { Application, type FederatedPointerEvent } from "pixi.js";
+import { Application, Container, type FederatedPointerEvent } from "pixi.js";
 import { machineAt, splitDirection, type GameEvent, type Vec2, type World } from "../core";
+import { Camera } from "./camera";
+import { CameraControls } from "./camera-controls";
 import { EffectsView } from "./effects-view";
 import { GridView } from "./grid-view";
+import { HubView } from "./hub-view";
 import { LabelView } from "./label-view";
-import { computeLayout, pixelToCell, type Layout } from "./layout";
+import { pointToCell, WORLD_LAYOUT } from "./layout";
 import { MachineView } from "./machine-view";
 import { COLORS, degreeColor } from "./palette";
 import { PreviewView, type Preview } from "./preview-view";
@@ -17,20 +20,23 @@ export interface CellPointerEvent {
 }
 
 /**
- * Scène PixiJS : lit l'état du monde pour les machines et rejoue les événements
- * (au temps audible) pour les particules, interpolées entre deux ticks.
+ * Scène PixiJS : la carte est dessinée une fois dans le repère du monde, et la caméra
+ * (molette : zoom ; clic molette, Maj + glisser, WASD / flèches : déplacement) place ce repère.
+ * Les machines suivent l'état du monde ; les particules rejouent les événements au temps audible.
  */
 export class Stage {
   private readonly app = new Application();
+  private readonly scene = new Container();
+  private readonly layout = WORLD_LAYOUT;
+  private readonly camera: Camera;
   private readonly grid: GridView;
+  private readonly hub: HubView | null;
   private readonly machines: MachineView;
   private readonly tokens: TokenView;
   private readonly effects = new EffectsView();
   private readonly labels = new LabelView();
   private readonly preview = new PreviewView();
-  private layout: Layout = { cell: 1, originX: 0, originY: 0 };
-  private screenKey = "";
-  private reservedRight = 0;
+  private controls: CameraControls | null = null;
   private lastTickAt = Number.NEGATIVE_INFINITY;
   private pointerListener: ((event: CellPointerEvent) => void) | null = null;
 
@@ -38,16 +44,25 @@ export class Stage {
     private readonly world: World,
     private readonly tickSeconds: number,
   ) {
-    this.grid = new GridView(world);
-    this.machines = new MachineView(world);
+    const { cell } = this.layout;
+    this.camera = new Camera({ width: world.width * cell, height: world.height * cell });
+    this.grid = new GridView(world, this.layout);
+    this.hub = world.hub ? new HubView(world, world.hub, this.layout) : null;
+    this.machines = new MachineView(world, this.layout);
     this.tokens = new TokenView(world.scale.intervals.length);
+    const focus = world.hub ? { x: world.hub.x + world.hub.size / 2, y: world.hub.y + world.hub.size / 2 } : { x: world.width / 2, y: world.height / 2 };
+    this.camera.lookAt(focus.x * cell, focus.y * cell, 0.9);
   }
 
   async init(host: HTMLElement): Promise<void> {
     await this.app.init({ background: COLORS.background, resizeTo: host, antialias: true, autoDensity: true, resolution: window.devicePixelRatio });
     host.appendChild(this.app.canvas);
     this.app.canvas.addEventListener("contextmenu", (e) => e.preventDefault());
-    this.app.stage.addChild(this.grid.view, this.machines.view, this.preview.view, this.tokens.view, this.effects.view, this.labels.view);
+    this.scene.addChild(this.grid.view);
+    if (this.hub) this.scene.addChild(this.hub.view);
+    this.scene.addChild(this.machines.view, this.preview.view, this.tokens.view, this.effects.view, this.labels.view);
+    this.app.stage.addChild(this.scene);
+    this.controls = new CameraControls(this.camera, this.app.canvas, () => this.app.screen);
     this.setupPointer();
     this.app.ticker.add((ticker) => this.frame(ticker.deltaMS / 1000));
   }
@@ -60,7 +75,7 @@ export class Stage {
       this.tokens.handle(event);
       switch (event.type) {
         case "BEAT":
-          this.grid.beat(event.isDownbeat);
+          this.hub?.beat(event.isDownbeat);
           break;
         case "SPAWN":
           this.effects.spawn(event.x, event.y, degreeColor(event.token.degree), 0.45);
@@ -84,19 +99,20 @@ export class Stage {
         case "FUSE_OFFSET":
           this.showOffset(event.x, event.y, event.side, event.ticks);
           break;
-        case "COLLECT_SUCCESS":
+        case "COLLECT":
           this.effects.spawn(event.x, event.y, degreeColor(event.token.degree), 1.1, 0.9);
-          this.machines.setProgress(event.x, event.y, event.progress, event.echoes);
+          this.hub?.pulse();
           break;
-        case "COLLECT_FAIL":
-          this.effects.spawn(event.x, event.y, COLORS.fail, 0.9, 0.6);
-          this.machines.setProgress(event.x, event.y, 0);
+        case "GOAL_PROGRESS":
+          this.hub?.setProgress(event.progress);
+          break;
+        case "LEVEL_COMPLETE":
+          this.hub?.nextLevel(event.nextLevelId);
           break;
         case "BLOCKED":
           if (!this.tokens.has(event.token.id)) this.effects.spawn(event.x, event.y, COLORS.blocked, 0.4, 0.25);
           break;
         case "MOVE":
-        case "LEVEL_COMPLETE":
           break;
       }
     }
@@ -110,20 +126,17 @@ export class Stage {
     this.labels.spawn(x + dx * 0.55, y + dy * 0.55, `+${ticks}`, COLORS.blocked);
   }
 
-  /** Largeur (px) du panneau d'objectifs à droite, que la grille ne doit pas recouvrir. */
-  setReservedRight(px: number): void {
-    this.reservedRight = Math.max(0, Math.round(px));
-  }
-
   removeToken(id: string): void {
     this.tokens.remove(id);
   }
 
+  /** Après un Stop : plus de particules ; la progression revient à l'état du monde. */
   reset(): void {
     this.tokens.clear();
     this.effects.clear();
     this.labels.clear();
-    this.machines.resetProgress();
+    this.machines.reset();
+    this.hub?.sync();
     this.lastTickAt = Number.NEGATIVE_INFINITY;
   }
 
@@ -140,27 +153,26 @@ export class Stage {
     stage.eventMode = "static";
     stage.hitArea = this.app.screen;
     const emit = (phase: CellPointerEvent["phase"]) => (e: FederatedPointerEvent) => {
-      const cell = pixelToCell(this.layout, e.global.x, e.global.y, this.world);
+      if (this.controls?.pointer(phase, e)) return;
+      const local = this.scene.toLocal(e.global);
+      const cell = pointToCell(this.layout, local.x, local.y, this.world);
       this.pointerListener?.({ phase, cell, button: e.button });
     };
     stage.on("pointerdown", emit("down"));
     stage.on("pointermove", emit("move"));
     stage.on("pointerup", emit("up"));
     stage.on("pointerupoutside", emit("up"));
+    // Le pointeur quitte la carte (vers le HUD) : plus de case survolée.
+    this.app.canvas.addEventListener("pointerleave", () => this.pointerListener?.({ phase: "move", cell: null, button: -1 }));
   }
 
   private frame(dt: number): void {
+    this.controls?.update(dt);
     const { width, height } = this.app.screen;
-    const key = `${width}x${height}:${this.reservedRight}`;
-    if (key !== this.screenKey) {
-      this.screenKey = key;
-      this.layout = computeLayout(width, height, this.world, this.reservedRight);
-      this.grid.layout(this.layout);
-      this.machines.setLayout(this.layout);
-      this.preview.relayout(this.layout);
-    }
+    this.camera.apply(this.scene, width, height);
+
     const progress = Math.min(1, (performance.now() - this.lastTickAt) / (this.tickSeconds * 1000));
-    this.grid.update(dt);
+    this.hub?.update(dt);
     this.machines.update();
     this.tokens.update(this.layout, progress, dt);
     this.effects.update(dt, this.layout);

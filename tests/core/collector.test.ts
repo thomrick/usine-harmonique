@@ -1,129 +1,123 @@
 import { describe, expect, it } from "vitest";
-import { LEVEL_1, Simulation } from "../../src/core";
-import { buildLevel1, makeLevel, ofType, run } from "./helpers";
+import { Simulation, type SourceSpec } from "../../src/core";
+import { makeSetup, ofType, run, testLevel } from "./helpers";
 
-describe("Collecteur (Niveau 1)", () => {
-  it("rejette un Do arrivé directement par les tapis (COLLECT_FAIL)", () => {
-    const sim = new Simulation(LEVEL_1);
-    buildLevel1(sim, []);
-    const ticks = run(sim, 7);
-    expect(ofType(ticks[6] ?? [], "COLLECT_FAIL")).toEqual([
-      { type: "COLLECT_FAIL", x: 8, y: 2, token: { id: "n0", degree: 0, octaveOffset: 0, timbre: "sine" } },
+const CIRCLE_DO: SourceSpec = { x: 0, y: 1, dir: "RIGHT", interval: 2, shape: "circle" };
+
+/** Source (0, 1) → tapis (1, 1) → Collecteur (2, 1). */
+function deliverySim(source: SourceSpec, levels = [testLevel({ target: 3 })]): Simulation {
+  const sim = new Simulation(makeSetup({ sources: [source], collectors: [{ x: 2, y: 1 }], levels }));
+  sim.place("belt", 1, 1, "RIGHT");
+  return sim;
+}
+
+describe("Collecteur et bloc central", () => {
+  it("livre chaque particule au bloc (COLLECT) et compte celles qui répondent à la demande", () => {
+    const sim = deliverySim(CIRCLE_DO);
+    const events = run(sim, 6).flat();
+    expect(ofType(events, "COLLECT").map((e) => [e.x, e.y, e.token.id])).toEqual([
+      [2, 1, "n0"],
+      [2, 1, "n1"],
+      [2, 1, "n2"],
+    ]);
+    expect(ofType(events, "GOAL_PROGRESS").map((e) => [e.levelId, e.progress, e.target])).toEqual([
+      ["test", 1, 3],
+      ["test", 2, 3],
+      ["test", 3, 3],
     ]);
   });
 
-  it("valide les Mi produits par deux transpositeurs et gagne à 8/8", () => {
-    const sim = new Simulation(LEVEL_1);
-    buildLevel1(sim, [3, 5]);
-    const events = run(sim, 37).flat();
-    const successes = ofType(events, "COLLECT_SUCCESS");
-    expect(successes.map((e) => e.progress)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
-    expect(successes.every((e) => e.token.degree === 2 && e.target === 8)).toBe(true);
-    expect(ofType(events, "COLLECT_FAIL")).toEqual([]);
-    expect(sim.completed).toBe(true);
+  it("ne compte ni une mauvaise forme ni une mauvaise note, sans pénalité", () => {
+    for (const source of [
+      { ...CIRCLE_DO, shape: "square" as const },
+      { ...CIRCLE_DO, degree: 2 },
+    ]) {
+      const sim = deliverySim(source);
+      const events = run(sim, 6).flat();
+      expect(ofType(events, "COLLECT")).toHaveLength(3);
+      expect(ofType(events, "GOAL_PROGRESS")).toEqual([]);
+      expect(sim.world.progress).toBe(0);
+    }
   });
 
-  it("n'est pas gagné avant la 8e particule valide", () => {
-    const sim = new Simulation(LEVEL_1);
-    buildLevel1(sim, [3, 5]);
-    run(sim, 36);
-    expect(sim.completed).toBe(false);
-  });
-
-  it("remet la jauge à 0 sur une mauvaise note", () => {
-    const sim = new Simulation(LEVEL_1);
-    buildLevel1(sim, [3, 5]);
-    const collector = () => sim.world.machines.find((m) => m?.kind === "collector");
-    run(sim, 13);
-    expect(collector()?.kind === "collector" && collector()?.progress).toBe(2);
-    sim.remove(5, 2);
-    sim.place("belt", 5, 2, "RIGHT");
-    const events = run(sim, 20).flat();
-    const collects = events.filter((e) => e.type === "COLLECT_SUCCESS" || e.type === "COLLECT_FAIL");
-    expect(collects[0]?.type).toBe("COLLECT_FAIL");
-    expect(collector()?.kind === "collector" && collector()?.progress).toBe(0);
+  it("une mauvaise livraison n'efface pas la progression", () => {
+    const sim = new Simulation(
+      makeSetup({
+        sources: [CIRCLE_DO, { x: 0, y: 2, dir: "RIGHT", interval: 2, shape: "triangle" }],
+        collectors: [{ x: 2, y: 1 }],
+        levels: [testLevel({ target: 10 })],
+      }),
+    );
+    sim.place("belt", 1, 1, "RIGHT");
+    sim.place("belt", 1, 2, "UP");
+    run(sim, 12);
+    expect(sim.world.progress).toBeGreaterThanOrEqual(3);
   });
 
   it("absorbe par n'importe quel côté", () => {
-    const level = makeLevel({
-      sources: [{ x: 3, y: 0, dir: "DOWN", interval: 16, degree: 0, timbre: "sine" }],
-      collectors: [{ x: 3, y: 2, expectedNote: 0, target: 1 }],
-    });
-    const sim = new Simulation(level);
+    const sim = new Simulation(
+      makeSetup({ sources: [{ x: 3, y: 0, dir: "DOWN", interval: 16, shape: "circle" }], collectors: [{ x: 3, y: 2 }] }),
+    );
     sim.place("belt", 3, 1, "DOWN");
-    const events = run(sim, 2).flat();
-    expect(ofType(events, "COLLECT_SUCCESS").map((e) => [e.x, e.y, e.progress])).toEqual([[3, 2, 1]]);
+    expect(ofType(run(sim, 2).flat(), "COLLECT").map((e) => [e.x, e.y])).toEqual([[3, 2]]);
+  });
+
+  it("accepte une note parmi un ensemble (acceptedNotes)", () => {
+    const level = testLevel({ acceptedNotes: [1, 2, 3], target: 5 });
+    for (const degree of [1, 3]) {
+      const sim = deliverySim({ ...CIRCLE_DO, degree }, [level]);
+      expect(ofType(run(sim, 4).flat(), "GOAL_PROGRESS").map((e) => e.progress)).toEqual([1, 2]);
+    }
+    expect(ofType(run(deliverySim({ ...CIRCLE_DO, degree: 4 }, [level]), 4).flat(), "GOAL_PROGRESS")).toEqual([]);
   });
 });
 
-describe("Collecteur à ensemble de notes (acceptedNotes)", () => {
-  const sim = (degree: number) => {
-    const s = new Simulation(
-      makeLevel({
-        sources: [{ x: 0, y: 1, dir: "RIGHT", interval: 2, degree, timbre: "sine" }],
-        collectors: [{ x: 2, y: 1, acceptedNotes: [1, 2, 3], target: 2 }],
-      }),
-    );
-    s.place("belt", 1, 1, "RIGHT");
-    return s;
-  };
+describe("Progression des niveaux dans un monde persistant", () => {
+  const levels = [testLevel({ id: "a", target: 2 }), testLevel({ id: "b", target: 1, tools: ["belt"] })];
 
-  it("accepte n'importe quelle note de l'ensemble", () => {
-    for (const degree of [1, 2, 3]) {
-      const s = sim(degree);
-      expect(ofType(run(s, 4).flat(), "COLLECT_SUCCESS").map((e) => e.progress)).toEqual([1, 2]);
-      expect(s.completed).toBe(true);
-    }
+  it("enchaîne le niveau suivant sans recréer le monde", () => {
+    const sim = deliverySim(CIRCLE_DO, levels);
+    const machines = [...sim.world.machines];
+    const ticks = run(sim, 4);
+    expect(ofType(ticks[3] ?? [], "LEVEL_COMPLETE")).toEqual([{ type: "LEVEL_COMPLETE", levelId: "a", nextLevelId: "b" }]);
+    expect(sim.level?.id).toBe("b");
+    expect(sim.world.progress).toBe(0);
+    expect(sim.world.machines).toEqual(machines);
+    expect(sim.place("transposer", 4, 0, "RIGHT").ok).toBe(false);
   });
 
-  it("rejette une note hors de l'ensemble (COLLECT_FAIL)", () => {
-    for (const degree of [0, 4]) {
-      const events = run(sim(degree), 4).flat();
-      expect(ofType(events, "COLLECT_SUCCESS")).toEqual([]);
-      expect(ofType(events, "COLLECT_FAIL")).toHaveLength(2);
-    }
-  });
-});
-
-describe("Collecteur sur les temps forts (beatPeriod)", () => {
-  /** Source (0, 1) → `belts` tapis → Collecteur ; un Do toutes les 8 ticks. */
-  const sim = (belts: number) => {
-    const s = new Simulation(
-      makeLevel({
-        sources: [{ x: 0, y: 1, dir: "RIGHT", interval: 8, degree: 0, timbre: "pluck" }],
-        collectors: [{ x: belts + 1, y: 1, expectedNote: 0, beatPeriod: 4, target: 3 }],
-      }),
-    );
-    for (let x = 1; x <= belts; x++) s.place("belt", x, 1, "RIGHT");
-    return s;
-  };
-
-  it("valide une note collectée à un tick multiple de beatPeriod", () => {
-    const ticks = run(sim(4), 21);
-    const collected = ticks.flatMap((events, t) => ofType(events, "COLLECT_SUCCESS").map((e) => [t, e.progress]));
-    expect(collected).toEqual([
-      [4, 1],
-      [12, 2],
-      [20, 3],
+  it("après le dernier niveau : écoute libre, les livraisons continuent sans compter", () => {
+    const sim = deliverySim(CIRCLE_DO, levels);
+    const events = run(sim, 12).flat();
+    expect(ofType(events, "LEVEL_COMPLETE")).toEqual([
+      { type: "LEVEL_COMPLETE", levelId: "a", nextLevelId: "b" },
+      { type: "LEVEL_COMPLETE", levelId: "b" },
     ]);
+    expect(sim.completed).toBe(true);
+    expect(sim.level).toBeNull();
+    expect(ofType(events, "COLLECT")).toHaveLength(6);
+    expect(ofType(events, "GOAL_PROGRESS")).toHaveLength(3);
   });
 
-  it("rejette la bonne note hors du temps (COLLECT_FAIL)", () => {
-    const events = run(sim(3), 21).flat();
-    expect(ofType(events, "COLLECT_SUCCESS")).toEqual([]);
-    expect(ofType(events, "COLLECT_FAIL")).toHaveLength(3);
+  it("Stop (reset) garde la progression et le niveau en cours", () => {
+    const sim = deliverySim(CIRCLE_DO, levels);
+    run(sim, 5);
+    sim.reset();
+    expect(sim.level?.id).toBe("b");
+    expect(sim.world.items.every((slot) => slot === null)).toBe(true);
   });
 });
 
 describe("Source à l'octave supérieure (octaveOffset)", () => {
   it("émet ses particules à l'octave configurée (0 par défaut)", () => {
-    const level = makeLevel({
-      sources: [
-        { x: 0, y: 0, dir: "RIGHT", interval: 4, degree: 0, octaveOffset: 1, timbre: "sine" },
-        { x: 0, y: 2, dir: "RIGHT", interval: 4, degree: 0, timbre: "sine" },
-      ],
-    });
-    const s = new Simulation(level);
+    const s = new Simulation(
+      makeSetup({
+        sources: [
+          { x: 0, y: 0, dir: "RIGHT", interval: 4, octaveOffset: 1, shape: "circle" },
+          { x: 0, y: 2, dir: "RIGHT", interval: 4, shape: "circle" },
+        ],
+      }),
+    );
     s.place("belt", 1, 0, "RIGHT");
     s.place("belt", 1, 2, "RIGHT");
     const spawns = ofType(run(s, 1).flat(), "SPAWN");
@@ -131,48 +125,5 @@ describe("Source à l'octave supérieure (octaveOffset)", () => {
       [0, 1],
       [2, 0],
     ]);
-  });
-});
-
-describe("Collecteur à échos exigés (minEchoes)", () => {
-  /** Source → Boucleur (2 passages) ; l'originale entre par la gauche, sa copie par le bas. */
-  const sim = (minEchoes: number) => {
-    const s = new Simulation(
-      makeLevel({
-        sources: [{ x: 0, y: 1, dir: "RIGHT", interval: 8, degree: 0, timbre: "sine" }],
-        collectors: [{ x: 3, y: 1, expectedNote: 0, target: 2, minEchoes }],
-        loopCycles: 2,
-      }),
-    );
-    s.place("looper", 1, 1, "RIGHT");
-    s.place("belt", 2, 1, "RIGHT");
-    s.place("belt", 1, 2, "RIGHT");
-    s.place("belt", 2, 2, "RIGHT");
-    s.place("belt", 3, 2, "UP");
-    return s;
-  };
-
-  it("compte les échos parmi les `target` dernières notes seulement", () => {
-    const s = sim(2);
-    expect(ofType(run(s, 40).flat(), "COLLECT_SUCCESS").map((e) => e.echoes)).toEqual([0, 1, 1, 1, 1, 1, 1, 1, 1, 1]);
-    expect(s.completed).toBe(false);
-  });
-
-  it("gagne quand les deux jauges sont pleines, et reset vide celle des échos", () => {
-    const s = sim(1);
-    run(s, 8);
-    expect(s.completed).toBe(true);
-    s.reset();
-    expect(s.world.machines.find((m) => m?.kind === "collector")).toMatchObject({ progress: 0, recentEchoes: [] });
-  });
-
-  it("une mauvaise note remet aussi les échos à 0", () => {
-    const s = sim(2);
-    run(s, 8);
-    s.remove(2, 1);
-    s.place("transposer", 2, 1, "RIGHT");
-    const events = run(s, 8).flat();
-    expect(ofType(events, "COLLECT_FAIL")).toHaveLength(1);
-    expect(ofType(events, "COLLECT_SUCCESS").map((e) => [e.progress, e.echoes])).toEqual([[1, 1]]);
   });
 });

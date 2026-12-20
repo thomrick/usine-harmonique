@@ -9,7 +9,7 @@ const createToken = (world: World, source: SourceMachine): MusicNoteToken => ({
   id: createTokenId(world),
   degree: source.degree,
   octaveOffset: source.octaveOffset,
-  timbre: source.timbre,
+  shape: source.shape,
 });
 
 /**

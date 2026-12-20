@@ -3,7 +3,7 @@ import { cellIndex, neighbor, type Direction, type Vec2 } from "../grid";
 import { accepts } from "../machines";
 import type { MusicNoteToken } from "../types";
 import type { World } from "../world";
-import { scoreCollect } from "./carriers";
+import { deliverToHub } from "./carriers";
 import { feedMerger, mergerEntry } from "./merger";
 
 /** Livraison vérifiée vers une case voisine, à exécuter (avec la particule finale) ou à abandonner. */
@@ -36,7 +36,7 @@ export function planDelivery(ctx: MoveContext, from: Vec2, exit: Direction, prob
   if (target?.kind === "collector") {
     return (token) => {
       move(token);
-      scoreCollect(world, target, token, tick, events);
+      deliverToHub(world, target, token, events);
     };
   }
   if (target?.kind === "merger") {

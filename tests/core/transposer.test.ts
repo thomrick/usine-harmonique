@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { Simulation } from "../../src/core";
-import { makeLevel, ofType, run } from "./helpers";
+import { makeSetup, ofType, run } from "./helpers";
 
-const level = makeLevel({ sources: [{ x: 0, y: 1, dir: "RIGHT", interval: 16, degree: 0, timbre: "sine" }] });
+const level = makeSetup({ sources: [{ x: 0, y: 1, dir: "RIGHT", interval: 16, degree: 0, shape: "circle" }] });
 
 describe("Transpositeur", () => {
   it("transpose de +1 degré au tick suivant l'entrée, puis expulse au tick d'après", () => {
@@ -13,7 +13,7 @@ describe("Transpositeur", () => {
 
     expect(ofType(t0 ?? [], "SPAWN").map((e) => [e.x, e.y])).toEqual([[1, 1]]);
     expect(ofType(t1 ?? [], "TRANSPOSE")).toEqual([
-      { type: "TRANSPOSE", x: 1, y: 1, token: { id: "n0", degree: 1, octaveOffset: 0, timbre: "sine" } },
+      { type: "TRANSPOSE", x: 1, y: 1, token: { id: "n0", degree: 1, octaveOffset: 0, shape: "circle" } },
     ]);
     expect(ofType(t1 ?? [], "MOVE")).toEqual([]);
     expect(ofType(t2 ?? [], "MOVE").map((e) => [e.fromX, e.toX, e.token.degree])).toEqual([[1, 2, 1]]);

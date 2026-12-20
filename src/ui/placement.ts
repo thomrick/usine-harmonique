@@ -70,7 +70,8 @@ export class PlacementController {
     if (!existing) {
       this.report(this.actions.place(tool, cell.x, cell.y, dir));
     } else if (existing.kind === tool) {
-      this.report(this.actions.rotate(cell.x, cell.y));
+      // Le Collecteur n'a pas d'orientation : recliquer dessus ne fait rien.
+      if (existing.dir !== undefined) this.report(this.actions.rotate(cell.x, cell.y));
     } else if (existing.dir !== undefined) {
       this.replace(tool, cell, existing.dir);
     } else {
