@@ -80,3 +80,12 @@ export function buildLevel2(sim: Simulation): void {
   mustPlace(sim, "source", 60, 50, "LEFT");
   placeRow(sim, "belt", 55, 59, 50, "LEFT");
 }
+
+/**
+ * Solution de référence du Niveau 3, ajoutée à celles des Niveaux 1 et 2 : Source sur le
+ * gisement de carrés en (50, 41) vers le bas, tapis jusqu'au Collecteur en (50, 45), côté haut.
+ */
+export function buildLevel3(sim: Simulation): void {
+  mustPlace(sim, "source", 50, 41, "DOWN");
+  for (let y = 42; y <= 44; y++) mustPlace(sim, "belt", 50, y, "DOWN");
+}

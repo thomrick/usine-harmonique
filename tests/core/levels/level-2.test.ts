@@ -21,7 +21,7 @@ describe("Niveau 2 « Premier Rythme » — solution de référence", () => {
     expect(ofType(events, "GOAL_PROGRESS")).toEqual([]);
   });
 
-  it("livre 30 triangles au bloc central et termine le niveau 124 ticks après la pose (tick 205), sans BLOCKED", () => {
+  it("livre 30 triangles au bloc central et termine le niveau 124 ticks après la pose (tick 205), sans BLOCKED ; le Niveau 3 enchaîne", () => {
     const sim = atLevel2();
     buildLevel2(sim);
     const ticks = run(sim, 200);
@@ -29,7 +29,8 @@ describe("Niveau 2 « Premier Rythme » — solution de référence", () => {
     expect(progress).toEqual(Array.from({ length: 30 }, (_, i) => i + 1));
     expect(ticks.findIndex((events) => ofType(events, "LEVEL_COMPLETE").length > 0)).toBe(124);
     expect(ofType(ticks.flat(), "BLOCKED")).toEqual([]);
-    expect(sim.completed).toBe(true);
+    expect(ofType(ticks.flat(), "LEVEL_COMPLETE")).toEqual([{ type: "LEVEL_COMPLETE", levelId: "level-2", nextLevelId: "level-3" }]);
+    expect(sim.level?.id).toBe("level-3");
   });
 
   it("un triangle compte quelle que soit sa note : le charleston n'a pas de hauteur", () => {

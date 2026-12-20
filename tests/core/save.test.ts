@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { machineAt, SAVE_VERSION, Simulation } from "../../src/core";
-import { buildLevel1, buildLevel2, makeSetup, mustPlace, ofType, run, testLevel } from "./helpers";
+import { buildLevel1, buildLevel2, buildLevel3, makeSetup, mustPlace, ofType, run, testLevel } from "./helpers";
 
 /** Aller-retour JSON, comme dans le localStorage. */
 const throughJson = (sim: Simulation): unknown => JSON.parse(JSON.stringify(sim.save()));
@@ -44,7 +44,10 @@ describe("Sauvegarde de la partie", () => {
     expect(sim.save()).toMatchObject({ completed: ["level-1"], levelId: "level-2", progress: 0 });
     buildLevel2(sim);
     run(sim, 130);
-    expect(sim.save()).toMatchObject({ completed: ["level-1", "level-2"], levelId: null });
+    expect(sim.save()).toMatchObject({ completed: ["level-1", "level-2"], levelId: "level-3" });
+    buildLevel3(sim);
+    run(sim, 120);
+    expect(sim.save()).toMatchObject({ completed: ["level-1", "level-2", "level-3"], levelId: null });
     const loaded = new Simulation();
     loaded.load(throughJson(sim));
     expect(loaded.completed).toBe(true);

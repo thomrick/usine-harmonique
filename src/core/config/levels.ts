@@ -48,7 +48,21 @@ export const LEVEL_2: LevelDefinition = {
   hint: "Les triangles jouent le charleston : pose une Source sur un gisement de triangles et relie-la au bloc central. Tes cercles continuent de jouer la mélodie.",
 };
 
+/**
+ * Niveau 3 « Ligne de Basse » : 20 carrés Do. Contrairement au charleston, la basse a une
+ * hauteur : on demande la note de base d'une Source, comme pour les cercles du Niveau 1.
+ */
+export const LEVEL_3: LevelDefinition = {
+  id: "level-3",
+  name: "Ligne de Basse",
+  shape: "square",
+  expectedNote: 0,
+  target: 20,
+  tools: ["source", "belt"],
+  hint: "Les carrés jouent la basse : pose une Source sur un gisement de carrés et relie-la au bloc central. Mélodie, charleston et basse jouent ensemble.",
+};
+
 /** Progression, dans l'ordre de jeu. */
-export const LEVELS: readonly LevelDefinition[] = [LEVEL_1, LEVEL_2];
+export const LEVELS: readonly LevelDefinition[] = [LEVEL_1, LEVEL_2, LEVEL_3];
 
 export const findLevel = (id: string): LevelDefinition | undefined => LEVELS.find((level) => level.id === id);

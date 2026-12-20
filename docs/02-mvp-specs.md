@@ -39,6 +39,15 @@ Le Transpositeur, le Diviseur, le Fusionneur et le Boucleur restent implémenté
 - **Musique :** le monde est conservé, donc les cercles du Niveau 1 continuent d'arriver au bloc et de jouer la mélodie (ils ne comptent plus) ; le charleston vient s'ajouter par-dessus.
 - **Résolution :** poser une Source sur le gisement de triangles proche du bloc (centré en (62, 50)) et la relier à un Collecteur du côté droit. Solution de référence (`tests/core/levels/level-2.test.ts`), posée juste après celle du Niveau 1 : Source en (60, 50) vers la gauche, tapis de (59, 50) à (55, 50), jusqu'au Collecteur en (54, 50) ; le 30ᵉ triangle est livré 124 ticks après la pose (tick 205 de la partie), sans aucun `BLOCKED`.
 - **Contre-exemples testés :** cercles et carrés ne comptent pas ; un triangle compte quelle que soit sa note.
+- **Fin :** le Niveau 3 commence aussitôt.
+
+## 2quater. Le Niveau 3 : « Ligne de Basse »
+
+- **Demande :** livrer **20 carrés Do** au bloc central (`shape: "square"`, `expectedNote: 0`, `target: 20`). Contrairement au charleston, la basse a une hauteur : on demande la note de base d'une Source, comme au Niveau 1.
+- **Outils :** Source, Tapis.
+- **Musique :** mélodie (cercles), charleston (triangles) et basse (carrés) jouent ensemble.
+- **Résolution :** poser une Source sur le gisement de carrés au-dessus du bloc (centré en (50, 38)) et la relier à un Collecteur du côté haut. Solution de référence (`tests/core/levels/level-3.test.ts`), posée après celles des Niveaux 1 et 2 : Source en (50, 41) vers le bas, tapis de (50, 42) à (50, 44), jusqu'au Collecteur en (50, 45) ; le 20ᵉ carré est livré 81 ticks après la pose, sans aucun `BLOCKED`.
+- **Contre-exemples testés :** un carré d'une autre note, les cercles et les triangles ne comptent pas.
 - **Fin :** c'est pour l'instant le dernier niveau : l'usine passe ensuite en **écoute libre** (les livraisons continuent et jouent, sans demande).
 
 ## 3. Spécifications de Simulation (`src/core/`) pour éviter les bugs
