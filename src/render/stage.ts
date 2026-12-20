@@ -13,12 +13,7 @@ import { PreviewView, type Preview } from "./preview-view";
 import { SourceLabels } from "./source-labels";
 import { directionOffset } from "./shapes";
 import { TokenView } from "./token-view";
-
-export interface CellPointerEvent {
-  readonly phase: "down" | "move" | "up";
-  readonly cell: Vec2 | null;
-  readonly button: number;
-}
+import { TouchGestures, type CellPointerEvent } from "./touch-gestures";
 
 /**
  * Scène PixiJS : la carte est dessinée une fois dans le repère du monde, et la caméra
@@ -41,6 +36,8 @@ export class Stage {
   private controls: CameraControls | null = null;
   private lastTickAt = Number.NEGATIVE_INFINITY;
   private pointerListener: ((event: CellPointerEvent) => void) | null = null;
+  /** Un doigt déplace-t-il la vue (outil Régler) ? */
+  private oneFingerPan = false;
 
   constructor(
     private readonly world: World,
@@ -154,22 +151,33 @@ export class Stage {
     this.pointerListener = listener;
   }
 
+  /** Au doigt : un doigt déplace la vue au lieu de tracer (un toucher reste un clic). */
+  setOneFingerPan(enabled: boolean): void {
+    this.oneFingerPan = enabled;
+  }
+
   private setupPointer(): void {
     const stage = this.app.stage;
     stage.eventMode = "static";
     stage.hitArea = this.app.screen;
+    const cellAt = (at: { x: number; y: number }): Vec2 | null => {
+      const local = this.scene.toLocal(at);
+      return pointToCell(this.layout, local.x, local.y, this.world);
+    };
+    // Au doigt : gestes (un doigt pose, deux doigts déplacent et zooment).
+    const touch = new TouchGestures(this.camera, () => this.app.screen, (phase, at) => this.pointerListener?.({ phase, cell: cellAt(at), button: 0 }), () => this.oneFingerPan);
     const emit = (phase: CellPointerEvent["phase"]) => (e: FederatedPointerEvent) => {
+      if (e.pointerType === "touch") return touch.handle(phase, e.pointerId, { x: e.global.x, y: e.global.y });
       if (this.controls?.pointer(phase, e)) return;
-      const local = this.scene.toLocal(e.global);
-      const cell = pointToCell(this.layout, local.x, local.y, this.world);
-      this.pointerListener?.({ phase, cell, button: e.button });
+      this.pointerListener?.({ phase, cell: cellAt(e.global), button: e.button });
     };
     stage.on("pointerdown", emit("down"));
     stage.on("pointermove", emit("move"));
     stage.on("pointerup", emit("up"));
     stage.on("pointerupoutside", emit("up"));
+    stage.on("pointercancel", emit("up"));
     // Le pointeur quitte la carte (vers le HUD) : plus de case survolée.
-    this.app.canvas.addEventListener("pointerleave", () => this.pointerListener?.({ phase: "move", cell: null, button: -1 }));
+    this.app.canvas.addEventListener("pointerleave", (e) => e.pointerType !== "touch" && this.pointerListener?.({ phase: "move", cell: null, button: -1 }));
   }
 
   private frame(dt: number): void {

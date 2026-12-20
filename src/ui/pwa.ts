@@ -13,8 +13,9 @@ export function registerServiceWorker(): void {
   });
 }
 
-/** Appareil tactile (mobile, tablette) ? */
-const isTouchDevice = (): boolean => window.matchMedia("(pointer: coarse)").matches;
+/** Appareil tactile (mobile, tablette) ? `?tactile` dans l'adresse force le mode tactile (essais sur ordinateur). */
+export const isTouchDevice = (): boolean =>
+  window.matchMedia("(pointer: coarse)").matches || new URLSearchParams(window.location.search).has("tactile");
 
 /** Sur un appareil tactile : plein écran puis paysage verrouillé (à appeler pendant un geste). */
 export async function enterLandscape(): Promise<void> {

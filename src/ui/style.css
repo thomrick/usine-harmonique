@@ -104,3 +104,21 @@ html, body { overscroll-behavior: none; touch-action: none; -webkit-user-select:
   .rotate p:first-child { font-size: 64px; margin: 0; animation: rotate-hint 1.6s ease-in-out infinite; }
 }
 @keyframes rotate-hint { 0%, 30% { transform: rotate(0); } 60%, 100% { transform: rotate(90deg); } }
+
+/* Au doigt : barre de réglage de la machine choisie (outil Régler). */
+.machine-actions { display: flex; align-items: center; gap: 6px; pointer-events: auto; background: #16213aee; padding: 6px 8px; border-radius: 12px; border: 1px solid #3b4a6b; }
+.machine-actions[hidden] { display: none; }
+.machine-actions strong { padding: 0 6px; font-size: 13px; color: #cbd5e1; }
+.machine-actions .close { background: #334155; }
+
+/* Appareils tactiles : cibles plus grandes, sans raccourcis clavier, barre d'outils défilante. */
+@media (pointer: coarse) {
+  kbd { display: none; }
+  #toolbar { bottom: max(8px, env(safe-area-inset-bottom)); }
+  .toolbar { max-width: calc(100vw - 16px); overflow-x: auto; touch-action: pan-x; scrollbar-width: none; }
+  .toolbar button, .machine-actions button { min-height: 44px; padding: 0 14px; white-space: nowrap; flex: none; }
+  .help { font-size: 11px; }
+}
+@media (pointer: coarse) and (max-height: 500px) {
+  .help { display: none; }
+}

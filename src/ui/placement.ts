@@ -39,6 +39,9 @@ export class PlacementController {
   private mode: Mode = "idle";
   private last: Vec2 | null = null;
   private hover: Vec2 | null = null;
+  /** Machine choisie avec l'outil Régler (au doigt). */
+  private selected: Vec2 | null = null;
+  private selectListener: ((cell: Vec2 | null) => void) | null = null;
 
   constructor(
     private readonly toolbar: Toolbar,
@@ -46,7 +49,10 @@ export class PlacementController {
     private readonly onError: (reason: string) => void,
     private readonly onPreview: (preview: PreviewInput | null) => void,
   ) {
-    toolbar.onChange(() => this.emitPreview());
+    toolbar.onChange(() => {
+      if (toolbar.current.tool !== "select") this.select(null);
+      this.emitPreview();
+    });
     // Sur la machine survolée — C : cadence d'une Source ; V : son décalage ; E : programmer une Porte.
     const keys: Readonly<Record<string, (x: number, y: number) => Result<unknown>>> = {
       c: (x, y) => this.actions.cycleCadence(x, y),
@@ -58,6 +64,17 @@ export class PlacementController {
       if (e.target instanceof HTMLInputElement || e.repeat || !action || !this.hover) return;
       this.report(action(this.hover.x, this.hover.y));
     });
+  }
+
+  /** Machine choisie (outil Régler) : null quand le choix est abandonné. */
+  onSelect(listener: (cell: Vec2 | null) => void): void {
+    this.selectListener = listener;
+  }
+
+  select(cell: Vec2 | null): void {
+    this.selected = cell;
+    this.selectListener?.(cell);
+    this.emitPreview();
   }
 
   pointer(input: PointerInput): void {
@@ -76,6 +93,10 @@ export class PlacementController {
   private down(cell: Vec2, button: number): void {
     const { tool, dir } = this.toolbar.current;
     this.last = cell;
+    if (tool === "select") {
+      this.select(this.actions.machineAt(cell.x, cell.y) ? cell : null);
+      return;
+    }
     if (button === 2 || tool === "delete") {
       this.mode = "erase";
       this.report(this.actions.remove(cell.x, cell.y));
@@ -110,7 +131,7 @@ export class PlacementController {
       return;
     }
     const { tool } = this.toolbar.current;
-    if (tool === "delete") return;
+    if (tool === "delete" || tool === "select") return;
     const dir = this.last ? directionBetween(this.last, cell) : null;
     if (dir && this.last && this.actions.machineAt(this.last.x, this.last.y)?.kind === tool) {
       this.actions.setDirection(this.last.x, this.last.y, dir);
@@ -135,7 +156,8 @@ export class PlacementController {
 
   private emitPreview(): void {
     const { tool, dir } = this.toolbar.current;
-    this.onPreview(this.hover ? { x: this.hover.x, y: this.hover.y, tool, dir } : null);
+    const at = tool === "select" ? this.selected : this.hover;
+    this.onPreview(at ? { x: at.x, y: at.y, tool, dir } : null);
   }
 }
 

@@ -21,7 +21,8 @@ import { Hud } from "./ui/hud";
 import { goalOf, scoreRows } from "./ui/level-views";
 import { mountNewGameButton } from "./ui/new-game";
 import { PlacementController } from "./ui/placement";
-import { enterLandscape, registerServiceWorker } from "./ui/pwa";
+import { enterLandscape, isTouchDevice, registerServiceWorker } from "./ui/pwa";
+import { MachineActions } from "./ui/machine-actions";
 import { saveStorage } from "./ui/save-storage";
 import { ScorePanel } from "./ui/score-panel";
 import { mountGuideToggle, mountTempo } from "./ui/tempo";
@@ -94,7 +95,7 @@ async function boot(): Promise<void> {
   const score = new ScorePanel(document.body);
   score.show(scoreRows(simulation.level, scale, css));
 
-  const toolbar = new Toolbar(requireElement("toolbar"), simulation.level?.tools ?? []);
+  const toolbar = new Toolbar(requireElement("toolbar"), simulation.level?.tools ?? [], isTouchDevice());
   const hud = new Hud(requireElement("hud-right"), world.levels.map((level, i) => goalOf(level, i, css)), (levelId) => {
     const level = world.levels.find((l) => l.id === levelId) ?? null;
     if (level) toolbar.setTools(level.tools);
@@ -150,24 +151,28 @@ async function boot(): Promise<void> {
     },
   });
 
+  // Réglages d'une machine, partagés par le clavier (survol) et la barre de réglage au doigt.
+  const machineHandlers = {
+    rotate: (x: number, y: number) => simulation.rotate(x, y),
+    cycleCadence: (x: number, y: number) => simulation.cycleCadence(x, y),
+    cycleOffset: (x: number, y: number) => simulation.cycleOffset(x, y),
+    editGate: (x: number, y: number) => {
+      if (machineAt(world, x, y)?.kind !== "gate") return fail("E : survole une Porte pour la programmer");
+      gateEditor.open(x, y);
+      return ok(true);
+    },
+    remove: (x: number, y: number) => {
+      const result = simulation.remove(x, y);
+      if (result.ok) for (const token of result.value.removedTokens) stage.removeToken(token.id);
+      return result;
+    },
+  };
   const placement = new PlacementController(
     toolbar,
     {
+      ...machineHandlers,
       place: (kind, x, y, dir) => simulation.place(kind, x, y, dir),
-      rotate: (x, y) => simulation.rotate(x, y),
       setDirection: (x, y, dir) => simulation.setDirection(x, y, dir),
-      cycleCadence: (x, y) => simulation.cycleCadence(x, y),
-      cycleOffset: (x, y) => simulation.cycleOffset(x, y),
-      editGate: (x, y) => {
-        if (machineAt(world, x, y)?.kind !== "gate") return fail("E : survole une Porte pour la programmer");
-        gateEditor.open(x, y);
-        return ok(true);
-      },
-      remove: (x, y) => {
-        const result = simulation.remove(x, y);
-        if (result.ok) for (const token of result.value.removedTokens) stage.removeToken(token.id);
-        return result;
-      },
       machineAt: (x, y) => {
         const machine = machineAt(world, x, y);
         return machine && { kind: machine.kind, ...(machine.kind === "collector" ? {} : { dir: machine.dir }) };
@@ -177,6 +182,16 @@ async function boot(): Promise<void> {
     (preview) => stage.setPreview(preview),
   );
   stage.onPointer((input) => placement.pointer(input));
+
+  // Au doigt : l'outil Régler déplace la vue d'un doigt et choisit une machine à régler.
+  toolbar.onChange(() => stage.setOneFingerPan(toolbar.current.tool === "select"));
+  const machineActions = new MachineActions(requireElement("toolbar"), {
+    ...machineHandlers,
+    machineAt: (x, y) => machineAt(world, x, y),
+    close: () => placement.select(null),
+    onError: (reason) => hud.showError(reason),
+  });
+  placement.onSelect((cell) => machineActions.show(cell));
 }
 
 registerServiceWorker();

@@ -1,6 +1,7 @@
 import { rotateClockwise, type Direction, type PlaceableKind } from "../core";
 
-export type Tool = PlaceableKind | "delete";
+/** « select » (Régler, au doigt) : choisir une machine pour la régler, sans rien poser. */
+export type Tool = PlaceableKind | "delete" | "select";
 
 export interface ToolState {
   readonly tool: Tool;
@@ -19,6 +20,7 @@ const TOOL_LABELS: Readonly<Record<Tool, string>> = {
   gate: "Porte",
   harmonizer: "Harmoniseur",
   delete: "Supprimer",
+  select: "Régler",
 };
 
 /** Barre d'outils : choix de l'outil (1, 2, 3…) et de l'orientation de pose (R). */
@@ -28,9 +30,10 @@ export class Toolbar {
   private readonly bar = document.createElement("div");
   private readonly dirButton = document.createElement("button");
   private all: Tool[] = [];
-  private listener: ((state: ToolState) => void) | null = null;
+  private readonly listeners: ((state: ToolState) => void)[] = [];
 
-  constructor(host: HTMLElement, tools: readonly PlaceableKind[]) {
+  /** `touch` : appareil tactile — outil Régler en plus, aide adaptée au doigt. */
+  constructor(host: HTMLElement, tools: readonly PlaceableKind[], private readonly touch = false) {
     const bar = this.bar;
     bar.className = "toolbar";
     this.dirButton.className = "dir";
@@ -42,8 +45,9 @@ export class Toolbar {
 
     const help = document.createElement("p");
     help.className = "help";
-    help.textContent =
-      "Clic : poser / tourner · Glisser : tracer · Clic droit : supprimer · R : orientation · " +
+    help.textContent = touch
+      ? "Toucher : poser / tourner · Glisser : tracer · Deux doigts : déplacer, pincer pour zoomer · Régler : choisir une machine (cadence, Porte…)"
+      : "Clic : poser / tourner · Glisser : tracer · Clic droit : supprimer · R : orientation · " +
       "Sur une Source — C : cadence, V : décalage d'une croche · E sur une Porte : la programmer · " +
       "Molette : zoom · WASD, flèches, Maj + glisser : se déplacer";
     host.append(bar, help);
@@ -60,7 +64,7 @@ export class Toolbar {
 
   /** Remplace les outils proposés (changement de niveau). */
   setTools(tools: readonly PlaceableKind[]): void {
-    this.all = [...tools, "delete"];
+    this.all = [...tools, "delete", ...(this.touch ? (["select"] as const) : [])];
     this.buttons.clear();
     this.bar.replaceChildren();
     this.all.forEach((tool, i) => {
@@ -83,7 +87,7 @@ export class Toolbar {
   }
 
   onChange(listener: (state: ToolState) => void): void {
-    this.listener = listener;
+    this.listeners.push(listener);
   }
 
   setTool(tool: Tool): void {
@@ -101,7 +105,7 @@ export class Toolbar {
   private update(state: ToolState): void {
     this.state = state;
     this.refresh();
-    this.listener?.(state);
+    for (const listener of this.listeners) listener(state);
   }
 
   private refresh(): void {
