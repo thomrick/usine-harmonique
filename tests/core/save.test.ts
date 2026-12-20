@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { LEVELS, machineAt, SAVE_VERSION, Simulation } from "../../src/core";
-import { atLevel, buildLevel1, buildLevel7, makeSetup, mustPlace, ofType, run, testLevel } from "./helpers";
+import { makeSetup, mustPlace, ofType, run, testLevel } from "./helpers";
+import { atLevel, buildLevel1, buildLevel7 } from "./levels/solutions";
 
 /** Aller-retour JSON, comme dans le localStorage. */
 const throughJson = (sim: Simulation): unknown => JSON.parse(JSON.stringify(sim.save()));

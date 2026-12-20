@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { Simulation } from "../../src/core";
-import { buildLevel1, run } from "./helpers";
+import { run } from "./helpers";
+import { buildLevel1 } from "./levels/solutions";
 
 describe("Simulation", () => {
   it("avance tick par tick et refuse un tick sauté", () => {

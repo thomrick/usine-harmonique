@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { LEVELS, type Simulation } from "../../../src/core";
-import { atLevel, BUILDERS, ofType, run } from "../helpers";
+import { ofType, run } from "../helpers";
+import { atLevel, BUILDERS } from "./solutions";
 
 /** Ticks avant la fin du niveau en cours (null : pas terminé en `limit` ticks), et ses mesures fausses. */
 function playUntilDone(sim: Simulation, limit = 400): { ticks: number | null; misses: number } {

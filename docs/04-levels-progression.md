@@ -21,7 +21,7 @@ Chaque niveau rend disponibles toutes les machines posables déjà découvertes 
 
 **Aucun niveau n'est considéré comme terminé sans solution de référence vérifiée par Vitest.**
 
-- Chaque niveau possède une solution de référence (`buildLevelN`, `tests/core/helpers.ts`), vérifiée par `tests/core/levels/levels.test.ts`, qui pose la solution attendue (placements des machines), fait tourner la simulation et vérifie que la victoire est atteinte (et en combien de ticks).
+- Chaque niveau possède une solution de référence (`buildLevelN`, `tests/core/levels/solutions.ts`), vérifiée par `tests/core/levels/levels.test.ts`, qui pose la solution attendue (placements des machines), fait tourner la simulation et vérifie que la victoire est atteinte (et en combien de ticks).
 - Quand le puzzle repose sur un timing précis, le test vérifie aussi un **contre-exemple** proche (ex : Niveau 3 avec deux branches de même longueur → `FUSE_FAIL`), pour garantir que le puzzle n'est pas trivial.
 - Toute modification d'une règle de simulation doit garder ces tests verts : ils protègent la jouabilité de la progression.
 

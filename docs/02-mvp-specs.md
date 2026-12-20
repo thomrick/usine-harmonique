@@ -41,7 +41,7 @@ Le Transpositeur, le Diviseur, le Fusionneur et le Boucleur restent implémenté
 
 ## 2quater. Les niveaux
 
-Chaque niveau ajoute une voix (ou une précision) au thème, et part de l'usine du précédent. Les solutions de référence sont dans `tests/core/helpers.ts` (`buildLevel1` … `buildLevel9`) et vérifiées par `tests/core/levels/levels.test.ts` : sans rien ajouter, le niveau ne se termine pas ; avec sa solution, il se termine en au plus 6 mesures.
+Chaque niveau ajoute une voix (ou une précision) au thème, et part de l'usine du précédent. Les solutions de référence sont dans `tests/core/levels/solutions.ts` (`buildLevel1` … `buildLevel9`) et vérifiées par `tests/core/levels/levels.test.ts` : sans rien ajouter, le niveau ne se termine pas ; avec sa solution, il se termine en au plus 6 mesures.
 
 | Niveau | Partition | Ce qu'il apprend | Solution de référence |
 | --- | --- | --- | --- |
