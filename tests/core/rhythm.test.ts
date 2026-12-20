@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LEVEL_4, Simulation, type SourceSpec } from "../../src/core";
+import { LEVEL_4, LEVEL_5, LEVEL_6, Simulation, type LevelDefinition, type SourceSpec } from "../../src/core";
 import { sameShapes } from "../../src/core/resolve/rhythm";
 import { makeSetup, mustPlace, ofType, placeRow, run } from "./helpers";
 
@@ -7,14 +7,14 @@ type Line = Omit<SourceSpec, "x" | "y" | "dir"> & { readonly belts: number };
 
 /**
  * Une ligne par rangée de la carte de test (8 × 3) : Source en x = 0, `belts` tapis,
- * puis un Collecteur. Toutes les livraisons comptent pour la demande du Niveau 4.
+ * puis un Collecteur, pour la demande de motif `level` (par défaut celle du Niveau 6).
  */
-function rhythmSim(lines: readonly Line[]): Simulation {
+function rhythmSim(lines: readonly Line[], level: LevelDefinition = LEVEL_6): Simulation {
   const sim = new Simulation(
     makeSetup({
       sources: lines.map(({ belts: _, ...spec }, y) => ({ ...spec, x: 0, y, dir: "RIGHT" as const })),
       collectors: lines.map(({ belts }, y) => ({ x: belts + 1, y })),
-      levels: [LEVEL_4],
+      levels: [level],
     }),
   );
   lines.forEach(({ belts }, y) => placeRow(sim, "belt", 1, belts, y));
@@ -31,7 +31,7 @@ const GROOVE: readonly Line[] = [
   { shape: "square", interval: 8, belts: 6 },
 ];
 
-describe("Demande de motif (Niveau 4)", () => {
+describe("Demande de motif", () => {
   it("compte les temps réussis d'affilée : triangle + cercle, puis triangle + carré", () => {
     const sim = rhythmSim(GROOVE);
     const progress = progressOf(sim, 40);
@@ -78,9 +78,43 @@ describe("Demande de motif (Niveau 4)", () => {
     const resumed = rhythmSim(GROOVE);
     resumed.world.progress = 4; // pas attendu : 4 % 2 = 0, triangle + cercle
     expect(progressOf(resumed, 8)[0]).toBe(5);
-    const restarted = rhythmSim(GROOVE);
-    restarted.world.progress = 5; // pas attendu : triangle + carré, mais le premier temps livre un cercle
-    expect(progressOf(restarted, 8).slice(0, 2)).toEqual([0, 1]);
+    // Triangles seuls : aucun temps n'est juste pour le Groove, la série sauvegardée est perdue.
+    const broken = rhythmSim([{ shape: "triangle", interval: 4, belts: 2 }]);
+    broken.world.progress = 5;
+    expect(progressOf(broken, 8)).toEqual([0]);
+  });
+
+  it("Niveau 4 : triangle + cercle à chaque temps ; les carrés sont ignorés", () => {
+    const sim = rhythmSim(
+      [
+        { shape: "triangle", interval: 4, belts: 2 },
+        { shape: "circle", interval: 4, belts: 2 },
+        { shape: "square", interval: 4, belts: 3 },
+      ],
+      LEVEL_4,
+    );
+    expect(progressOf(sim, 30).slice(0, 5)).toEqual([1, 2, 3, 4, 5]);
+  });
+
+  it("Niveau 5 : le carré doit tomber sur les temps 2 et 4, pas sur les temps 1 et 3", () => {
+    // Même ligne de carrés, 4 tapis de plus : un temps de décalage. Avec 2 tapis, le carré tombe
+    // sur les temps 1 et 3 ; avec 6, sur les temps 2 et 4.
+    const early = rhythmSim(
+      [
+        { shape: "triangle", interval: 4, belts: 2 },
+        { shape: "square", interval: 8, belts: 2 },
+      ],
+      LEVEL_5,
+    );
+    const late = rhythmSim(
+      [
+        { shape: "triangle", interval: 4, belts: 2 },
+        { shape: "square", interval: 8, belts: 6 },
+      ],
+      LEVEL_5,
+    );
+    expect(Math.max(0, ...progressOf(early, 40))).toBe(0);
+    expect(Math.max(0, ...progressOf(late, 40))).toBeGreaterThanOrEqual(8);
   });
 
   it("compare les formes livrées au pas, chaque forme autant de fois", () => {

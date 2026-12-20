@@ -1,6 +1,6 @@
 # Progression des Niveaux — L'Usine Harmonique
 
-> **⏸ Anciens Niveaux 2 à 5 en pause (décembre 2026, décisions n° 23 et 34).** Le jeu est passé à un monde persistant de 100 × 100 cases avec gisements et bloc central (voir [`02-mvp-specs.md`](./02-mvp-specs.md)). Les niveaux jouables sont le Niveau 1 « Premiers Cercles », le Niveau 2 « Premier Rythme », le Niveau 3 « Ligne de Basse » et le Niveau 4 « Le Groove », spécifiés dans `02-mvp-specs.md`. Les niveaux ci-dessous décrivent l'ancien modèle (Sources et Collecteurs fixes, une attente par Collecteur, `beatPeriod`, `minEchoes`, `stableTicks`, `COLLECT_SUCCESS` / `COLLECT_FAIL`) : ils seront repris comme des demandes du bloc central. Les spécifications du Diviseur, du Fusionneur et du Boucleur restent valides et implémentées.
+> **⏸ Anciens Niveaux 2 à 5 en pause (décembre 2026, décisions n° 23 et 34).** Le jeu est passé à un monde persistant de 100 × 100 cases avec gisements et bloc central (voir [`02-mvp-specs.md`](./02-mvp-specs.md)). Les niveaux jouables sont le Niveau 1 « Premiers Cercles », le Niveau 2 « Premier Rythme », le Niveau 3 « Ligne de Basse », puis les Niveaux 4 à 6 de motifs rythmiques (« Cercle et Charleston », « Contretemps », « Le Groove »), spécifiés dans `02-mvp-specs.md`. Les niveaux ci-dessous décrivent l'ancien modèle (Sources et Collecteurs fixes, une attente par Collecteur, `beatPeriod`, `minEchoes`, `stableTicks`, `COLLECT_SUCCESS` / `COLLECT_FAIL`) : ils seront repris comme des demandes du bloc central. Les spécifications du Diviseur, du Fusionneur et du Boucleur restent valides et implémentées.
 
 Après le Niveau 1 « Premier Accord » (voir [`02-mvp-specs.md`](./02-mvp-specs.md)), chaque niveau introduit **une nouvelle machine** qui enrichit à la fois le vocabulaire musical et les mécaniques d'automatisation. Le Niveau 5 sert d'examen et combine les 7 machines.
 
@@ -252,7 +252,7 @@ Le Diviseur et le Boucleur traitent un Accord comme une particule ordinaire.
 
 ## Journal des décisions
 
-Écarts relevés dans les consignes initiales et décisions prises (décembre 2026 ; n° 11 à 14 : implémentation du Niveau 4 ; n° 15 à 20 : Niveau 5 ; n° 21 : révision du Niveau 4 ; n° 22 : refonte du son ; n° 23 à 28 : monde persistant ; n° 29 à 33 : révision ; n° 34 et 35 : Niveau 2 ; n° 36 : Niveau 3 ; n° 37 à 39 : Niveau 4).
+Écarts relevés dans les consignes initiales et décisions prises (décembre 2026 ; n° 11 à 14 : implémentation du Niveau 4 ; n° 15 à 20 : Niveau 5 ; n° 21 : révision du Niveau 4 ; n° 22 : refonte du son ; n° 23 à 28 : monde persistant ; n° 29 à 33 : révision ; n° 34 et 35 : Niveau 2 ; n° 36 : Niveau 3 ; n° 37 à 39 : cadence et motifs ; n° 40 à 42 : Niveaux 4 à 6).
 
 | # | Point relevé | Décision |
 | --- | --- | --- |
@@ -295,3 +295,7 @@ Le Diviseur et le Boucleur traitent un Accord comme une particule ordinaire.
 | 37 | Niveau 4 : triangle + cercle et triangle + carré au même temps, en alternance. Toutes les Sources émettent à chaque temps, en phase, et aucune machine ne permet à une forme d'arriver un temps sur deux. | **Cadence de Source** réglable par le joueur (touche C) : noire (4 ticks) ou blanche (8 ticks). Choix du joueur entre trois options (cadence par forme fixe, nouvelle machine Évacuateur) : les Niveaux 1 à 3 ne changent pas. |
 | 38 | Comment juger « en même temps » et « en alternance » ? | Nouvelle demande de **motif** : les livraisons d'un tick sont comparées au pas attendu (mêmes formes, autant de fois chacune), les pas se suivent à une noire d'écart. La cible compte les temps réussis **d'affilée** : un temps faux ou manqué remet la série à zéro. Les notes ne comptent pas. |
 | 39 | Cible du Niveau 4. | 16 temps d'affilée (4 mesures). Il remplace l'ancien Niveau 4 « L'Écho Infini », qui rejoint les niveaux en pause. |
+| 40 | Le Niveau 4 (triangle + cercle et triangle + carré en alternance) demandait trop d'un coup. | Progression en trois niveaux pour construire le rythme : 4 « Cercle et Charleston » (triangle + cercle à chaque temps : arriver ensemble), 5 « Contretemps » (triangle seul sur les temps 1 et 3, triangle + carré sur les temps 2 et 4 : cadence et choix du temps), 6 « Le Groove » (l'ancien Niveau 4). Cibles : 16 temps d'affilée. |
+| 41 | « Temps 1 et 3 » n'a de sens que si le motif est calé sur la mesure. | Le pas attendu dépend du temps de la partie (`pattern[temps % longueur]`), plus de la position dans la série : une série peut commencer sur n'importe quel temps, mais chaque pas a ses temps. Le bloc éclaire le pas du temps en cours. |
+| 42 | Le monde est conservé : les carrés du Niveau 3 cassaient le motif du Niveau 4. | Les formes absentes du motif sont ignorées (elles jouent toujours). Pas besoin de démonter les lignes des niveaux précédents. |
+

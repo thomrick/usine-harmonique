@@ -18,6 +18,8 @@ export class HubView {
   private energy = 0;
   private level: LevelDefinition | null;
   private progress = 0;
+  /** Temps en cours dans la mesure (0 = temps 1), pour éclairer le pas attendu d'un motif. */
+  private beatInBar = 0;
 
   constructor(
     private readonly world: World,
@@ -52,7 +54,9 @@ export class HubView {
     this.energy = 1;
   }
 
-  beat(isDownbeat: boolean): void {
+  beat(beatInBar: number, isDownbeat: boolean): void {
+    this.beatInBar = beatInBar;
+    if (this.level?.pattern !== undefined) this.refresh();
     this.energy = Math.max(this.energy, isDownbeat ? 0.6 : 0.3);
   }
 
@@ -87,11 +91,11 @@ export class HubView {
       this.count.text = "♪";
       this.title.text = "Écoute libre";
     } else if (level.pattern !== undefined) {
-      // Motif : chaque pas en petit, le pas attendu au prochain temps en pleine lumière.
+      // Motif : chaque pas en petit, celui du temps en cours de la mesure en pleine lumière.
       const color = noteColor(0, this.world.scale.intervals.length);
       const steps = level.pattern;
       steps.forEach((step, i) => {
-        const alpha = i === this.progress % steps.length ? 1 : 0.3;
+        const alpha = i === this.beatInBar % steps.length ? 1 : 0.3;
         const sx = cx + (i - (steps.length - 1) / 2) * cell * 2.4;
         step.forEach((shape, j) => {
           shapePath(this.icon, shape, sx + (j - (step.length - 1) / 2) * cell, cy - cell * 1.2, cell * 0.4).fill({ color, alpha });

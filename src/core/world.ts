@@ -20,10 +20,10 @@ export interface ItemSlot {
  * Monde persistant : la carte, les machines posées et la progression des niveaux.
  * Changer de niveau ne recrée pas le monde.
  */
-/** Livraisons du tick en cours et tick du dernier temps réussi d'un motif (null : pas de série en cours). */
+/** Livraisons du tick en cours et dernier temps réussi d'un motif (null : pas de série en cours). */
 export interface RhythmState {
   delivered: Shape[];
-  lastStepTick: number | null;
+  lastBeat: number | null;
 }
 
 export interface World extends GridSize {
@@ -62,7 +62,7 @@ export function createWorld(map: MapDefinition, levels: readonly LevelDefinition
     levels,
     levelIndex: 0,
     progress: 0,
-    rhythm: { delivered: [], lastStepTick: null },
+    rhythm: { delivered: [], lastBeat: null },
     machines: new Array<Machine | null>(size).fill(null),
     items: new Array<ItemSlot | null>(size).fill(null),
     nextTokenId: 0,
@@ -160,7 +160,7 @@ export const availableTools = (world: World) =>
 export function resetRun(world: World): void {
   world.items.fill(null);
   world.rhythm.delivered = [];
-  world.rhythm.lastStepTick = null;
+  world.rhythm.lastBeat = null;
   world.nextTokenId = 0;
   for (const machine of world.machines) {
     if (machine?.kind === "source") machine.held = null;

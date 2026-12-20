@@ -73,8 +73,14 @@ async function boot(): Promise<void> {
     `<span class="note" style="--note:${toCssColor(noteColor(note, scale.intervals.length))}">${SHAPE_GLYPHS[shape]}${label}</span>`;
   const demandHtml = (level: LevelDefinition): string => {
     if (level.pattern !== undefined) {
-      const steps = level.pattern.map((step) => step.map((shape) => glyph(shape, 0, "")).join(" + "));
-      return `${level.target} temps d'affilée : ${steps.join(" puis ")}`;
+      const { pattern } = level;
+      // Temps de la mesure (1 à 4) où tombe chaque pas : le motif est calé sur la mesure.
+      const beats = (i: number) => [1, 2, 3, 4].filter((b) => (b - 1) % pattern.length === i).join(" et ");
+      const steps = pattern.map((step, i) => {
+        const shapes = step.map((shape) => glyph(shape, 0, "")).join(" + ");
+        return pattern.length === 1 ? `${shapes} à chaque temps` : `${shapes} (temps ${beats(i)})`;
+      });
+      return `${level.target} temps d'affilée : ${steps.join(", ")}`;
     }
     // Sans note imposée (charleston), seule la forme compte : elle s'affiche dans la couleur du Do émis.
     const expected = expectedNotes(level);

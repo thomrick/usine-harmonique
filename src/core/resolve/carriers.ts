@@ -64,7 +64,7 @@ export function advanceLevel(world: World, level: LevelDefinition, events: GameE
   if (world.progress < level.target) return;
   world.levelIndex += 1;
   world.progress = 0;
-  world.rhythm.lastStepTick = null;
+  world.rhythm.lastBeat = null;
   const next = currentLevel(world);
   events.push({ type: "LEVEL_COMPLETE", levelId: level.id, ...(next ? { nextLevelId: next.id } : {}) });
 }

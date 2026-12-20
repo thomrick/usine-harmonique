@@ -54,14 +54,34 @@ Le Transpositeur, le Diviseur, le Fusionneur et le Boucleur restent implémenté
 
 Une Source émet quand `tick % cadence === 0`. Le joueur règle la cadence d'une Source posée avec la touche **C** (sur la Source survolée) : **noire**, une particule à chaque temps (4 ticks, par défaut), ou **blanche**, un temps sur deux (8 ticks). Deux Sources de même cadence sont toujours en phase : on décale leurs arrivées par la longueur des tapis. Comme en solfège, l'icône de la Source est pleine à la noire et évidée à la blanche. La cadence est sauvegardée (champ `interval` optionnel d'une Source). Action core : `Simulation.cycleCadence(x, y)` ; refusée sur une case vide ou une autre machine.
 
-## 2sexies. Le Niveau 4 : « Le Groove »
+## 2sexies. Demandes de motif (Niveaux 4 à 6)
 
-- **Demande de motif :** à chaque temps, le bloc central doit recevoir, **au même tick**, un triangle et un cercle, puis au temps suivant un triangle et un carré, en alternance (`pattern: [["triangle", "circle"], ["triangle", "square"]]`). `target: 16` compte les **temps réussis d'affilée** (4 mesures). Les notes ne comptent pas.
-- **Jugement** (`src/core/resolve/rhythm.ts`), en fin de tick, sur toutes les livraisons du tick : un temps réussi arrive une noire (4 ticks) après le précédent et livre exactement les formes du pas attendu (ni plus, ni moins). Un temps faux, en avance ou manqué remet la série à zéro (`GOAL_PROGRESS` à 0) ; s'il livre le premier pas, une nouvelle série commence à 1. Après un chargement, la série sauvegardée reprend si le temps suivant est le bon pas.
-- **Outils :** Source, Tapis, et la cadence.
-- **Résolution :** à partir du monde des Niveaux 1 à 3, où les trois lignes ne sont pas en phase (4, 5 et 3 tapis), passer cercles et carrés à la blanche, donner la même longueur (modulo 4) aux trois lignes, et un temps de plus (4 tapis) aux cercles qu'aux carrés. Solution de référence (`tests/core/levels/level-4.test.ts`) : Source des cercles déplacée en (35, 49), 9 tapis ; Source des carrés déplacée en (50, 39), 5 tapis ; triangles inchangés (5 tapis). Le 16ᵉ temps d'affilée tombe 69 ticks après les changements, sans aucun `BLOCKED`.
-- **Contre-exemples testés :** les lignes laissées telles quelles ne font pas le motif ; le même pas à chaque temps, toutes les formes à chaque temps, un triangle décalé d'une double-croche et un temps manqué ne font pas de série.
-- **HUD :** le bloc affiche les pas du motif, celui attendu au prochain temps en pleine lumière.
+Les Niveaux 4 à 6 construisent le rythme pas à pas : d'abord arriver ensemble, puis tomber sur le bon temps, puis combiner.
+
+- **Motif calé sur la mesure :** sur le temps n de la partie (compté depuis le temps 1, un temps = une noire = 4 ticks), le bloc central doit recevoir, **en un seul tick**, exactement les formes de `pattern[n % pattern.length]`. Les pas tombent donc toujours sur les mêmes temps de la mesure (pas 0 sur les temps 1 et 3 pour un motif de deux pas).
+- **Formes ignorées :** les formes absentes du motif sont livrées et jouent, sans effet sur la série. Le monde étant conservé, les lignes des niveaux précédents n'ont pas à être démontées.
+- **Série :** `target` compte les temps réussis d'affilée. Un temps faux, manqué ou livré en deux ticks remet la série à zéro (`GOAL_PROGRESS` à 0) ; s'il livre le bon pas, une nouvelle série commence à 1. Après un chargement, la série sauvegardée reprend si le temps suivant est juste. Les notes ne comptent pas.
+- **Jugement :** `src/core/resolve/rhythm.ts`, en fin de tick, sur toutes les livraisons du tick.
+- **HUD :** le bloc affiche les pas du motif, celui du temps en cours en pleine lumière ; le panneau indique les temps de chaque pas.
+
+### Niveau 4 « Cercle et Charleston »
+
+- **Motif :** triangle + cercle **à chaque temps** (`pattern: [["triangle", "circle"]]`), 16 temps d'affilée.
+- **Notion :** arriver ensemble, c'est avoir des lignes de même longueur (deux Sources de même cadence sont en phase). Les carrés du Niveau 3 sont ignorés.
+- **Solution de référence** (`tests/core/levels/level-4.test.ts`), à partir du monde des Niveaux 1 à 3 : la ligne des cercles (4 tapis) recule d'une case (Source en (39, 49), 5 tapis), comme celle des triangles. Niveau terminé 65 ticks après le changement, sans `BLOCKED`.
+
+### Niveau 5 « Contretemps »
+
+- **Motif :** triangle seul sur les **temps 1 et 3**, triangle + carré sur les **temps 2 et 4** (`pattern: [["triangle"], ["triangle", "square"]]`), 16 temps d'affilée.
+- **Notion :** la cadence (§2quinquies) met le carré un temps sur deux ; la longueur de sa ligne choisit lequel : 4 tapis de plus ou de moins font passer des temps 1 et 3 aux temps 2 et 4. Les cercles sont ignorés.
+- **Solution de référence** (`level-5.test.ts`) : Source des carrés déplacée en (50, 39), 5 tapis, à la blanche. Niveau terminé 67 ticks après le changement, sans `BLOCKED`.
+- **Contre-exemples testés :** des carrés à chaque temps, ou à la blanche sur les temps 1 et 3, ne font pas de série.
+
+### Niveau 6 « Le Groove »
+
+- **Motif :** triangle + cercle sur les temps 1 et 3, triangle + carré sur les temps 2 et 4, 16 temps d'affilée.
+- **Notion :** réunir les deux niveaux précédents : cercles et carrés à la blanche, sur des temps opposés.
+- **Solution de référence** (`level-6.test.ts`) : Source des cercles déplacée en (35, 49), 9 tapis (un temps de plus que les carrés), à la blanche. Niveau terminé 63 ticks après le changement, sans `BLOCKED`.
 - **Fin :** c'est pour l'instant le dernier niveau : l'usine passe ensuite en **écoute libre** (les livraisons continuent et jouent, sans demande).
 
 ## 3. Spécifications de Simulation (`src/core/`) pour éviter les bugs

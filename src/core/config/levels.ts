@@ -16,9 +16,10 @@ export type RhythmStep = readonly Shape[];
 export type ShapeDemand = { readonly shape: Shape; readonly pattern?: never } & NoteExpectation;
 
 /**
- * Demande d'un motif : à chaque temps (une noire), le bloc doit recevoir exactement les formes
- * du pas en cours, et les pas se suivent en boucle. `target` compte les temps réussis d'affilée :
- * un temps faux ou manqué remet la série à zéro. Les notes ne comptent pas.
+ * Demande d'un motif, calé sur la mesure : sur le temps n (compté depuis le temps 1), le bloc doit
+ * recevoir, en un seul tick, exactement les formes de `pattern[n % pattern.length]`. Les formes absentes
+ * du motif sont ignorées. `target` compte les temps réussis d'affilée : un temps faux ou manqué remet
+ * la série à zéro. Les notes ne comptent pas.
  */
 export type PatternDemand = {
   readonly pattern: readonly RhythmStep[];
@@ -78,12 +79,37 @@ export const LEVEL_3: LevelDefinition = {
 };
 
 /**
- * Niveau 4 « Le Groove » : à chaque temps un charleston, accompagné un temps sur deux d'un
- * cercle puis d'un carré. Il faut passer cercles et carrés à la blanche (cadence de Source),
- * décaler leurs lignes d'un temps et caler toutes les longueurs de tapis.
+ * Niveau 4 « Cercle et Charleston » : à chaque temps, un triangle et un cercle au même tick.
+ * Première demande de motif : on apprend à arriver ensemble (lignes de même longueur).
  */
 export const LEVEL_4: LevelDefinition = {
   id: "level-4",
+  name: "Cercle et Charleston",
+  pattern: [["triangle", "circle"]],
+  target: 16,
+  tools: ["source", "belt"],
+  hint: "À chaque temps, un triangle et un cercle doivent arriver au bloc au même instant : donne la même longueur à leurs lignes. Les carrés ne comptent pas ici.",
+};
+
+/**
+ * Niveau 5 « Contretemps » : triangle seul sur les temps 1 et 3, triangle + carré sur les temps 2 et 4.
+ * Introduit la cadence d'une Source (un temps sur deux) et le placement d'une forme sur un temps précis.
+ */
+export const LEVEL_5: LevelDefinition = {
+  id: "level-5",
+  name: "Contretemps",
+  pattern: [["triangle"], ["triangle", "square"]],
+  target: 16,
+  tools: ["source", "belt"],
+  hint: "Le carré ne joue que sur les temps 2 et 4, avec le triangle. C sur une Source : une particule à chaque temps (●) ou un temps sur deux (○). La longueur des tapis choisit le temps. Les cercles ne comptent pas ici.",
+};
+
+/**
+ * Niveau 6 « Le Groove » : triangle + cercle sur les temps 1 et 3, triangle + carré sur les temps 2 et 4.
+ * Réunit les deux niveaux précédents : cercles et carrés à la blanche, sur des temps opposés.
+ */
+export const LEVEL_6: LevelDefinition = {
+  id: "level-6",
   name: "Le Groove",
   pattern: [
     ["triangle", "circle"],
@@ -91,10 +117,10 @@ export const LEVEL_4: LevelDefinition = {
   ],
   target: 16,
   tools: ["source", "belt"],
-  hint: "À chaque temps, un triangle arrive en même temps qu'un cercle, puis qu'un carré, en alternance. C sur une Source : une particule à chaque temps ou un temps sur deux.",
+  hint: "Triangle + cercle sur les temps 1 et 3, triangle + carré sur les temps 2 et 4 : cercles et carrés un temps sur deux, chacun sur son temps.",
 };
 
 /** Progression, dans l'ordre de jeu. */
-export const LEVELS: readonly LevelDefinition[] = [LEVEL_1, LEVEL_2, LEVEL_3, LEVEL_4];
+export const LEVELS: readonly LevelDefinition[] = [LEVEL_1, LEVEL_2, LEVEL_3, LEVEL_4, LEVEL_5, LEVEL_6];
 
 export const findLevel = (id: string): LevelDefinition | undefined => LEVELS.find((level) => level.id === id);

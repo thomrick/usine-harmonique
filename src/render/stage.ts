@@ -75,7 +75,7 @@ export class Stage {
       this.tokens.handle(event);
       switch (event.type) {
         case "BEAT":
-          this.hub?.beat(event.isDownbeat);
+          this.hub?.beat(event.beat, event.isDownbeat);
           break;
         case "SPAWN":
           this.effects.spawn(event.x, event.y, degreeColor(event.token.degree), 0.45);
