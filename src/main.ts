@@ -147,6 +147,7 @@ async function boot(): Promise<void> {
     audible: () => theme.audible,
     play: () => {
       void enterLandscape();
+      hud.openBrief();
       return audio.start();
     },
   });

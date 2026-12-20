@@ -1,4 +1,5 @@
 import type { GameEvent } from "../core";
+import { LevelBrief } from "./level-brief";
 
 /** Objectif d'un niveau, tel qu'affiché : les voix à faire jouer et les mesures justes à enchaîner. */
 export interface LevelGoal {
@@ -10,14 +11,15 @@ export interface LevelGoal {
 }
 
 /**
- * Panneau d'objectif du niveau en cours, bannière de fin de niveau et messages d'erreur.
+ * Panneau d'objectif du niveau en cours, indications (fenêtre au début de chaque niveau, rouvrable
+ * par le bouton « Indications »), bannière de fin de niveau et messages d'erreur.
  * Suit les événements au temps audible ; le passage au niveau suivant est décidé par `core`.
  */
 export class Hud {
   private readonly title = document.createElement("strong");
   private readonly goal = document.createElement("span");
   private readonly count = document.createElement("span");
-  private readonly hint = document.createElement("span");
+  private readonly brief = new LevelBrief(document.body);
   private readonly banner = document.createElement("div");
   private readonly status = document.createElement("div");
   private statusTimer: number | undefined;
@@ -35,8 +37,18 @@ export class Hud {
     line.className = "goal";
     this.count.className = "count";
     line.append(this.goal, this.count);
-    this.hint.className = "hint";
-    panel.append(this.title, line, this.hint);
+    const head = document.createElement("div");
+    head.className = "objective-head";
+    const help = document.createElement("button");
+    help.type = "button";
+    help.className = "brief-open";
+    help.textContent = "ⓘ Indications";
+    help.addEventListener("click", () => {
+      help.blur();
+      this.openBrief();
+    });
+    head.append(this.title, help);
+    panel.append(head, line);
     this.banner.className = "banner";
     this.status.className = "status";
     host.append(panel, this.banner, this.status);
@@ -48,8 +60,12 @@ export class Hud {
     const level = this.level;
     this.title.textContent = level ? level.label : "Tous les niveaux sont terminés";
     this.goal.innerHTML = level ? `Joue juste : ${level.shapeHtml}` : "Ton usine joue « Veilleuse », le thème du jeu. Bravo !";
-    this.hint.textContent = level?.hint ?? "Écoute libre : l'usine continue de jouer.";
     this.setCount(progress);
+  }
+
+  /** Ouvre les indications du niveau en cours. */
+  openBrief(): void {
+    this.brief.open(this.level);
   }
 
   /** Événements d'un tick. */
@@ -61,6 +77,7 @@ export class Hud {
       this.announce(`${done?.label ?? "Niveau"} réussi !`);
       this.show(event.nextLevelId ?? null, 0);
       this.onLevelChange(event.nextLevelId ?? null);
+      this.openBrief();
     }
   }
 
