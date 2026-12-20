@@ -142,6 +142,7 @@ async function boot(): Promise<void> {
     themeTitle: THEME.title,
     listen: () => theme.play(),
     stopListening: () => theme.stop(),
+    audible: () => theme.audible,
     play: () => audio.start(),
   });
 

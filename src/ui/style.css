@@ -88,3 +88,7 @@ button.danger { border-color: #ef4444; background: #450a0a; }
 .gate-cell.on { background: #ff7ac6; border-color: #ff7ac6; }
 .gate-cell:hover:not(:disabled) { background: #ff99d4aa; }
 .gate-actions { display: flex; gap: 8px; justify-content: flex-end; }
+.home-unlock { visibility: hidden; margin: 10px 0 0; font-size: 13px; color: #ffb37a; animation: home-blink 1.2s ease-in-out infinite alternate; }
+.home.locked .home-unlock { visibility: visible; }
+.home.locked .home-eq span { animation: none; opacity: 0.5; }
+@keyframes home-blink { from { opacity: 0.45; } to { opacity: 1; } }

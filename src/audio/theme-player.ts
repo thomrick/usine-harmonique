@@ -13,6 +13,8 @@ const transportTime = (step: number): string =>
 export class ThemePlayer {
   private voices: ThemeVoices | null = null;
   private parts: Tone.Part<SongNote & { time: string }>[] = [];
+  /** Lecture demandée (et pas annulée depuis) : `play` peut attendre longtemps que le navigateur ouvre l'audio. */
+  private wanted = false;
 
   constructor(private readonly song: Song) {}
 
@@ -20,10 +22,19 @@ export class ThemePlayer {
     return this.voices !== null;
   }
 
-  /** Démarre la boucle (à appeler sur un geste de l'utilisateur : le navigateur l'exige). */
+  /** Le navigateur laisse-t-il jouer du son ? (Avant tout geste de l'utilisateur, souvent non.) */
+  get audible(): boolean {
+    return Tone.getContext().state === "running";
+  }
+
+  /**
+   * Démarre la boucle. Sans geste de l'utilisateur, le navigateur peut retenir l'audio : la promesse
+   * attend alors qu'un appel suivant, fait pendant un geste, ouvre l'audio. Un `stop` entre-temps l'annule.
+   */
   async play(): Promise<void> {
+    this.wanted = true;
     await Tone.start();
-    if (this.voices) return;
+    if (!this.wanted || this.voices) return;
     const transport = Tone.getTransport();
     transport.stop();
     transport.position = 0;
@@ -44,6 +55,7 @@ export class ThemePlayer {
 
   /** Arrête la musique et libère les instruments. */
   stop(): void {
+    this.wanted = false;
     if (!this.voices) return;
     const transport = Tone.getTransport();
     transport.stop();
