@@ -19,7 +19,9 @@ export function createThemeVoices(volumeDb = 0): ThemeVoices {
   const master = new Tone.Volume(volumeDb).connect(limiter);
 
   const echo = new Tone.FeedbackDelay({ delayTime: "8n.", feedback: 0.28, wet: 0.22 }).connect(master);
-  const lead = new Tone.Synth({
+  // Mélodie et basse polyphoniques : dans l'usine, plusieurs notes d'une même forme peuvent tomber
+  // au même instant (deux lignes, un Accord) ; une voix monophonique lèverait une erreur.
+  const lead = new Tone.PolySynth(Tone.Synth, {
     oscillator: { type: "pulse", width: 0.3 },
     envelope: { attack: 0.01, decay: 0.15, sustain: 0.55, release: 0.25 },
   }).connect(echo);
@@ -37,7 +39,7 @@ export function createThemeVoices(volumeDb = 0): ThemeVoices {
   }).connect(master);
   pad.volume.value = -24;
 
-  const bass = new Tone.Synth({
+  const bass = new Tone.PolySynth(Tone.Synth, {
     oscillator: { type: "triangle" },
     envelope: { attack: 0.005, decay: 0.2, sustain: 0.8, release: 0.08 },
   }).connect(master);

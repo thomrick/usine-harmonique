@@ -19,8 +19,14 @@ export class MasterClock {
     if (this.eventId === null) {
       this.tick = 0;
       this.eventId = transport.scheduleRepeat((time) => {
-        this.onTick(this.tick, time);
-        this.tick += 1;
+        // Le tick avance même si son traitement échoue : une erreur ne doit jamais figer l'usine.
+        try {
+          this.onTick(this.tick, time);
+        } catch (error: unknown) {
+          console.error(`Tick ${this.tick} :`, error);
+        } finally {
+          this.tick += 1;
+        }
       }, "16n");
     }
     transport.start();

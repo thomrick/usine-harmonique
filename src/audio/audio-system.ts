@@ -41,8 +41,13 @@ export class AudioSystem {
     this.clock.start(this.bpm);
   }
 
+  /** Joue les événements d'un tick ; une erreur audio est signalée, sans arrêter l'usine ni son affichage. */
   play(events: readonly GameEvent[], time: number): void {
-    this.engine?.play(events, time);
+    try {
+      this.engine?.play(events, time);
+    } catch (error: unknown) {
+      console.error("Audio :", error);
+    }
   }
 
   /** Guide : joue doucement les notes de la partition qui manquent. */
