@@ -30,7 +30,7 @@ Chaque niveau rend disponibles toutes les machines posables déjà découvertes 
 ### La nouvelle machine — Le Diviseur (Splitter)
 
 - **Logique :** 1 entrée (par l'arrière), 2 sorties (Gauche et Droite par rapport à son orientation). Il envoie la 1ʳᵉ particule à gauche, la 2ᵉ à droite, et ainsi de suite en **alternance stricte**.
-- **Son :** Émet un léger clic percussif (`perc`) à chaque aiguillage (événement `SPLIT`).
+- **Son :** Silencieux (voir décision n° 22).
 - Règles détaillées : voir [§Diviseur](#le-diviseur).
 
 ### Configuration du niveau
@@ -54,8 +54,8 @@ Chaque niveau rend disponibles toutes les machines posables déjà découvertes 
 
 ### La nouvelle machine — Le Fusionneur (Combiner)
 
-- **Logique :** 2 entrées latérales (Gauche et Droite), 1 sortie centrale (vers l'avant). Lorsqu'une particule arrive sur une entrée, elle est mise en attente (**tolérance : 1 tick**). Si une seconde particule arrive sur l'autre entrée dans cette fenêtre, elles fusionnent en une particule d'Accord (`chordDegrees`). Si elle attend trop longtemps, elle est détruite (dissonance, événement `FUSE_FAIL`).
-- **Son :** Joue les deux notes simultanément avec une enveloppe riche (événement `FUSE`).
+- **Logique :** 2 entrées latérales (Gauche et Droite), 1 sortie centrale (vers l'avant). Lorsqu'une particule arrive sur une entrée, elle est mise en attente (**tolérance : 1 tick**). Si une seconde particule arrive sur l'autre entrée dans cette fenêtre, elles fusionnent en une particule d'Accord (`chordDegrees`). Si elle attend trop longtemps, elle est détruite (événement `FUSE_FAIL`, silencieux).
+- **Son :** Silencieux ; l'Accord s'entend à son arrivée au Collecteur (voir décision n° 22).
 - Règles détaillées : voir [§Fusionneur](#le-fusionneur).
 
 ### Configuration du niveau
@@ -88,7 +88,7 @@ Le piège : le Diviseur alterne, donc **la particule de droite part 4 ticks apr�
 ### La nouvelle machine — Le Boucleur (Looper)
 
 - **Logique :** Entrée par l'arrière, sortie principale vers l'avant, sortie secondaire à droite (événement `ECHO` quand la copie part). Possède un **nombre de passages** configurable par niveau (`loopCycles`, **3** au Niveau 4). À chaque passage, la particule sort tout droit et une **copie** (`echo + 1`) part vers la sortie secondaire (qui peut être rebouclée en amont), tant que `echo + 1 < loopCycles`. Au dernier passage, la particule sort définitivement, sans copie.
-- **Son :** Agit comme un délai musical (écho) : à sa sortie, la copie rejoue sa note avec une vélocité réduite, `1 − 0,15 × echo` (événement `ECHO`). La même réduction s'applique à toutes les notes jouées par cette copie (ex : sa transposition).
+- **Son :** Silencieux ; chaque copie s'entend à son arrivée au Collecteur, comme les autres notes (voir décision n° 22). Visuellement, l'écho pâlit avec `echo`.
 - Règles détaillées : voir [§Boucleur](#le-boucleur).
 
 ### Configuration du niveau
@@ -180,7 +180,7 @@ Exemple en Fa Majeur Pentatonique (F3) : Fa3 = 0, Sol4 = 6, La4 = 7, Do5 = 8. Po
 ### Extensions des types et configurations
 
 - **`MusicNoteToken`** (voir [`01-music-system.md` §5](./01-music-system.md)) :
-  - `echo?: number` — nombre de passages déjà effectués dans un Boucleur (0 par défaut). Sert au compteur du Boucleur et à la vélocité audio.
+  - `echo?: number` — nombre de passages déjà effectués dans un Boucleur (0 par défaut). Sert au compteur du Boucleur et à l'opacité de la particule.
   - `chordDegrees?: number[]` — **index absolus, triés par ordre croissant**. Pour un Accord, `degree` et `octaveOffset` sont ceux de la note la plus grave.
 - **Configuration d'une Source** : `degree`, `octaveOffset` et `timbre` sont définis par le niveau (le timbre existe déjà dans `SourceSpec` ; `octaveOffset` est à ajouter).
 - **Configuration d'un Collecteur** : exactement une des trois attentes, plus des options :
@@ -231,7 +231,7 @@ Le Diviseur et le Boucleur traitent un Accord comme une particule ordinaire.
 
 - Chaque entrée retient au plus 1 particule. Une particule arrivée au tick `a` peut fusionner avec une particule arrivant sur l'autre entrée **au plus tard au tick `a + tolérance`** (tolérance = 1 tick).
 - **Fusion :** au tick de la seconde arrivée, les deux particules deviennent un Accord (nouvel `id`, `chordDegrees` triés, `echo: 0`, timbre de la note la plus grave) → `FUSE`. L'Accord sort par l'avant au tick suivant (ou `BLOCKED` si la case est occupée).
-- **Expiration :** au tick `a + tolérance + 1`, si la particule est toujours seule, elle est détruite → `FUSE_FAIL` (dissonance). L'expiration est résolue **avant** les déplacements du tick.
+- **Expiration :** au tick `a + tolérance + 1`, si la particule est toujours seule, elle est détruite → `FUSE_FAIL`. L'expiration est résolue **avant** les déplacements du tick.
 - Tant qu'un Accord n'est pas sorti, le Fusionneur n'accepte aucune nouvelle particule. Une particule qui arrive sur une entrée déjà occupée reste bloquée derrière.
 - Les notes de l'Accord sont l'union triée des index absolus des deux particules : un Accord peut donc entrer dans un Fusionneur pour former un accord de 3 notes.
 - **`FUSE_OFFSET` (aide au réglage) :** quand une particule arrive seule alors que sa partenaire d'en face vient d'expirer, l'écart d'arrivée est ramené à la période des arrivées sur cette entrée (pour viser la partenaire la plus proche, passée ou suivante). L'événement indique l'entrée dont la branche est en avance et de combien de ticks. Il n'est émis ni sans période connue (premières particules), ni si l'écart reste dans la tolérance.
@@ -245,13 +245,12 @@ Le Diviseur et le Boucleur traitent un Accord comme une particule ordinaire.
 - **Sorties atomiques :** le Boucleur ne libère rien tant que **toutes** les sorties nécessaires ne sont pas libres. Il garde alors la particule et émet `BLOCKED`. C'est déterministe, et un embouteillage reste visible au lieu de faire disparaître un écho sans rien dire. Un Collecteur devant le Boucleur n'absorbe donc pas la particule à l'étape 1 : le Boucleur est résolu à l'étape 2, ses deux sorties ensemble.
 - **Ordre des événements :** `MOVE` de l'originale, puis `ECHO` et `MOVE` de la copie (qui apparaît dans le Boucleur puis glisse sur sa droite).
 - Le compteur est porté par la particule : le Transpositeur conserve `echo`, un Accord créé par le Fusionneur repart à `echo: 0`.
-- Côté audio, la vélocité d'une particule vaut `1 − 0,15 × echo`.
 
 ---
 
 ## Journal des décisions
 
-Écarts relevés dans les consignes initiales et décisions prises (décembre 2026 ; n° 11 à 14 : implémentation du Niveau 4 ; n° 15 à 20 : Niveau 5 ; n° 21 : révision du Niveau 4).
+Écarts relevés dans les consignes initiales et décisions prises (décembre 2026 ; n° 11 à 14 : implémentation du Niveau 4 ; n° 15 à 20 : Niveau 5 ; n° 21 : révision du Niveau 4 ; n° 22 : refonte du son).
 
 | # | Point relevé | Décision |
 | --- | --- | --- |
@@ -276,3 +275,4 @@ Le Diviseur et le Boucleur traitent un Accord comme une particule ordinaire.
 | 19 | Niveau 5 : positions des Sources et des Collecteurs non définies. | Sources à gauche (B en (0, 4), A en (0, 9)), Collecteurs alignés à droite (Accords (15, 3), Mélodie (15, 6), Basse (15, 9)). La Basse en ligne droite tombe hors temps fort : le détour fait partie du puzzle. |
 | 20 | Niveau 5 : notes de plusieurs octaves dans le HUD (Fa3 et Fa4 s'appelaient tous deux « Fa »). | Le HUD affiche l'octave (Sol4, Do5, Fa3) dès qu'un niveau mélange plusieurs octaves, et précise « sur les temps forts ». En Écoute Libre, la bannière l'annonce et l'usine continue de jouer. |
 | 21 | Niveau 4 : une ligne de tapis avec un seul Transpositeur suffisait (12 Mi au tick 99), le Boucleur n'était pas découvert. | Le Collecteur exige **8 échos sur 12 notes** (`minEchoes`). Un critère de débit a été écarté : il se contourne en stockant des particules sur les tapis, puis en les libérant d'un coup. |
+| 22 | Toutes les machines jouaient un son (Source, Transpositeur, clics du Diviseur et des blocages, Accord du Fusionneur, écho du Boucleur, cloche avec réverbération du Collecteur) : bruit permanent, et la Source répétant toujours la même note, la musique ne venait pas du joueur. | **Seul le Collecteur joue**, à chaque particule reçue (réussie ou rejetée) : sa note ou son Accord, voix triangle unique, sans réverbération, compresseur ni résonance, vélocité fixe. La décision n° 14 (vélocité des échos) est abandonnée. Le `timbre` des particules n'a plus d'effet audio. |

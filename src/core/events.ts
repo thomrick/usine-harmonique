@@ -40,7 +40,7 @@ export type GameEvent =
       readonly token: MusicNoteToken;
       readonly inputs: readonly [MusicNoteToken, MusicNoteToken];
     }
-  /** Particule détruite après avoir attendu sa partenaire trop longtemps (dissonance). */
+  /** Particule détruite après avoir attendu sa partenaire trop longtemps. */
   | { readonly type: "FUSE_FAIL"; readonly x: number; readonly y: number; readonly token: MusicNoteToken }
   /** Aide au réglage : la branche qui entre par `side` arrive `ticks` ticks trop tôt (à rallonger). */
   | {

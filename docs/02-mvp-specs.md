@@ -8,10 +8,10 @@ Les machines introduites aux Niveaux 2 à 5 (Diviseur, Fusionneur, Boucleur) son
 
 | Machine | Rôle Logistique (core) | Rôle Musical (audio) | Règle de fonctionnement |
 | --- | --- | --- | --- |
-| **1. La Source** *(Fixe sur la carte)* | Émet une particule brute à intervalle régulier (ex : tous les 4 ticks = chaque noire). | Joue sa note à chaque émission (`degree`, `octaveOffset` et timbre définis par le niveau ; au Niveau 1 : Do, `degree: 0`, timbre `sine`). | Ne peut pas recevoir d'item. Si la case devant sa sortie est occupée, elle attend le prochain cycle (et émet un léger clic étouffé). Voir [§3.2](#32-comportement-de-la-source-bloquée). |
-| **2. Le Tapis Roulant** *(Posable par le joueur)* | Déplace une particule d'une case dans sa direction à chaque tick (1 double-croche). | Silencieux par défaut (pour laisser la musique respirer). | Ne peut contenir qu'une seule particule à la fois. Si la case suivante est bloquée, la particule reste sur place et émet un léger bruit de frottement percussif (tick étouffé). |
-| **3. Le Transpositeur** *(Posable par le joueur)* | Reçoit une particule par l'arrière, la transforme et l'expulse vers l'avant au tick suivant. | Monte la hauteur de +1 degré dans la gamme (`degree + 1`) et joue la nouvelle note au passage. | Cooldown de 1 tick de traitement : la particule reste 1 tick de plus dans la machine qu'un tapis avant d'en sortir. Permet de créer des gammes ascendantes ou des arpèges en en chaînant plusieurs. Voir [§3.3](#33-chronologie-du-transpositeur). |
-| **4. Le Collecteur** *(Fixe sur la carte)* | Absorbe les particules qui entrent par n'importe quel côté et valide l'objectif du niveau. | • **Bonne note :** joue la note avec une belle réverbération longue.<br>• **Mauvaise note :** joue un demi-ton dissonant et détruit la particule. | Chaque collecteur affiche la couleur (degré) attendue. Il a un compteur (ex : 0 / 8 particules valides). Variantes (ensemble de notes, accord, contrainte de temps) : voir [`04-levels-progression.md`](./04-levels-progression.md#extensions-des-types-et-configurations). |
+| **1. La Source** *(Fixe sur la carte)* | Émet une particule brute à intervalle régulier (ex : tous les 4 ticks = chaque noire). | Silencieuse. Sa note (`degree`, `octaveOffset` et timbre définis par le niveau ; au Niveau 1 : Do, `degree: 0`, timbre `sine`) ne s'entend qu'à l'arrivée au Collecteur. | Ne peut pas recevoir d'item. Si la case devant sa sortie est occupée, elle attend le prochain cycle. Voir [§3.2](#32-comportement-de-la-source-bloquée). |
+| **2. Le Tapis Roulant** *(Posable par le joueur)* | Déplace une particule d'une case dans sa direction à chaque tick (1 double-croche). | Silencieux. | Ne peut contenir qu'une seule particule à la fois. Si la case suivante est bloquée, la particule reste sur place (`BLOCKED`, silencieux). |
+| **3. Le Transpositeur** *(Posable par le joueur)* | Reçoit une particule par l'arrière, la transforme et l'expulse vers l'avant au tick suivant. | Monte la hauteur de +1 degré dans la gamme (`degree + 1`), en silence. | Cooldown de 1 tick de traitement : la particule reste 1 tick de plus dans la machine qu'un tapis avant d'en sortir. Permet de créer des gammes ascendantes ou des arpèges en en chaînant plusieurs. Voir [§3.3](#33-chronologie-du-transpositeur). |
+| **4. Le Collecteur** *(Fixe sur la carte)* | Absorbe les particules qui entrent par n'importe quel côté et valide l'objectif du niveau. | Seule machine sonore : joue la note reçue (ou l'Accord), clairement et sans effet.<br>• **Bonne note :** remplit la jauge.<br>• **Mauvaise note :** la note fausse s'entend, la particule est détruite. | Chaque collecteur affiche la couleur (degré) attendue. Il a un compteur (ex : 0 / 8 particules valides). Variantes (ensemble de notes, accord, contrainte de temps) : voir [`04-levels-progression.md`](./04-levels-progression.md#extensions-des-types-et-configurations). |
 
 ## 2. Le Niveau 1 : « Premier Accord » (Tutoriel Guidé)
 
@@ -30,7 +30,7 @@ L'objectif de ce niveau est d'apprendre au joueur que **la distance = le rythme*
 
 ### Comment le joueur résout le niveau
 
-1. S'il relie directement la Source au Collecteur avec des tapis, il entend un Do régulier toutes les noires, mais le Collecteur rejette les particules (dissonance) car il veut du Mi (`degree: 2`).
+1. S'il relie directement la Source au Collecteur avec des tapis, il entend un Do régulier toutes les noires, mais le Collecteur rejette les particules car il veut du Mi (`degree: 2`).
 2. Le joueur doit donc intercaler 2 Transpositeurs sur le chemin (Do (0) → +1 → Ré (1) → +1 → Mi (2)).
 3. **Le moment « Eurêka » :** Selon l'endroit où il place les deux transpositeurs sur la ligne de 6 cases, il entend un motif rythmique différent (Do - Ré - Mi serré sur les doubles-croches, ou espacé sur les temps) avant que la note finale n'atteigne le Collecteur !
 
@@ -84,7 +84,7 @@ Les nouvelles machines ajoutent les événements `SPLIT`, `FUSE`, `FUSE_FAIL` et
 
 1. Si la Source ne retient aucune particule, elle **génère un nouveau token** (`degree`, `octaveOffset` et `timbre` de sa configuration, `echo: 0`, nouvel `id`).
 2. Si la case devant sa sortie est libre, la particule y est posée → `SPAWN`.
-3. Sinon, la Source **garde ce token** dans sa sortie et émet `BLOCKED` avec ce token, aux coordonnées de la Source (clic étouffé côté audio).
+3. Sinon, la Source **garde ce token** dans sa sortie et émet `BLOCKED` avec ce token, aux coordonnées de la Source (silencieux côté audio).
 4. Au cycle suivant, elle retente avec **le même token** (pas de nouveau token tant que le précédent n'est pas sorti). Entre deux cycles, la Source ne fait rien.
 
 ### 3.3 Chronologie du Transpositeur

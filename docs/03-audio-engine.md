@@ -1,7 +1,8 @@
 # 03-audio-engine.md — Moteur Audio & Mixage (Tone.js)
 
 ## 1. Principes Directeurs
-Le module `src/audio/` traduit les événements déterministes émis par `src/core/` en sons musicaux précis, chaleureux et lisibles.
+Le module `src/audio/` traduit les événements déterministes émis par `src/core/` en sons musicaux précis et lisibles.
+- **Seul le Collecteur joue** : la musique est celle que l'usine du joueur livre aux collecteurs. Sources, tapis, Transpositeurs, Diviseurs, Fusionneurs et Boucleurs sont silencieux, ainsi que les blocages (voir le Journal des décisions, n° 22, dans `04-levels-progression.md`).
 - **Zéro logique de jeu** : L'audio ne modifie jamais l'état de la simulation. Il ne fait qu'écouter les `GameEvent[]` et lire la configuration musicale du niveau.
 - **Horloge Maître Unique** : `Tone.Transport` est la seule horloge rythmique du jeu.
   - Subdivisions : `1 tick = "16n"` (une double-croche).
@@ -10,29 +11,22 @@ Le module `src/audio/` traduit les événements déterministes émis par `src/co
 ---
 
 ## 2. Chaîne de Mixage & Protection (Master Bus)
-Un jeu d'automatisation peut déclencher 10 à 20 notes simultanément. Pour éviter la saturation numérique (*clipping*) et garder un son propre :
+Plusieurs collecteurs peuvent jouer sur le même tick (jusqu'à un Accord de 3 notes et deux notes au Niveau 5). La chaîne reste sans effet :
 
 ```text
-[Synthés Mélodiques] ──┬──► [Compresseur Doux] ──► [Limiteur (-1 dB)] ──► Destination
-[Synthés Percussifs] ──┤
-[Bus Réverbération]  ──┘
+[Voix du Collecteur] ──► [Limiteur (-1 dB)] ──► Destination
 ```
 
-- **Master Limiter** : `new Tone.Limiter(-1).toDestination()` obligatoire en fin de chaîne.
-- **Compresseur Glue** : `new Tone.Compressor({ threshold: -18, ratio: 3, attack: 0.01, release: 0.15 })` avant le limiteur pour lisser les pics quand plusieurs machines jouent ensemble.
-- **Bus d'Effets Partagé** : Ne jamais créer une réverbération par machine. Créer un bus unique `Tone.Reverb({ decay: 2.5, wet: 0.35 })` vers lequel les événements `COLLECT_SUCCESS` envoient du signal.
+- **Master Limiter** : `new Tone.Limiter(-1).toDestination()` obligatoire en fin de chaîne : c'est une protection contre la saturation, pas un effet.
+- **Aucun effet** : ni réverbération, ni compresseur, ni filtre, ni résonance. La note reçue est jouée telle quelle.
 
 ---
 
 ## 3. Gestion de la Polyphonie & Anti-Mitraillette
 Pour garantir des performances fluides dans le navigateur :
-1. **PolySynth par Timbre** : Utiliser `Tone.PolySynth` avec une limite stricte (`maxPolyphony: 8` par timbre) plutôt que d'instancier des synthés à la volée.
-   - `sine` : `Tone.Synth` avec oscillateur `sine` ou `triangle`, enveloppe douce (`attack: 0.01, decay: 0.2, sustain: 0.1, release: 0.4`).
-   - `pluck` : `Tone.Synth` avec oscillateur `sawtooth` filtré (passe-bas) et enveloppe courte et claquante.
-   - `perc` : `Tone.MembraneSynth` ou `Tone.MetalSynth` court pour les éléments rythmiques.
-2. **Throttling par Tick (Anti-Mitraillette)** :
-   - Sur un même `tick`, si plusieurs particules émettent `BLOCKED` simultanément, **ne jouer qu'un seul son étouffé par tick** (bruit filtré très court à faible volume, `-18 dB`).
-   - Si deux machines déclenchent exactement la même note et le même timbre sur le même `tick`, ne la déclencher qu'une seule fois (éviter le doublement de phase).
+1. **Une seule voix** : un `Tone.PolySynth` de `Tone.Synth` (`maxPolyphony: 8`), oscillateur `triangle`, enveloppe nette (`attack: 0.005, decay: 0.1, sustain: 0.5, release: 0.2`), durée `"8n"`, `-8 dB`. Le `timbre` des particules n'est pas utilisé par l'audio.
+2. **Événements sonores** : `COLLECT_SUCCESS` et `COLLECT_FAIL` jouent la note de la particule reçue, ou toutes les notes de l'Accord, à vélocité fixe. Une mauvaise note s'entend donc telle quelle. Tous les autres événements sont silencieux.
+3. **Anti-doublement** : si deux collecteurs reçoivent la même note sur le même `tick`, elle n'est déclenchée qu'une seule fois (éviter le doublement de phase).
 
 ---
 
@@ -47,7 +41,6 @@ export interface ScaleConfig {
 ```
 
 - **Calcul de la note** : À partir de la note fondamentale MIDI (`Tone.Frequency(scale.root).toMidi()`), ajouter `scale.intervals[degree % scale.intervals.length] + (Math.floor(degree / scale.intervals.length) + octaveOffset) * 12`, puis reconvertir avec `Tone.Frequency(midi, "midi").toNote()`.
-- **Son de Dissonance (`COLLECT_FAIL`)** : Jouer la note attendue par le collecteur accompagnée d'un intervalle de seconde mineure (`+1 demi-ton`) avec une enveloppe courte et sèche.
 
 ---
 
@@ -55,4 +48,4 @@ export interface ScaleConfig {
 - **Initialisation paresseuse (`initAudio()`)** : Appeler `await Tone.start()` uniquement lors de la première interaction utilisateur (clic sur « Démarrer » ou premier placement sur la grille).
 - **Pause / Stop** :
   - `pause()` appelle `Tone.Transport.pause()`.
-  - `stop()` appelle `Tone.Transport.stop()`, remet le compteur de ticks à `0`, et appelle `.releaseAll()` sur tous les `PolySynth` pour couper immédiatement toute queue sonore.
+  - `stop()` appelle `Tone.Transport.stop()`, remet le compteur de ticks à `0`, et appelle `.releaseAll()` sur la voix du Collecteur pour couper immédiatement toute queue sonore.

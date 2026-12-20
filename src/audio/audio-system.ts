@@ -19,12 +19,11 @@ export class AudioSystem {
     this.clock = new MasterClock(onTick);
   }
 
-  /** `Tone.start()` + création des synthés, une seule fois, sur un geste utilisateur. */
+  /** `Tone.start()` + création du synthé, une seule fois, sur un geste utilisateur. */
   initAudio(): Promise<AudioEngine> {
     this.initializing ??= (async () => {
       await Tone.start();
       const engine = new AudioEngine(this.level);
-      await engine.ready;
       this.engine = engine;
       return engine;
     })();

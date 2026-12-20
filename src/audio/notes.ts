@@ -19,9 +19,6 @@ export const midiToNote = (midi: number): Tone.Unit.Note => Tone.Frequency(midi,
 export const indexToNote = (index: number, scale: ScaleDefinition): Tone.Unit.Note =>
   midiToNote(degreeToMidi(index, 0, scale));
 
-/** Vélocité relative d'une particule : `1 − 0,15 × echo` (docs/04 §Boucleur), jamais négative. */
-export const echoVelocity = (token: MusicNoteToken): number => Math.max(0, 1 - 0.15 * (token.echo ?? 0));
-
 /** Notes d'une particule (plusieurs si c'est un Accord : ses index absolus). */
 export function tokenToNotes(token: MusicNoteToken, scale: ScaleDefinition): Tone.Unit.Note[] {
   return tokenNotes(token, scale.intervals.length).map((index) => indexToNote(index, scale));
