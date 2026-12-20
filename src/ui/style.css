@@ -166,3 +166,24 @@ html, body { overscroll-behavior: none; touch-action: none; -webkit-user-select:
   .brief-hint { font-size: 13px; margin-bottom: 10px; }
   .brief-card .primary { padding: 6px 18px; min-height: 36px; }
 }
+.brief-actions { display: flex; gap: 10px; justify-content: center; }
+
+/* Crédits de fin : défilement synthwave par-dessus l'usine, qui continue de jouer. */
+.credits {
+  position: fixed; inset: 0; z-index: 16; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+  padding-bottom: 24px; color: #f6e9ff;
+  background: linear-gradient(#1a1036f2, #2b1650e6 60%, #3a1a5ce6);
+}
+.credits[hidden] { display: none; }
+.credits-roll { position: absolute; top: 100%; width: min(560px, 90vw); text-align: center; animation: credits-roll 26s linear forwards; }
+.credits-roll h2 { margin: 8px 0; font-size: 40px; font-family: ui-monospace, "SF Mono", Menlo, monospace; color: #ffd6f0; text-shadow: 0 0 18px #ff7ac6aa, 3px 3px 0 #5b2a86; }
+.credits-kicker { margin: 0; letter-spacing: 8px; color: #ffb37a; }
+.credits-lead { margin: 0 0 48px; color: #cdb8f0; }
+.credits-line { display: flex; flex-direction: column; gap: 4px; margin: 0 0 32px; }
+.credits-line span { font-size: 13px; letter-spacing: 3px; text-transform: uppercase; color: #a98fd6; }
+.credits-line strong { font-size: 24px; color: #ffd6f0; }
+.credits-thanks { margin: 48px 0 0; font-size: 22px; color: #ffb37a; }
+.credits > button { position: relative; z-index: 1; }
+.credits .primary { font-size: 16px; padding: 10px 22px; background: #ff7ac6; border-color: #ff7ac6; color: #1a1036; font-weight: 700; }
+/* Le défilement s'arrête quand « Merci d'avoir joué ! » est au centre de l'écran. */
+@keyframes credits-roll { to { transform: translateY(calc(-100% - 50vh + 40px)); } }

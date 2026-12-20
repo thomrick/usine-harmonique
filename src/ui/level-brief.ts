@@ -9,8 +9,10 @@ export class LevelBrief {
   private readonly title = document.createElement("h2");
   private readonly goal = document.createElement("p");
   private readonly hint = document.createElement("p");
+  private readonly credits = document.createElement("button");
 
-  constructor(host: HTMLElement) {
+  /** `onCredits` : revoir les crédits, proposé une fois tous les niveaux terminés. */
+  constructor(host: HTMLElement, onCredits: () => void) {
     this.overlay.className = "brief";
     this.overlay.hidden = true;
     const card = document.createElement("div");
@@ -24,7 +26,16 @@ export class LevelBrief {
     go.className = "primary";
     go.textContent = "C'est parti !";
     go.addEventListener("click", () => this.close());
-    card.append(this.title, this.goal, this.hint, go);
+    this.credits.type = "button";
+    this.credits.textContent = "Crédits";
+    this.credits.addEventListener("click", () => {
+      this.close();
+      onCredits();
+    });
+    const actions = document.createElement("div");
+    actions.className = "brief-actions";
+    actions.append(this.credits, go);
+    card.append(this.title, this.goal, this.hint, actions);
     this.overlay.append(card);
     // Toucher à côté de la fenêtre la ferme aussi.
     this.overlay.addEventListener("click", (e) => e.target === this.overlay && this.close());
@@ -41,6 +52,7 @@ export class LevelBrief {
       ? `Fais jouer ${level.shapeHtml} exactement comme la partition, ${level.target} mesures de suite.`
       : "Ton usine joue « Veilleuse », le thème du jeu. Bravo !";
     this.hint.textContent = level?.hint ?? "Écoute libre : l'usine continue de jouer.";
+    this.credits.hidden = level !== null;
     this.overlay.hidden = false;
   }
 

@@ -1,4 +1,5 @@
 import type { GameEvent } from "../core";
+import { Credits } from "./credits";
 import { LevelBrief } from "./level-brief";
 
 /** Objectif d'un niveau, tel qu'affiché : les voix à faire jouer et les mesures justes à enchaîner. */
@@ -19,7 +20,8 @@ export class Hud {
   private readonly title = document.createElement("strong");
   private readonly goal = document.createElement("span");
   private readonly count = document.createElement("span");
-  private readonly brief = new LevelBrief(document.body);
+  private readonly credits = new Credits(document.body);
+  private readonly brief = new LevelBrief(document.body, () => this.credits.open());
   private readonly banner = document.createElement("div");
   private readonly status = document.createElement("div");
   private statusTimer: number | undefined;
@@ -77,7 +79,9 @@ export class Hud {
       this.announce(`${done?.label ?? "Niveau"} réussi !`);
       this.show(event.nextLevelId ?? null, 0);
       this.onLevelChange(event.nextLevelId ?? null);
-      this.openBrief();
+      // Dernier niveau réussi : le jeu est terminé, place aux crédits.
+      if (event.nextLevelId) this.openBrief();
+      else this.credits.open();
     }
   }
 
