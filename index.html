@@ -2,9 +2,18 @@
 <html lang="fr">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no" />
+    <meta name="description" content="Construis une usine qui rejoue la musique du jeu." />
+    <meta name="theme-color" content="#1a1036" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Usine Harmonique" />
     <title>L'Usine Harmonique</title>
-    <link rel="stylesheet" href="/src/ui/style.css" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" type="image/png" href="./icons/icon-192.png" />
+    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+    <link rel="stylesheet" href="./src/ui/style.css" />
   </head>
   <body>
     <div id="stage"></div>
@@ -13,6 +22,7 @@
       <div id="hud-right"></div>
     </header>
     <footer id="toolbar"></footer>
-    <script type="module" src="/src/main.ts"></script>
+    <div class="rotate" aria-live="polite"><p>↻</p><p>Tourne ton appareil : le jeu se joue en paysage.</p></div>
+    <script type="module" src="./src/main.ts"></script>
   </body>
 </html>

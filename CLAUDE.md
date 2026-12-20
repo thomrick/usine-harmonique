@@ -45,6 +45,7 @@ src/
    - `npm run dev` : Lancer le serveur de développement.
    - `npm run test` : Exécuter la suite de tests Vitest.
    - `npm run typecheck` : Vérifier la compilation TypeScript (`tsc --noEmit`).
+6. **Publication** : chaque push sur `main` déclenche `.github/workflows/deploy.yml` (typecheck, tests, build) et publie `dist/` sur GitHub Pages (https://thomrick.github.io/usine-harmonique/). Le build utilise des chemins relatifs (`base: "./"`). PWA : `public/manifest.webmanifest` (paysage, plein écran), `public/sw.js` (hors ligne, enregistré en production seulement), icônes dans `public/icons/`.
 
 ## 6. Périmètre & Priorités (Anti-dispersion)
 - Toujours privilégier la **lisibilité visuelle** et le **feedback sonore immédiat** plutôt que la complexité graphique.

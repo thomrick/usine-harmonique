@@ -92,3 +92,15 @@ button.danger { border-color: #ef4444; background: #450a0a; }
 .home.locked .home-unlock { visibility: visible; }
 .home.locked .home-eq span { animation: none; opacity: 0.5; }
 @keyframes home-blink { from { opacity: 0.45; } to { opacity: 1; } }
+
+/* Paysage imposé sur mobile : en portrait, une invitation à tourner l'appareil couvre le jeu. */
+html, body { overscroll-behavior: none; touch-action: none; -webkit-user-select: none; user-select: none; }
+.rotate { display: none; }
+@media (orientation: portrait) and (pointer: coarse) {
+  .rotate {
+    position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 8px; padding: 32px; text-align: center; color: #ffd6f0; background: linear-gradient(#1a1036, #3a1a5c);
+  }
+  .rotate p:first-child { font-size: 64px; margin: 0; animation: rotate-hint 1.6s ease-in-out infinite; }
+}
+@keyframes rotate-hint { 0%, 30% { transform: rotate(0); } 60%, 100% { transform: rotate(90deg); } }

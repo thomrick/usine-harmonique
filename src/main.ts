@@ -21,6 +21,7 @@ import { Hud } from "./ui/hud";
 import { goalOf, scoreRows } from "./ui/level-views";
 import { mountNewGameButton } from "./ui/new-game";
 import { PlacementController } from "./ui/placement";
+import { enterLandscape, registerServiceWorker } from "./ui/pwa";
 import { saveStorage } from "./ui/save-storage";
 import { ScorePanel } from "./ui/score-panel";
 import { mountGuideToggle, mountTempo } from "./ui/tempo";
@@ -143,7 +144,10 @@ async function boot(): Promise<void> {
     listen: () => theme.play(),
     stopListening: () => theme.stop(),
     audible: () => theme.audible,
-    play: () => audio.start(),
+    play: () => {
+      void enterLandscape();
+      return audio.start();
+    },
   });
 
   const placement = new PlacementController(
@@ -175,4 +179,5 @@ async function boot(): Promise<void> {
   stage.onPointer((input) => placement.pointer(input));
 }
 
+registerServiceWorker();
 boot().catch((error: unknown) => console.error(error));
