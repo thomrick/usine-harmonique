@@ -51,7 +51,7 @@ export interface ScaleConfig {
 ---
 
 ## 5. Cycle de Vie Audio (Navigateur)
-- **Menu d'accueil** : le jeu s'ouvre sur un menu et **le thème démarre aussitôt** (§6). Si le navigateur retient l'audio jusqu'au premier geste, une invitation (« Clique n'importe où pour entendre la musique ») s'affiche et le premier clic ou la première touche sur le menu lance le thème ; une lecture encore en attente est annulée si l'on clique « Jouer » d'abord. Le bouton « Écouter / Arrêter le thème » reste disponible ; « Jouer » l'arrête, ferme le menu et démarre l'usine : `await Tone.start()` puis l'horloge maître sur un Transport remis à zéro. Chaque bouton est le geste que le navigateur exige pour l'audio.
+- **Menu d'accueil** : le jeu s'ouvre sur un menu et **le thème démarre aussitôt** (§6). Si le navigateur retient l'audio jusqu'au premier geste, une invitation (« Clique n'importe où pour entendre la musique ») s'affiche et le premier clic ou la première touche sur le menu lance le thème ; une lecture encore en attente est annulée si l'on clique « Jouer » d'abord. Le thème joue tant que le menu est affiché : on ne peut pas le couper. Le seul bouton, « Jouer », l'arrête, ferme le menu et démarre l'usine : `await Tone.start()` puis l'horloge maître sur un Transport remis à zéro.
 - **Ni pause ni arrêt** : une fois lancée, l'horloge maître tourne en continu (120 BPM par défaut) ; le joueur construit pendant que l'usine joue.
 
 ## 6. Le thème du jeu : « Veilleuse »

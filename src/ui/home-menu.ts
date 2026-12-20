@@ -1,6 +1,6 @@
 /** Actions du menu d'accueil, branchées par main.ts sur le lecteur du thème et sur l'usine. */
 export interface HomeMenuActions {
-  /** Titre du thème, affiché sous le bouton d'écoute. */
+  /** Titre du thème, affiché sous le bouton. */
   readonly themeTitle: string;
   listen(): Promise<void>;
   stopListening(): void;
@@ -11,20 +11,20 @@ export interface HomeMenuActions {
 }
 
 /**
- * Menu d'accueil, par-dessus le jeu : écouter le thème du jeu, puis entrer dans l'usine.
- * Le thème démarre dès l'arrivée ; si le navigateur attend un geste pour l'audio, le premier clic ou
- * la première touche sur le menu le lance (« Jouer » démarre l'usine, jamais le thème).
+ * Menu d'accueil, par-dessus le jeu : le thème du jeu joue tant que le menu est affiché, et
+ * un seul bouton, « Jouer », entre dans l'usine (le thème s'arrête alors).
+ * Si le navigateur attend un geste pour l'audio, une invitation s'affiche et le premier clic ou
+ * la première touche sur le menu lance le thème (« Jouer » démarre l'usine, jamais le thème).
  */
 export function mountHomeMenu(host: HTMLElement, actions: HomeMenuActions): void {
   const menu = document.createElement("section");
-  menu.className = "home";
+  menu.className = "home listening";
   menu.innerHTML = `
     <div class="home-card">
       <p class="home-kicker">♪ ♫ ♪</p>
       <h2>L'Usine Harmonique</h2>
       <p class="home-tagline">Construis une usine qui rejoue la musique du jeu.</p>
       <div class="home-actions">
-        <button class="listen" type="button">▶ Écouter le thème</button>
         <button class="play primary" type="button">Jouer</button>
       </div>
       <p class="home-track">Thème : « ${actions.themeTitle} »</p>
@@ -33,54 +33,26 @@ export function mountHomeMenu(host: HTMLElement, actions: HomeMenuActions): void
     </div>`;
   host.append(menu);
 
-  const listen = menu.querySelector<HTMLButtonElement>(".listen");
   const play = menu.querySelector<HTMLButtonElement>(".play");
-  if (!listen || !play) throw new Error("Menu d'accueil incomplet");
-  let listening = false;
+  if (!play) throw new Error("Menu d'accueil incomplet");
 
-  /** Bouton d'écoute : « Arrêter » seulement quand la musique s'entend vraiment. */
-  const refreshButton = (): void => {
-    listen.textContent = listening && actions.audible() ? "■ Arrêter le thème" : "▶ Écouter le thème";
+  const listen = (): void => {
+    actions.listen().catch((error: unknown) => console.error("Impossible de jouer le thème", error));
   };
-  const setListening = (value: boolean): void => {
-    listening = value;
-    refreshButton();
-    menu.classList.toggle("listening", value);
-  };
-
-  const startListening = (): void => {
-    setListening(true);
-    actions.listen().catch((error: unknown) => {
-      setListening(false);
-      console.error("Impossible de jouer le thème", error);
-    });
-  };
-
-  // Le thème démarre dès l'arrivée sur la page. Si le navigateur retient l'audio jusqu'au premier geste,
-  // une invitation s'affiche, et le premier clic ou la première touche (hors « Jouer ») lance la musique.
+  // Audio retenu par le navigateur : le premier geste sur le menu (hors « Jouer ») lance le thème.
   const unlock = (event: Event): void => {
-    if (!listening || actions.audible() || (event.target instanceof Node && play.contains(event.target))) return;
-    startListening();
+    if (actions.audible() || (event.target instanceof Node && play.contains(event.target))) return;
+    listen();
   };
   const refreshUnlock = (): void => {
     if (!menu.isConnected) return;
-    menu.classList.toggle("locked", listening && !actions.audible());
-    refreshButton();
+    menu.classList.toggle("locked", !actions.audible());
     window.setTimeout(refreshUnlock, 250);
   };
   menu.addEventListener("pointerdown", unlock);
   window.addEventListener("keydown", unlock);
-  startListening();
+  listen();
   refreshUnlock();
-
-  listen.addEventListener("click", () => {
-    if (listening && actions.audible()) {
-      actions.stopListening();
-      setListening(false);
-    } else if (!listening) {
-      startListening();
-    }
-  });
 
   play.addEventListener("click", () => {
     actions.stopListening();

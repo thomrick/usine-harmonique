@@ -315,3 +315,4 @@ Le Diviseur et le Boucleur traitent un Accord comme une particule ordinaire.
 | 57 | Les sauvegardes de l'ancienne carte. | Refusées (format v3) et mises de côté dans le `localStorage`, jamais écrasées ; la partie repart du Niveau 1. |
 | 58 | Le bloc jouait la nappe et l'arpège du thème pendant la construction (n° 56). | Retiré : la musique du jeu ne joue pas pendant qu'on construit, c'est l'usine qui la joue. Le guide, qui joue aussi des notes du thème, est coupé par défaut. |
 | 59 | Entendre le thème dès l'arrivée sur la page d'accueil. | Le thème démarre au chargement du menu ; quand le navigateur bloque l'audio sans geste, une invitation s'affiche et le premier clic ou la première touche (hors « Jouer ») le lance. |
+| 60 | Couper le thème dans le menu d'accueil ? | Non : le bouton « Écouter / Arrêter le thème » est retiré. Le thème joue tant que le menu est affiché ; « Jouer » est le seul bouton. |
