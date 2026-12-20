@@ -6,7 +6,7 @@
 - **Gisements de formes :** des disques de cases portant une forme (cercle, carré ou triangle). Un gisement de chaque forme est proche du bloc central ; d'autres sont dispersés sur la carte. Configuration : `WORLD_MAP` dans `src/core/config/map.ts`.
 - **Bloc central** (8 × 8 cases, au centre de la carte) : il reçoit tout ce que livrent les Collecteurs et affiche la demande du niveau en cours. Chaque côté offre **8 emplacements de Collecteur** ; au début du jeu, seuls les **4 emplacements centraux de chaque côté** sont ouverts (`openSlotsPerSide: 4`). **Un Collecteur est déjà attaché à chaque emplacement ouvert** (16 au départ) ; le joueur ne pose, ne déplace ni ne supprime de Collecteur. Les emplacements verrouillés restent vides et interdits à toute machine.
 - **Monde persistant :** un niveau est une **demande** du bloc central. Quand elle est remplie, le niveau suivant commence aussitôt, dans le même monde : les machines posées restent.
-- **Pas de pause :** l'usine se lance une fois pour toutes (bouton « Lancer l'usine », Espace ou premier clic sur la carte, car le navigateur exige un geste pour l'audio), puis tourne sans pause ni arrêt. On construit et modifie l'usine pendant qu'elle tourne.
+- **L'usine tourne en permanence :** aucun bouton de lecture, de pause ou d'arrêt. Le navigateur n'autorisant l'audio qu'après un geste, l'horloge démarre au tout premier clic ou à la première touche, n'importe où sur la page. On construit et modifie l'usine pendant qu'elle tourne.
 - **Tempo :** 120 BPM par défaut (`WORLD_MAP.bpm`).
 - **Forme = instrument** (voir [`01-music-system.md`](./01-music-system.md)) : cercle = guitare (mélodie), carré = basse (rythmique), triangle = charleston.
 

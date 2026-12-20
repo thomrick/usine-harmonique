@@ -252,7 +252,7 @@ Le Diviseur et le Boucleur traitent un Accord comme une particule ordinaire.
 
 ## Journal des décisions
 
-Écarts relevés dans les consignes initiales et décisions prises (décembre 2026 ; n° 11 à 14 : implémentation du Niveau 4 ; n° 15 à 20 : Niveau 5 ; n° 21 : révision du Niveau 4 ; n° 22 : refonte du son ; n° 23 à 28 : monde persistant ; n° 29 à 31 : révision).
+Écarts relevés dans les consignes initiales et décisions prises (décembre 2026 ; n° 11 à 14 : implémentation du Niveau 4 ; n° 15 à 20 : Niveau 5 ; n° 21 : révision du Niveau 4 ; n° 22 : refonte du son ; n° 23 à 28 : monde persistant ; n° 29 à 32 : révision).
 
 | # | Point relevé | Décision |
 | --- | --- | --- |
@@ -287,3 +287,4 @@ Le Diviseur et le Boucleur traitent un Accord comme une particule ordinaire.
 | 29 | Pause et Stop gênent le jeu d'automatisation (n° 28). | **Aucune pause** : l'usine se lance une fois (premier geste, exigé par l'audio du navigateur) et tourne en continu. Stop disparaît aussi. |
 | 30 | Tempo par défaut. | **120 BPM** (au lieu de 110). |
 | 31 | Collecteurs posés par le joueur (n° 25). | **Les Collecteurs sont déjà attachés** à chaque emplacement ouvert du bloc (16 au départ) et ne peuvent être ni posés, ni tournés, ni supprimés. Ouvrir des emplacements en attachera de nouveaux. Les emplacements verrouillés restent vides et interdits à toute machine. |
+| 32 | Bouton « Lancer l'usine » (n° 29). | Retiré : l'usine tourne en permanence. L'horloge démarre au tout premier clic ou à la première touche, seule contrainte imposée par l'audio du navigateur. |

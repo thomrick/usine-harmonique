@@ -41,7 +41,7 @@ export class Toolbar {
     const help = document.createElement("p");
     help.className = "help";
     help.textContent =
-      "Clic : poser / tourner · Glisser : tracer · Clic droit : supprimer · R : orientation · Espace : lancer l'usine · " +
+      "Clic : poser / tourner · Glisser : tracer · Clic droit : supprimer · R : orientation · " +
       "Molette : zoom · WASD, flèches, Maj + glisser : se déplacer";
     host.append(bar, help);
 

@@ -34,4 +34,3 @@ kbd { font: 11px ui-monospace, monospace; padding: 1px 5px; border-radius: 4px; 
 .goal .count { font-variant-numeric: tabular-nums; opacity: 0.85; min-width: 3.5em; }
 .goal .count.done { color: #4ade80; opacity: 1; }
 .objective .hint { max-width: 300px; font-size: 12px; opacity: 0.65; margin-top: 4px; }
-.play:disabled { opacity: 0.85; border-color: #22c55e; }

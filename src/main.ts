@@ -6,7 +6,7 @@ import { Hud, type LevelGoal } from "./ui/hud";
 import { noteLabel } from "./ui/note-label";
 import { PlacementController } from "./ui/placement";
 import { Toolbar } from "./ui/toolbar";
-import { StartControl } from "./ui/start-control";
+import { mountTempo, startOnFirstGesture } from "./ui/autostart";
 
 function requireElement(id: string): HTMLElement {
   const el = document.getElementById(id);
@@ -57,8 +57,9 @@ async function boot(): Promise<void> {
     }, time);
   });
 
-  // L'usine tourne sans pause ni arrêt dès le premier geste (bouton, Espace ou clic sur la carte).
-  const start = new StartControl(requireElement("hud-left"), simulation.timing.bpm, () => audio.start());
+  // L'usine tourne en permanence ; l'audio du navigateur attend seulement le premier geste.
+  mountTempo(requireElement("hud-left"), simulation.timing.bpm);
+  startOnFirstGesture(() => audio.start());
 
   const placement = new PlacementController(
     toolbar,
@@ -79,10 +80,7 @@ async function boot(): Promise<void> {
     (reason) => hud.showError(reason),
     (preview) => stage.setPreview(preview),
   );
-  stage.onPointer((input) => {
-    if (input.phase === "down") start.start();
-    placement.pointer(input);
-  });
+  stage.onPointer((input) => placement.pointer(input));
 }
 
 boot().catch((error: unknown) => console.error(error));

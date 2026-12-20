@@ -51,5 +51,5 @@ export interface ScaleConfig {
 ---
 
 ## 5. Cycle de Vie Audio (Navigateur)
-- **Démarrage unique** : `await Tone.start()` puis `Tone.Transport.start()` au premier geste de l'utilisateur (bouton « Lancer l'usine », Espace ou premier clic sur la carte).
+- **Démarrage automatique** : `await Tone.start()` puis `Tone.Transport.start()` au tout premier geste de l'utilisateur (clic ou touche, n'importe où), sans bouton.
 - **Ni pause ni arrêt** : une fois lancée, l'horloge maître tourne en continu (120 BPM par défaut) ; le joueur construit pendant que l'usine joue.
