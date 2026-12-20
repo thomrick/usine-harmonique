@@ -1,9 +1,8 @@
 import { AudioSystem } from "./audio/audio-system";
-import { expectedNotes, machineAt, Simulation, tickDurationSeconds, type LevelDefinition, type Shape } from "./core";
+import { levelTarget, machineAt, Simulation, tickDurationSeconds, type LevelDefinition, type Shape } from "./core";
 import { noteColor } from "./render/palette";
 import { Stage } from "./render/stage";
 import { Hud, type LevelGoal } from "./ui/hud";
-import { noteLabel } from "./ui/note-label";
 import { PlacementController } from "./ui/placement";
 import { Toolbar } from "./ui/toolbar";
 import { mountTempo, startOnFirstGesture } from "./ui/autostart";
@@ -19,7 +18,6 @@ function requireElement(id: string): HTMLElement {
 const toCssColor = (color: number): string => `#${color.toString(16).padStart(6, "0")}`;
 
 const SHAPE_GLYPHS: Readonly<Record<Shape, string>> = { circle: "●", square: "■", triangle: "▲" };
-const SHAPE_NAMES: Readonly<Record<Shape, string>> = { circle: "cercles", square: "carrés", triangle: "triangles" };
 
 /** Intervalle de la sauvegarde automatique (seulement si la partie a changé). */
 const AUTOSAVE_MS = 2000;
@@ -69,33 +67,27 @@ async function boot(): Promise<void> {
   const stage = new Stage(world, tickDurationSeconds(simulation.timing));
   await stage.init(requireElement("stage"));
 
-  const glyph = (shape: Shape, note: number, label: string) =>
-    `<span class="note" style="--note:${toCssColor(noteColor(note, scale.intervals.length))}">${SHAPE_GLYPHS[shape]}${label}</span>`;
+  const glyph = (shape: Shape) =>
+    `<span class="note" style="--note:${toCssColor(noteColor(0, scale.intervals.length))}">${SHAPE_GLYPHS[shape]}</span>`;
   const demandHtml = (level: LevelDefinition): string => {
-    if (level.pattern !== undefined) {
-      const { pattern } = level;
-      // Temps de la mesure (1 à 4) où tombe chaque pas : le motif est calé sur la mesure.
-      const beats = (i: number) => [1, 2, 3, 4].filter((b) => (b - 1) % pattern.length === i).join(" et ");
-      const steps = pattern.map((step, i) => {
-        const shapes = step.map((shape) => glyph(shape, 0, "")).join(" + ");
-        return pattern.length === 1 ? `${shapes} à chaque temps` : `${shapes} (temps ${beats(i)})`;
-      });
-      return `${level.target} temps d'affilée : ${steps.join(", ")}`;
-    }
-    // Sans note imposée (charleston), seule la forme compte : elle s'affiche dans la couleur du Do émis.
-    const expected = expectedNotes(level);
-    const notes = expected.length > 0 ? expected.map((n) => glyph(level.shape, n, ` ${noteLabel(n, scale)}`)) : [glyph(level.shape, 0, "")];
-    return `${level.target} ${SHAPE_NAMES[level.shape]} ${notes.join(" + ")}`;
+    const quotas = level.quotas.map((quota) => `${quota.count} ${quota.shapes.map(glyph).join(" + ")}`).join(" et ");
+    if (level.pattern === undefined) return quotas;
+    // Temps de la mesure (1 à 4) où joue chaque forme du motif, calé sur la mesure.
+    const { pattern } = level;
+    const beatsOf = (shape: Shape) => [1, 2, 3, 4].filter((b) => (pattern[(b - 1) % pattern.length] ?? []).includes(shape));
+    const shapes = [...new Set(pattern.flat())].map((shape) => {
+      const beats = beatsOf(shape);
+      return `${glyph(shape)} ${beats.length === 4 ? "sur tous les temps" : `temps ${beats.join(" et ")}`}`;
+    });
+    return `${quotas} (${shapes.join(", ")})`;
   };
-  const goalOf = (level: LevelDefinition, i: number): LevelGoal => {
-    return {
-      id: level.id,
-      label: `Niveau ${i + 1} : ${level.name}`,
-      shapeHtml: demandHtml(level),
-      target: level.target,
-      ...(level.hint ? { hint: level.hint } : {}),
-    };
-  };
+  const goalOf = (level: LevelDefinition, i: number): LevelGoal => ({
+    id: level.id,
+    label: `Niveau ${i + 1} : ${level.name}`,
+    shapeHtml: demandHtml(level),
+    target: levelTarget(level),
+    ...(level.hint ? { hint: level.hint } : {}),
+  });
 
   const toolbar = new Toolbar(requireElement("toolbar"), simulation.level?.tools ?? []);
   const hud = new Hud(requireElement("hud-right"), world.levels.map(goalOf), (levelId) => {

@@ -3,7 +3,7 @@ import { SOURCE_INTERVAL } from "../config/timing";
 import type { GameEvent } from "../events";
 import type { Shape } from "../types";
 import { currentLevel, type World } from "../world";
-import { advanceLevel } from "./carriers";
+import { clearCounts, countQuota, quotaOpen } from "./demand";
 
 /** Durée d'un temps, en ticks : une noire. */
 export const RHYTHM_BEAT = SOURCE_INTERVAL;
@@ -27,22 +27,13 @@ export function sameShapes(delivered: readonly Shape[], step: RhythmStep): boole
   });
 }
 
-/** La série est cassée : la progression repart de zéro. */
-function breakStreak(world: World, levelId: string, target: number, events: GameEvent[]): void {
-  world.rhythm.lastBeat = null;
-  if (world.progress === 0) return;
-  world.progress = 0;
-  events.push({ type: "GOAL_PROGRESS", levelId, progress: 0, target });
-}
-
 /**
  * Étape finale d'un tick, pour une demande de motif : juge ensemble les livraisons du tick.
- * - Seules comptent les formes du motif : les autres sont livrées et jouent, sans effet sur la série.
- * - Un temps réussi livre, en un seul tick, exactement les formes du pas attendu sur ce temps de la mesure,
- *   et suit directement le temps réussi précédent.
- * - Un temps faux, manqué ou livré en deux fois casse la série ; s'il livre le bon pas, une nouvelle série
- *   commence à 1.
- * - Après un chargement (`lastBeat` null), la série sauvegardée reprend si le temps suivant est juste.
+ * - Seules comptent les formes du motif : les autres sont livrées et jouent, sans effet.
+ * - Un temps juste livre, en un seul tick, exactement les formes du pas attendu sur ce temps de la mesure,
+ *   et suit directement le temps juste précédent ; il compte pour la part de sa combinaison, s'il y en a une.
+ * - Un temps faux, manqué ou livré en deux fois remet les parts à zéro ; s'il livre le bon pas, il compte.
+ * - Après un chargement (`lastBeat` null), les parts sauvegardées sont gardées si le temps suivant est juste.
  */
 export function rhythmStep(world: World, tick: number, events: GameEvent[]): void {
   const delivered = world.rhythm.delivered;
@@ -55,13 +46,14 @@ export function rhythmStep(world: World, tick: number, events: GameEvent[]): voi
   const last = world.rhythm.lastBeat;
 
   if (relevant.length === 0) {
-    if (last !== null && beat > last + 1) breakStreak(world, level.id, level.target, events);
+    if (last !== null && beat > last + 1) clearCounts(world, level, events);
     return;
   }
   const continues = last === null || beat === last + 1;
   const matches = sameShapes(relevant, expectedStep(level.pattern, beat));
-  if (!continues || !matches) breakStreak(world, level.id, level.target, events);
+  if (!continues || !matches) clearCounts(world, level, events);
   if (!matches) return;
   world.rhythm.lastBeat = beat;
-  advanceLevel(world, level, events);
+  const index = level.quotas.findIndex((quota, i) => quotaOpen(world, level, i) && sameShapes(relevant, quota.shapes));
+  if (index !== -1) countQuota(world, level, index, events);
 }

@@ -39,7 +39,7 @@ describe("Simulation", () => {
     sim.reset();
     expect(sim.tick).toBe(-1);
     expect(sim.world.items.every((slot) => slot === null)).toBe(true);
-    expect(sim.world.machines.filter((m) => m !== null)).toHaveLength(5 + 16);
+    expect(sim.world.machines.filter((m) => m !== null)).toHaveLength(6 + 16);
     expect(sim.world.progress).toBe(progress);
     expect(run(sim, 1)[0]?.find((e) => e.type === "SPAWN")?.token.id).toBe("n0");
   });

@@ -1,4 +1,4 @@
-import type { LevelDefinition, NoteExpectation } from "./config/levels";
+import type { NoteExpectation, Quota } from "./config/levels";
 import type { MusicNoteToken } from "./types";
 
 /** Index absolu d'une note : `degree + octaveOffset × taille de la gamme` (docs/04 §Index absolu). */
@@ -41,6 +41,6 @@ export function matchesExpectation(expectation: NoteExpectation, token: MusicNot
   return expectation.expectedNote === undefined || note === expectation.expectedNote;
 }
 
-/** La particule répond-elle à une demande de forme ? (bonne forme et bonne note ; un motif se juge par temps) */
-export const matchesLevel = (level: LevelDefinition, token: MusicNoteToken, scaleLength: number): boolean =>
-  level.pattern === undefined && token.shape === level.shape && matchesExpectation(level, token, scaleLength);
+/** La particule remplit-elle cette part ? (part d'une seule forme : bonne forme et bonne note) */
+export const matchesQuota = (quota: Quota, token: MusicNoteToken, scaleLength: number): boolean =>
+  quota.shapes.length === 1 && token.shape === quota.shapes[0] && matchesExpectation(quota, token, scaleLength);

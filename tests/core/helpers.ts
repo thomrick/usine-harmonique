@@ -8,14 +8,27 @@ import {
   type GameSetup,
   type LevelDefinition,
   type MapDefinition,
+  type NoteExpectation,
   type PlaceableKind,
+  type Shape,
 } from "../../src/core";
 
 export const ALL_TOOLS: readonly PlaceableKind[] = ["source", "belt", "transposer", "splitter", "merger", "looper"];
 
+/** Options d'une demande de test à une seule part : forme, nombre, note attendue (Do par défaut). */
+export type TestLevelOptions = Partial<Pick<LevelDefinition, "id" | "name" | "tools">> & {
+  readonly shape?: Shape;
+  readonly target?: number;
+  readonly expectedNote?: number;
+  readonly expectedChord?: readonly number[];
+  readonly acceptedNotes?: readonly number[];
+};
+
 /** Demande de test : des cercles Do, cible hors d'atteinte (le niveau ne se termine pas). */
-export function testLevel(overrides: Partial<LevelDefinition> = {}): LevelDefinition {
-  return { id: "test", name: "Test", shape: "circle", expectedNote: 0, target: 1000, tools: ALL_TOOLS, ...overrides } as LevelDefinition;
+export function testLevel(options: TestLevelOptions = {}): LevelDefinition {
+  const { id = "test", name = "Test", tools = ALL_TOOLS, target = 1000, shape = "circle", ...note } = options;
+  const expectation = (Object.keys(note).length > 0 ? note : { expectedNote: 0 }) as NoteExpectation;
+  return { id, name, tools, quotas: [{ shapes: [shape], count: target, ...expectation }] };
 }
 
 export interface SetupOptions extends Partial<Omit<MapDefinition, "scale" | "bpm">> {
@@ -62,76 +75,51 @@ export function ofType<T extends GameEventType>(events: readonly GameEvent[], ty
   return events.filter((e): e is EventOfType<T> => e.type === type);
 }
 
-/**
- * Solution de référence du Niveau 1 sur la carte du jeu : Source sur le gisement de cercles
- * en (40, 49), tapis jusqu'au Collecteur déjà attaché en (45, 49), côté gauche du bloc.
- */
-export function buildLevel1(sim: Simulation): void {
-  mustPlace(sim, "source", 40, 49);
-  placeRow(sim, "belt", 41, 44, 49);
-}
-
-/**
- * Solution de référence du Niveau 2, ajoutée à celle du Niveau 1 (le monde est conservé) :
- * Source sur le gisement de triangles en (60, 50) vers la gauche, tapis jusqu'au Collecteur
- * déjà attaché en (54, 50), côté droit du bloc.
- */
-export function buildLevel2(sim: Simulation): void {
-  mustPlace(sim, "source", 60, 50, "LEFT");
-  placeRow(sim, "belt", 55, 59, 50, "LEFT");
-}
-
-/**
- * Solution de référence du Niveau 3, ajoutée à celles des Niveaux 1 et 2 : Source sur le
- * gisement de carrés en (50, 41) vers le bas, tapis jusqu'au Collecteur en (50, 45), côté haut.
- */
-export function buildLevel3(sim: Simulation): void {
-  mustPlace(sim, "source", 50, 41, "DOWN");
-  for (let y = 42; y <= 44; y++) mustPlace(sim, "belt", 50, y, "DOWN");
-}
-
 /** Exige que l'action réussisse (pour les solutions de référence). */
 function must(result: { readonly ok: boolean; readonly reason?: string }): void {
   if (!result.ok) throw new Error(result.reason);
 }
 
 /**
- * Solution de référence du Niveau 4, à partir du monde des Niveaux 1 à 3 : la ligne des cercles
- * (4 tapis) recule d'une case pour avoir 5 tapis, comme celle des triangles : ils arrivent ensemble.
+ * Solution de référence du Niveau 1 : Source sur le gisement de triangles en (60, 50) vers la gauche,
+ * 5 tapis jusqu'au Collecteur déjà attaché en (54, 50), côté droit du bloc.
+ */
+export function buildLevel1(sim: Simulation): void {
+  mustPlace(sim, "source", 60, 50, "LEFT");
+  placeRow(sim, "belt", 55, 59, 50, "LEFT");
+}
+
+/**
+ * Solution de référence du Niveau 2, la ligne de triangles gardée : Source sur le gisement de cercles
+ * en (39, 49), 5 tapis jusqu'au Collecteur en (45, 49), côté gauche. Même longueur que les triangles.
+ */
+export function buildLevel2(sim: Simulation): void {
+  mustPlace(sim, "source", 39, 49, "RIGHT");
+  placeRow(sim, "belt", 40, 44, 49, "RIGHT");
+}
+
+/**
+ * Solution de référence du Niveau 3 : la Source des cercles passe à un temps sur deux. Sa ligne a déjà
+ * la longueur de celle des triangles : les cercles tombent avec eux, sur les temps 2 et 4.
+ */
+export function buildLevel3(sim: Simulation): void {
+  must(sim.cycleCadence(39, 49));
+}
+
+/**
+ * Solution de référence du Niveau 4 : une ligne de carrés à un temps sur deux, 9 tapis (un temps de plus
+ * que les autres lignes) : les carrés tombent avec les triangles sur les temps 1 et 3.
  */
 export function buildLevel4(sim: Simulation): void {
-  must(sim.remove(40, 49));
-  mustPlace(sim, "belt", 40, 49, "RIGHT");
-  mustPlace(sim, "source", 39, 49, "RIGHT");
+  mustPlace(sim, "source", 50, 35, "DOWN");
+  for (let y = 36; y <= 44; y++) mustPlace(sim, "belt", 50, y, "DOWN");
+  must(sim.cycleCadence(50, 35));
 }
 
-/**
- * Solution de référence du Niveau 5 : la ligne des carrés (3 tapis) passe à 5 tapis, comme les
- * triangles, et à un temps sur deux ; cette longueur la place sur les temps 2 et 4.
- */
-export function buildLevel5(sim: Simulation): void {
-  must(sim.remove(50, 41));
-  mustPlace(sim, "belt", 50, 41, "DOWN");
-  mustPlace(sim, "belt", 50, 40, "DOWN");
-  mustPlace(sim, "source", 50, 39, "DOWN");
-  must(sim.cycleCadence(50, 39));
-}
+/** Solutions de référence, dans l'ordre : chacune part de l'usine laissée par les précédentes. */
+const BUILDERS: readonly ((sim: Simulation) => void)[] = [buildLevel1, buildLevel2, buildLevel3, buildLevel4];
 
-/**
- * Solution de référence du Niveau 6 : les cercles passent à un temps sur deux, avec 4 tapis de plus
- * (9) : ils arrivent un temps avant ou après les carrés, sur les temps 1 et 3.
- */
-export function buildLevel6(sim: Simulation): void {
-  must(sim.remove(39, 49));
-  placeRow(sim, "belt", 36, 39, 49, "RIGHT");
-  mustPlace(sim, "source", 35, 49, "RIGHT");
-  must(sim.cycleCadence(35, 49));
-}
-
-/** Solutions de référence, dans l'ordre : chacune part du monde laissé par les précédentes. */
-const BUILDERS: readonly ((sim: Simulation) => void)[] = [buildLevel1, buildLevel2, buildLevel3, buildLevel4, buildLevel5, buildLevel6];
-
-/** Partie au début du niveau `n` (1 à 6) : les niveaux précédents résolus par leur solution de référence. */
+/** Partie au début du niveau `n` (1 à 5, 5 : partie finie), les niveaux précédents résolus par leur solution. */
 export function atLevel(n: number): Simulation {
   const sim = new Simulation();
   for (const build of BUILDERS.slice(0, n - 1)) {
@@ -143,11 +131,9 @@ export function atLevel(n: number): Simulation {
   return sim;
 }
 
-/** Jusqu'à la fin du niveau, les 16 derniers temps réussis comptent de 1 à 16, à une noire d'écart. */
-export function streakOf(allTicks: readonly (readonly GameEvent[])[]): boolean {
+/** Progressions successives (tick relatif, total) jusqu'à la fin du niveau. */
+export function progressUntilDone(allTicks: readonly (readonly GameEvent[])[]): (readonly [number, number])[] {
   const done = allTicks.findIndex((events) => ofType(events, "LEVEL_COMPLETE").length > 0);
   const ticks = done === -1 ? allTicks : allTicks.slice(0, done + 1);
-  const steps = ticks.flatMap((events, i) => ofType(events, "GOAL_PROGRESS").map((e) => [i, e.progress] as const));
-  const last = steps.slice(-16);
-  return last.length === 16 && last.every(([t, p], i) => p === i + 1 && (i === 0 || t - (last[i - 1]?.[0] ?? 0) === 4));
+  return ticks.flatMap((events, i) => ofType(events, "GOAL_PROGRESS").map((e) => [i, e.progress] as const));
 }

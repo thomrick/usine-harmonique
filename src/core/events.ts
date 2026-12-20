@@ -24,12 +24,16 @@ export type GameEvent =
     }
   /** Le Collecteur (x, y) absorbe `token` et le livre au bloc central ; il joue sa note. */
   | { readonly type: "COLLECT"; readonly x: number; readonly y: number; readonly token: MusicNoteToken }
-  /** La livraison répond à la demande du niveau : `progress` particules valides sur `target`. */
+  /**
+   * La demande du niveau avance (ou repart de zéro, motif cassé) : `progress` livraisons comptées sur
+   * `target`, détaillées par part dans `counts` (même ordre que `quotas`).
+   */
   | {
       readonly type: "GOAL_PROGRESS";
       readonly levelId: string;
       readonly progress: number;
       readonly target: number;
+      readonly counts: readonly number[];
     }
   /** Deux particules fusionnent en un Accord (`token`) dans le Fusionneur (x, y). */
   | {

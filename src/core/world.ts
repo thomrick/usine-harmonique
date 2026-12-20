@@ -38,7 +38,9 @@ export interface World extends GridSize {
   readonly levels: readonly LevelDefinition[];
   /** Niveau en cours ; `levels.length` une fois tous les niveaux terminés (écoute libre). */
   levelIndex: number;
-  /** Particules valides livrées pour le niveau en cours (temps réussis d'affilée pour un motif). */
+  /** Livraisons comptées pour chaque part (`quotas`) du niveau en cours. */
+  counts: number[];
+  /** Total des livraisons comptées pour le niveau en cours (somme de `counts`). */
   progress: number;
   /** Suivi d'une demande de motif (voir resolve/rhythm.ts). */
   readonly rhythm: RhythmState;
@@ -61,6 +63,7 @@ export function createWorld(map: MapDefinition, levels: readonly LevelDefinition
     loopCycles: map.loopCycles ?? DEFAULT_LOOP_CYCLES,
     levels,
     levelIndex: 0,
+    counts: levels[0]?.quotas.map(() => 0) ?? [],
     progress: 0,
     rhythm: { delivered: [], lastBeat: null },
     machines: new Array<Machine | null>(size).fill(null),

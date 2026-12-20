@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LEVEL_4, LEVEL_5, LEVEL_6, Simulation, type LevelDefinition, type SourceSpec } from "../../src/core";
+import { LEVEL_3, LEVEL_4, Simulation, type LevelDefinition, type SourceSpec } from "../../src/core";
 import { sameShapes } from "../../src/core/resolve/rhythm";
 import { makeSetup, mustPlace, ofType, placeRow, run } from "./helpers";
 
@@ -7,9 +7,9 @@ type Line = Omit<SourceSpec, "x" | "y" | "dir"> & { readonly belts: number };
 
 /**
  * Une ligne par rangée de la carte de test (8 × 3) : Source en x = 0, `belts` tapis,
- * puis un Collecteur, pour la demande de motif `level` (par défaut celle du Niveau 6).
+ * puis un Collecteur, pour la demande de motif `level` (par défaut celle du Niveau 4).
  */
-function rhythmSim(lines: readonly Line[], level: LevelDefinition = LEVEL_6): Simulation {
+function rhythmSim(lines: readonly Line[], level: LevelDefinition = LEVEL_4): Simulation {
   const sim = new Simulation(
     makeSetup({
       sources: lines.map(({ belts: _, ...spec }, y) => ({ ...spec, x: 0, y, dir: "RIGHT" as const })),
@@ -24,21 +24,26 @@ function rhythmSim(lines: readonly Line[], level: LevelDefinition = LEVEL_6): Si
 const progressOf = (sim: Simulation, ticks: number) =>
   ofType(run(sim, ticks).flat(), "GOAL_PROGRESS").map((e) => e.progress);
 
-/** Triangle à chaque temps ; cercle et carré un temps sur deux, le carré un temps plus tard. */
+/**
+ * Groove du Niveau 4 : triangle à chaque temps ; carré (temps 1 et 3) et cercle (temps 2 et 4)
+ * un temps sur deux. Sur cette carte, 2 tapis font tomber une ligne à la blanche sur les temps 1 et 3,
+ * 6 tapis sur les temps 2 et 4.
+ */
 const GROOVE: readonly Line[] = [
   { shape: "triangle", interval: 4, belts: 2 },
-  { shape: "circle", interval: 8, belts: 2 },
-  { shape: "square", interval: 8, belts: 6 },
+  { shape: "square", interval: 8, belts: 2 },
+  { shape: "circle", interval: 8, belts: 6 },
 ];
 
 describe("Demande de motif", () => {
-  it("compte les temps réussis d'affilée : triangle + cercle, puis triangle + carré", () => {
+  it("compte chaque temps juste pour sa combinaison : triangle + carré, puis triangle + cercle", () => {
     const sim = rhythmSim(GROOVE);
     const progress = progressOf(sim, 40);
     expect(progress.slice(0, 6)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(sim.world.counts[0]).toBe(sim.world.counts[1]);
   });
 
-  it("le même pas à chaque temps ne fait pas une série : cercles à chaque temps, pas de carré", () => {
+  it("le même pas à chaque temps ne fait pas de série : cercles à chaque temps, pas de carré", () => {
     const sim = rhythmSim([
       { shape: "triangle", interval: 4, belts: 2 },
       { shape: "circle", interval: 4, belts: 2 },
@@ -64,7 +69,7 @@ describe("Demande de motif", () => {
     expect(progressOf(sim, 40)).toEqual([]);
   });
 
-  it("un temps manqué casse la série, qui repart de zéro", () => {
+  it("un temps manqué remet les parts à zéro", () => {
     const sim = rhythmSim(GROOVE);
     run(sim, 20);
     expect(sim.world.progress).toBeGreaterThan(2);
@@ -74,47 +79,43 @@ describe("Demande de motif", () => {
     expect(events.map((e) => e.progress)).toContain(0);
   });
 
-  it("après un chargement, la série sauvegardée continue si le temps suivant est le bon pas", () => {
+  it("après un chargement, les parts sauvegardées sont gardées si le temps suivant est juste", () => {
     const resumed = rhythmSim(GROOVE);
-    resumed.world.progress = 4; // pas attendu : 4 % 2 = 0, triangle + cercle
+    resumed.world.counts = [2, 2];
+    resumed.world.progress = 4;
     expect(progressOf(resumed, 8)[0]).toBe(5);
-    // Triangles seuls : aucun temps n'est juste pour le Groove, la série sauvegardée est perdue.
+    // Triangles seuls : aucun temps n'est juste pour le Groove, les parts sauvegardées sont perdues.
     const broken = rhythmSim([{ shape: "triangle", interval: 4, belts: 2 }]);
+    broken.world.counts = [3, 2];
     broken.world.progress = 5;
     expect(progressOf(broken, 8)).toEqual([0]);
   });
 
-  it("Niveau 4 : triangle + cercle à chaque temps ; les carrés sont ignorés", () => {
+  it("Niveau 3 : le cercle doit tomber sur les temps 2 et 4 ; les carrés sont ignorés", () => {
+    const withCircles = (belts: number) =>
+      rhythmSim(
+        [
+          { shape: "triangle", interval: 4, belts: 2 },
+          { shape: "circle", interval: 8, belts },
+          { shape: "square", interval: 4, belts: 3 },
+        ],
+        LEVEL_3,
+      );
+    // 6 tapis : temps 2 et 4, une combinaison toutes les deux noires (le triangle seul ne compte pas).
+    expect(progressOf(withCircles(6), 40).slice(0, 4)).toEqual([1, 2, 3, 4]);
+    // 2 tapis : temps 1 et 3, jamais juste.
+    expect(progressOf(withCircles(2), 40)).toEqual([]);
+  });
+
+  it("Niveau 3 : des cercles à chaque temps ne font rien compter", () => {
     const sim = rhythmSim(
       [
         { shape: "triangle", interval: 4, belts: 2 },
         { shape: "circle", interval: 4, belts: 2 },
-        { shape: "square", interval: 4, belts: 3 },
       ],
-      LEVEL_4,
+      LEVEL_3,
     );
-    expect(progressOf(sim, 30).slice(0, 5)).toEqual([1, 2, 3, 4, 5]);
-  });
-
-  it("Niveau 5 : le carré doit tomber sur les temps 2 et 4, pas sur les temps 1 et 3", () => {
-    // Même ligne de carrés, 4 tapis de plus : un temps de décalage. Avec 2 tapis, le carré tombe
-    // sur les temps 1 et 3 ; avec 6, sur les temps 2 et 4.
-    const early = rhythmSim(
-      [
-        { shape: "triangle", interval: 4, belts: 2 },
-        { shape: "square", interval: 8, belts: 2 },
-      ],
-      LEVEL_5,
-    );
-    const late = rhythmSim(
-      [
-        { shape: "triangle", interval: 4, belts: 2 },
-        { shape: "square", interval: 8, belts: 6 },
-      ],
-      LEVEL_5,
-    );
-    expect(Math.max(0, ...progressOf(early, 40))).toBe(0);
-    expect(Math.max(0, ...progressOf(late, 40))).toBeGreaterThanOrEqual(8);
+    expect(Math.max(0, ...progressOf(sim, 40))).toBeLessThanOrEqual(1);
   });
 
   it("compare les formes livrées au pas, chaque forme autant de fois", () => {

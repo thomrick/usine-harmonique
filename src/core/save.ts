@@ -1,3 +1,4 @@
+import type { LevelDefinition } from "./config/levels";
 import { SOURCE_CADENCES, SOURCE_INTERVAL } from "./config/timing";
 import { cellIndex, DIRECTIONS, inBounds, type Direction } from "./grid";
 import { hubSlotAt, isHubCell } from "./hub";
@@ -34,8 +35,10 @@ export interface SaveData {
   readonly completed: readonly string[];
   /** Niveau en cours au moment de la sauvegarde ; null en écoute libre. */
   readonly levelId: string | null;
-  /** Progression du niveau `levelId`. */
+  /** Progression du niveau `levelId` (total des parts). */
   readonly progress: number;
+  /** Détail par part du niveau `levelId` (absent dans les sauvegardes d'avant les parts). */
+  readonly counts?: readonly number[];
   readonly openSlotsPerSide: number;
   readonly machines: readonly SavedMachine[];
 }
@@ -54,6 +57,7 @@ export function serializeWorld(world: World): SaveData {
     completed: world.levels.slice(0, world.levelIndex).map((level) => level.id),
     levelId: world.levels[world.levelIndex]?.id ?? null,
     progress: world.progress,
+    counts: [...world.counts],
     openSlotsPerSide: world.openSlotsPerSide,
     machines,
   };
@@ -73,15 +77,17 @@ export interface RestoreReport {
 export function restoreWorld(world: World, data: unknown): Result<RestoreReport> {
   const save = parseSave(data);
   if (!save.ok) return save;
-  const { completed, levelId, progress, openSlotsPerSide, machines } = save.value;
+  const { completed, levelId, progress, counts, openSlotsPerSide, machines } = save.value;
 
   // Premier niveau non terminé, dans l'ordre de la liste actuelle ; sa progression n'est
   // reprise que s'il était déjà le niveau en cours.
   const done = new Set(completed);
   const index = world.levels.findIndex((level) => !done.has(level.id));
   world.levelIndex = index === -1 ? world.levels.length : index;
-  const level = world.levels[world.levelIndex];
-  world.progress = level && level.id === levelId ? Math.min(progress, level.target) : 0;
+  const level = world.levels[world.levelIndex] ?? null;
+  world.counts = restoredCounts(level, level?.id === levelId ? (counts ?? [progress]) : []);
+  world.progress = world.counts.reduce((sum, n) => sum + n, 0);
+  world.rhythm.lastBeat = null;
   if (world.hub) {
     world.openSlotsPerSide = Math.min(world.hub.size, Math.max(world.openSlotsPerSide, openSlotsPerSide));
     attachCollectors(world);
@@ -96,6 +102,11 @@ export function restoreWorld(world: World, data: unknown): Result<RestoreReport>
   }
   world.version += 1;
   return ok({ placed, skipped: machines.length - placed });
+}
+
+/** Parts reprises d'une sauvegarde, bornées par la demande ; une part absente repart de zéro. */
+function restoredCounts(level: LevelDefinition | null, saved: readonly number[]): number[] {
+  return level ? level.quotas.map((quota, i) => Math.min(saved[i] ?? 0, quota.count)) : [];
 }
 
 /** Machine reconstruite dans son état initial, ou null si sa case ne l'accepte plus. */
@@ -134,11 +145,12 @@ function migrateV1(levelId: unknown): unknown {
 export function parseSave(data: unknown): Result<SaveData> {
   if (!isRecord(data)) return fail("Sauvegarde illisible");
   if (data.version !== SAVE_VERSION && data.version !== 1) return fail(`Version de sauvegarde inconnue : ${String(data.version)}`);
-  const { levelId, progress, openSlotsPerSide, machines } = data;
+  const { levelId, progress, counts, openSlotsPerSide, machines } = data;
   const completed = data.version === 1 ? migrateV1(levelId) : data.completed;
   if (levelId !== null && typeof levelId !== "string") return fail("Sauvegarde invalide : niveau");
   if (!Array.isArray(completed) || !completed.every((id) => typeof id === "string")) return fail("Sauvegarde invalide : niveaux terminés");
   if (!isCount(progress) || !isCount(openSlotsPerSide)) return fail("Sauvegarde invalide : progression");
+  if (counts !== undefined && (!Array.isArray(counts) || !counts.every(isCount))) return fail("Sauvegarde invalide : parts");
   if (!Array.isArray(machines)) return fail("Sauvegarde invalide : machines");
   const parsed = machines.map(parseMachine);
   if (parsed.some((m) => m === null)) return fail("Sauvegarde invalide : machine");
@@ -147,6 +159,7 @@ export function parseSave(data: unknown): Result<SaveData> {
     completed: completed as string[],
     levelId,
     progress,
+    ...(counts !== undefined ? { counts: counts as number[] } : {}),
     openSlotsPerSide,
     machines: parsed.filter((m): m is SavedMachine => m !== null),
   });

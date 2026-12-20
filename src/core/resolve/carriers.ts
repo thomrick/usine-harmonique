@@ -1,10 +1,10 @@
 import type { GameEvent } from "../events";
 import { cellAt } from "../grid";
 import { isCarrier, type CarrierMachine, type CollectorMachine } from "../machines";
-import { matchesLevel } from "../notes";
-import type { LevelDefinition } from "../config/levels";
+import { matchesQuota } from "../notes";
 import type { MusicNoteToken } from "../types";
 import { currentLevel, type ItemSlot, type World } from "../world";
+import { countQuota, quotaOpen } from "./demand";
 
 /** Une particule peut-elle quitter sa case à ce tick ? (voir docs §3.3) */
 export function isReady(slot: ItemSlot, machine: CarrierMachine, tick: number): boolean {
@@ -41,30 +41,20 @@ export function absorb(
 
 /**
  * La particule `token` entre dans le Collecteur et rejoint le bloc central (COLLECT).
- * Si elle répond à une demande de forme, la progression avance ; une particule qui n'y répond pas
- * est livrée sans compter, sans pénalité. Pour un motif, la livraison est notée et jugée
+ * Si elle remplit une part ouverte de la demande (bonne forme, bonne note), elle compte ; sinon
+ * elle est livrée sans compter, sans pénalité. Pour un motif, la livraison est notée et jugée
  * en fin de tick, avec les autres livraisons du même tick (resolve/rhythm.ts).
  */
 export function deliverToHub(world: World, collector: CollectorMachine, token: MusicNoteToken, events: GameEvent[]): void {
   const { x, y } = collector;
   events.push({ type: "COLLECT", x, y, token });
   const level = currentLevel(world);
-  if (level?.pattern !== undefined) world.rhythm.delivered.push(token.shape);
-  if (!level || !matchesLevel(level, token, world.scale.intervals.length)) return;
-  advanceLevel(world, level, events);
-}
-
-/**
- * Un pas de plus vers la cible du niveau (GOAL_PROGRESS) ; à la cible, le niveau est terminé
- * (LEVEL_COMPLETE) et le suivant commence.
- */
-export function advanceLevel(world: World, level: LevelDefinition, events: GameEvent[]): void {
-  world.progress = Math.min(world.progress + 1, level.target);
-  events.push({ type: "GOAL_PROGRESS", levelId: level.id, progress: world.progress, target: level.target });
-  if (world.progress < level.target) return;
-  world.levelIndex += 1;
-  world.progress = 0;
-  world.rhythm.lastBeat = null;
-  const next = currentLevel(world);
-  events.push({ type: "LEVEL_COMPLETE", levelId: level.id, ...(next ? { nextLevelId: next.id } : {}) });
+  if (!level) return;
+  if (level.pattern !== undefined) {
+    world.rhythm.delivered.push(token.shape);
+    return;
+  }
+  const scaleLength = world.scale.intervals.length;
+  const index = level.quotas.findIndex((quota, i) => quotaOpen(world, level, i) && matchesQuota(quota, token, scaleLength));
+  if (index !== -1) countQuota(world, level, index, events);
 }

@@ -8,7 +8,7 @@
 - **Monde persistant :** un niveau est une **demande** du bloc central. Quand elle est remplie, le niveau suivant commence aussitôt, dans le même monde : les machines posées restent.
 - **L'usine tourne en permanence :** aucun bouton de lecture, de pause ou d'arrêt. Le navigateur n'autorisant l'audio qu'après un geste, l'horloge démarre au tout premier clic ou à la première touche, n'importe où sur la page. On construit et modifie l'usine pendant qu'elle tourne.
 - **Tempo :** 120 BPM par défaut (`WORLD_MAP.bpm`).
-- **Sauvegarde automatique** dans le `localStorage` (clé `usine-harmonique:save`) : toutes les 2 secondes si la partie a changé, et quand la page est masquée ou fermée. Elle garde les machines posées (type, position, orientation), les niveaux terminés et le niveau en cours (par leur id), la progression et les emplacements ouverts. Au chargement, on reprend au premier niveau non terminé : un niveau ajouté après la fin d'une partie lui est donc proposé. Elle ne garde ni les particules en circulation (l'usine les régénère), ni les Collecteurs (déduits des emplacements ouverts). Format versionné (`SAVE_VERSION`, actuellement 2 ; une sauvegarde v1 est migrée), vérifié au chargement par `core` (`src/core/save.ts`) : une sauvegarde invalide est ignorée, une machine qui n'a plus sa place est écartée. Le bouton « Nouvelle partie » (deux clics pour confirmer) efface la sauvegarde et repart d'un monde vide.
+- **Sauvegarde automatique** dans le `localStorage` (clé `usine-harmonique:save`) : toutes les 2 secondes si la partie a changé, et quand la page est masquée ou fermée. Elle garde les machines posées (type, position, orientation), les niveaux terminés et le niveau en cours (par leur id), la progression avec le détail par part (`counts`), la cadence des Sources et les emplacements ouverts. Au chargement, on reprend au premier niveau non terminé : un niveau ajouté après la fin d'une partie lui est donc proposé. Elle ne garde ni les particules en circulation (l'usine les régénère), ni les Collecteurs (déduits des emplacements ouverts). Format versionné (`SAVE_VERSION`, actuellement 2 ; une sauvegarde v1 est migrée), vérifié au chargement par `core` (`src/core/save.ts`) : une sauvegarde invalide est ignorée, une machine qui n'a plus sa place est écartée. Le bouton « Nouvelle partie » (deux clics pour confirmer) efface la sauvegarde et repart d'un monde vide.
 - **Forme = instrument** (voir [`01-music-system.md`](./01-music-system.md)) : cercle = guitare (mélodie), carré = basse (rythmique), triangle = charleston.
 
 ## 2. Les Machines du Niveau 1
@@ -19,70 +19,35 @@ Toutes les machines occupent 1 × 1 case. Le joueur pose et supprime les Sources
 | --- | --- | --- | --- |
 | **La Source** | Uniquement sur un gisement ; orientable. | Extrait la forme du gisement et émet une particule **Do** (`degree: 0`, la note de base) toutes les 4 ticks (une noire, `SOURCE_INTERVAL`) sur la case devant elle. Si cette case est occupée, elle garde la particule (voir [§3.2](#32-comportement-de-la-source-bloquée)). | Silencieuse. |
 | **Le Tapis Roulant** | Partout sauf sur le bloc central (gisements compris). | Déplace une particule d'une case par tick (1 double-croche). Une seule particule à la fois ; si la case suivante est bloquée, elle reste sur place (`BLOCKED`). | Silencieux. |
-| **Le Collecteur** | Déjà attaché à chaque emplacement **ouvert** du bloc central ; fixe, sans orientation. | Absorbe les particules qui entrent par n'importe quel côté et les livre au bloc central (`COLLECT`). Celles qui répondent à la demande font avancer le niveau (`GOAL_PROGRESS`) ; les autres sont livrées sans compter, **sans pénalité**. | Seule machine sonore : joue chaque particule reçue avec l'instrument de sa forme, sans effet. |
+| **Le Collecteur** | Déjà attaché à chaque emplacement **ouvert** du bloc central ; fixe, sans orientation. | Absorbe les particules qui entrent par n'importe quel côté et les livre au bloc central (`COLLECT`). Celles qui répondent à la demande font avancer le niveau (`GOAL_PROGRESS`, voir §2bis) ; les autres sont livrées sans compter, **sans pénalité** (sauf dans un motif, où un temps faux remet les parts à zéro). | Seule machine sonore : joue chaque particule reçue avec l'instrument de sa forme, sans effet. |
 
 Le Transpositeur, le Diviseur, le Fusionneur et le Boucleur restent implémentés et testés (voir §3.3 et [`04-levels-progression.md`](./04-levels-progression.md)), mais aucun niveau ne les propose pour l'instant.
 
-## 2bis. Le Niveau 1 : « Premiers Cercles »
+## 2bis. Les demandes du bloc central
 
-- **Demande :** livrer **20 cercles Do** au bloc central (`shape: "circle"`, `expectedNote: 0`, `target: 20`).
-- **Outils :** Source, Tapis (les Collecteurs sont déjà en place).
-- **Tempo :** 120 BPM, gamme Do Majeur Pentatonique (Do, Ré, Mi, Sol, La).
-- **Résolution :** poser une Source sur le gisement de cercles proche du bloc (centré en (38, 49)), la relier par des tapis à l'un des Collecteurs du bloc. Solution de référence (`tests/core/levels/level-1.test.ts`) : Source en (40, 49) vers la droite, tapis de (41, 49) à (44, 49), jusqu'au Collecteur en (45, 49) ; la 20ᵉ particule est livrée au tick 80, sans aucun `BLOCKED`.
-- **Contre-exemple testé :** une Source sur le gisement de carrés livre des carrés, qui s'entendent (basse) mais ne comptent pas.
-- **Fin :** `LEVEL_COMPLETE` est émis une seule fois, et le Niveau 2 commence aussitôt.
+Un niveau (`LevelDefinition`, `src/core/config/levels.ts`) demande une ou plusieurs **parts** (`quotas`) ; il est terminé quand toutes sont remplies. Les quatre niveaux construisent une seule usine, qui reste utile d'un niveau à l'autre.
 
-## 2ter. Le Niveau 2 : « Premier Rythme »
+- **Part d'une forme** (`shapes: ["triangle"]`, `count: 10`) : chaque particule de cette forme livrée compte, une à une, jusqu'au compte. Les notes ne comptent pas dans les niveaux actuels (une part peut encore exiger une note : `expectedNote`, `expectedChord`, `acceptedNotes`).
+- **Part d'une combinaison** (`shapes: ["triangle", "circle"]`) : plusieurs formes qui arrivent au bloc **au même tick**. Elle n'existe que dans un niveau à **motif**.
+- **Motif** (`pattern`), calé sur la mesure : sur le temps n de la partie (compté depuis le temps 1 ; un temps = une noire = 4 ticks), le bloc doit recevoir, en un seul tick, exactement les formes de `pattern[n % pattern.length]`. Les formes absentes du motif sont ignorées (elles jouent toujours). Un temps juste compte pour la part de sa combinaison, s'il y en a une ; un temps faux, manqué ou livré en deux ticks **remet toutes les parts à zéro** (`GOAL_PROGRESS` à 0) ; s'il livre le bon pas, il compte. Jugement en fin de tick : `src/core/resolve/rhythm.ts` ; comptage : `src/core/resolve/demand.ts`.
+- **Affichage :** le bloc montre une colonne par part (forme ou combinaison, compteur) et, pour un motif, ses pas en petit, celui du temps en cours en pleine lumière ; le panneau indique les temps de chaque forme.
 
-- **Demande :** livrer **30 triangles** au bloc central, **de n'importe quelle note** (`shape: "triangle"`, aucune attente de note, `target: 30`) : le triangle joue le charleston, qui n'a pas de hauteur.
-- **Outils :** Source, Tapis.
-- **Musique :** le monde est conservé, donc les cercles du Niveau 1 continuent d'arriver au bloc et de jouer la mélodie (ils ne comptent plus) ; le charleston vient s'ajouter par-dessus.
-- **Résolution :** poser une Source sur le gisement de triangles proche du bloc (centré en (62, 50)) et la relier à un Collecteur du côté droit. Solution de référence (`tests/core/levels/level-2.test.ts`), posée juste après celle du Niveau 1 : Source en (60, 50) vers la gauche, tapis de (59, 50) à (55, 50), jusqu'au Collecteur en (54, 50) ; le 30ᵉ triangle est livré 124 ticks après la pose (tick 205 de la partie), sans aucun `BLOCKED`.
-- **Contre-exemples testés :** cercles et carrés ne comptent pas ; un triangle compte quelle que soit sa note.
-- **Fin :** le Niveau 3 commence aussitôt.
-
-## 2quater. Le Niveau 3 : « Ligne de Basse »
-
-- **Demande :** livrer **20 carrés Do** au bloc central (`shape: "square"`, `expectedNote: 0`, `target: 20`). Contrairement au charleston, la basse a une hauteur : on demande la note de base d'une Source, comme au Niveau 1.
-- **Outils :** Source, Tapis.
-- **Musique :** mélodie (cercles), charleston (triangles) et basse (carrés) jouent ensemble.
-- **Résolution :** poser une Source sur le gisement de carrés au-dessus du bloc (centré en (50, 38)) et la relier à un Collecteur du côté haut. Solution de référence (`tests/core/levels/level-3.test.ts`), posée après celles des Niveaux 1 et 2 : Source en (50, 41) vers le bas, tapis de (50, 42) à (50, 44), jusqu'au Collecteur en (50, 45) ; le 20ᵉ carré est livré 81 ticks après la pose, sans aucun `BLOCKED`.
-- **Contre-exemples testés :** un carré d'une autre note, les cercles et les triangles ne comptent pas.
-- **Fin :** le Niveau 4 commence aussitôt.
-
-## 2quinquies. Cadence d'une Source
+## 2ter. Cadence d'une Source
 
 Une Source émet quand `tick % cadence === 0`. Le joueur règle la cadence d'une Source posée avec la touche **C** (sur la Source survolée) : **noire**, une particule à chaque temps (4 ticks, par défaut), ou **blanche**, un temps sur deux (8 ticks). Deux Sources de même cadence sont toujours en phase : on décale leurs arrivées par la longueur des tapis. Comme en solfège, l'icône de la Source est pleine à la noire et évidée à la blanche. La cadence est sauvegardée (champ `interval` optionnel d'une Source). Action core : `Simulation.cycleCadence(x, y)` ; refusée sur une case vide ou une autre machine.
 
-## 2sexies. Demandes de motif (Niveaux 4 à 6)
+## 2quater. Les niveaux
 
-Les Niveaux 4 à 6 construisent le rythme pas à pas : d'abord arriver ensemble, puis tomber sur le bon temps, puis combiner.
+Chaque solution de référence (`tests/core/levels/level-N.test.ts`) part de l'usine laissée par les précédentes et n'y ajoute que le nécessaire, sans aucun `BLOCKED`.
 
-- **Motif calé sur la mesure :** sur le temps n de la partie (compté depuis le temps 1, un temps = une noire = 4 ticks), le bloc central doit recevoir, **en un seul tick**, exactement les formes de `pattern[n % pattern.length]`. Les pas tombent donc toujours sur les mêmes temps de la mesure (pas 0 sur les temps 1 et 3 pour un motif de deux pas).
-- **Formes ignorées :** les formes absentes du motif sont livrées et jouent, sans effet sur la série. Le monde étant conservé, les lignes des niveaux précédents n'ont pas à être démontées.
-- **Série :** `target` compte les temps réussis d'affilée. Un temps faux, manqué ou livré en deux ticks remet la série à zéro (`GOAL_PROGRESS` à 0) ; s'il livre le bon pas, une nouvelle série commence à 1. Après un chargement, la série sauvegardée reprend si le temps suivant est juste. Les notes ne comptent pas.
-- **Jugement :** `src/core/resolve/rhythm.ts`, en fin de tick, sur toutes les livraisons du tick.
-- **HUD :** le bloc affiche les pas du motif, celui du temps en cours en pleine lumière ; le panneau indique les temps de chaque pas.
+| Niveau | Demande | Ce qu'il apprend | Solution de référence |
+| --- | --- | --- | --- |
+| 1 « Premier Rythme » (`rythme`) | 10 triangles | Extraire et relier : Source sur un gisement, tapis jusqu'à un Collecteur. | Source sur les triangles en (60, 50), 5 tapis jusqu'au Collecteur (54, 50). Terminé 41 ticks après la pose. |
+| 2 « Mélodie » (`melodie`) | 10 triangles et 10 cercles | Plusieurs lignes en même temps ; la ligne du Niveau 1 remplit déjà sa part. | Source sur les cercles en (39, 49), 5 tapis jusqu'au Collecteur (45, 49), comme les triangles. Terminé 43 ticks après la pose. |
+| 3 « Contretemps » (`contretemps`) | 10 triangle + cercle ; motif : triangle sur tous les temps, cercle avec lui sur les temps 2 et 4 | Arriver ensemble (lignes de même longueur) et un temps sur deux (cadence). | Une seule action : la Source des cercles passe à la blanche (C). Sa ligne a déjà la longueur de celle des triangles ; elle tombe sur les temps 2 et 4. Terminé 79 ticks après. |
+| 4 « Le Groove » (`groove`) | 10 triangle + carré et 10 triangle + cercle ; motif : triangle sur tous les temps, carré sur les temps 1 et 3, cercle sur les temps 2 et 4 | Choisir le temps d'une ligne à la blanche : 4 tapis de plus la décalent d'un temps. | Source sur les carrés en (50, 35), à la blanche, 9 tapis jusqu'au Collecteur (50, 45) : un temps de plus que les autres lignes, donc les temps 1 et 3. Terminé 83 ticks après la pose. |
 
-### Niveau 4 « Cercle et Charleston »
-
-- **Motif :** triangle + cercle **à chaque temps** (`pattern: [["triangle", "circle"]]`), 16 temps d'affilée.
-- **Notion :** arriver ensemble, c'est avoir des lignes de même longueur (deux Sources de même cadence sont en phase). Les carrés du Niveau 3 sont ignorés.
-- **Solution de référence** (`tests/core/levels/level-4.test.ts`), à partir du monde des Niveaux 1 à 3 : la ligne des cercles (4 tapis) recule d'une case (Source en (39, 49), 5 tapis), comme celle des triangles. Niveau terminé 65 ticks après le changement, sans `BLOCKED`.
-
-### Niveau 5 « Contretemps »
-
-- **Motif :** triangle seul sur les **temps 1 et 3**, triangle + carré sur les **temps 2 et 4** (`pattern: [["triangle"], ["triangle", "square"]]`), 16 temps d'affilée.
-- **Notion :** la cadence (§2quinquies) met le carré un temps sur deux ; la longueur de sa ligne choisit lequel : 4 tapis de plus ou de moins font passer des temps 1 et 3 aux temps 2 et 4. Les cercles sont ignorés.
-- **Solution de référence** (`level-5.test.ts`) : Source des carrés déplacée en (50, 39), 5 tapis, à la blanche. Niveau terminé 67 ticks après le changement, sans `BLOCKED`.
-- **Contre-exemples testés :** des carrés à chaque temps, ou à la blanche sur les temps 1 et 3, ne font pas de série.
-
-### Niveau 6 « Le Groove »
-
-- **Motif :** triangle + cercle sur les temps 1 et 3, triangle + carré sur les temps 2 et 4, 16 temps d'affilée.
-- **Notion :** réunir les deux niveaux précédents : cercles et carrés à la blanche, sur des temps opposés.
-- **Solution de référence** (`level-6.test.ts`) : Source des cercles déplacée en (35, 49), 9 tapis (un temps de plus que les carrés), à la blanche. Niveau terminé 63 ticks après le changement, sans `BLOCKED`.
-- **Fin :** c'est pour l'instant le dernier niveau : l'usine passe ensuite en **écoute libre** (les livraisons continuent et jouent, sans demande).
+Contre-exemples testés : au Niveau 1, cercles et carrés ne comptent pas, un triangle compte quelle que soit sa note ; au Niveau 3, des cercles à chaque temps ou sur les temps 1 et 3 ne comptent pas, les carrés sont ignorés ; au Niveau 4, sans ligne de carrés, la part triangle + carré reste vide. Après le Niveau 4, l'usine passe en **écoute libre** : les livraisons continuent et jouent, sans demande.
 
 ## 3. Spécifications de Simulation (`src/core/`) pour éviter les bugs
 
@@ -104,7 +69,7 @@ export type GameEvent =
   | { type: 'MOVE'; fromX: number; fromY: number; toX: number; toY: number; token: MusicNoteToken }
   | { type: 'TRANSPOSE'; x: number; y: number; token: MusicNoteToken }
   | { type: 'COLLECT'; x: number; y: number; token: MusicNoteToken }
-  | { type: 'GOAL_PROGRESS'; levelId: string; progress: number; target: number }
+  | { type: 'GOAL_PROGRESS'; levelId: string; progress: number; target: number; counts: number[] }
   | { type: 'LEVEL_COMPLETE'; levelId: string; nextLevelId?: string }
   | { type: 'BLOCKED'; x: number; y: number; token: MusicNoteToken };
 ```
@@ -116,7 +81,7 @@ export type GameEvent =
 | `MOVE` | Une particule passe d'une case à une autre (tapis → tapis, tapis → transpositeur, etc.). | `from` → `to`. |
 | `TRANSPOSE` | Le Transpositeur applique `degree + 1` (tick de traitement, voir §3.3). `token` porte le degré **après** transposition. | Case du Transpositeur. |
 | `COLLECT` | Le Collecteur absorbe une particule et la livre au bloc central (toujours, qu'elle compte ou non). C'est le seul événement sonore. | Case du Collecteur. |
-| `GOAL_PROGRESS` | La particule livrée répond à la demande du niveau (bonne forme, bonne note en [index absolu](./04-levels-progression.md#index-absolu-dune-note)). `progress` = particules valides livrées (cumulées, jamais remises à 0). Émis juste après le `COLLECT`. | — |
+| `GOAL_PROGRESS` | La demande avance : une particule remplit une part d'une forme (émis juste après son `COLLECT`), ou un temps juste remplit une part de combinaison (émis en fin de tick). Aussi émis avec `progress: 0` quand un motif cassé remet les parts à zéro. `progress` = total compté sur `target` ; `counts` = détail par part, dans l'ordre de `quotas`. | — |
 | `LEVEL_COMPLETE` | La demande est remplie, une seule fois. Le niveau `nextLevelId` commence aussitôt (absent : écoute libre). | — |
 | `BLOCKED` | Une particule n'a pas pu avancer ce tick (sur un tapis, un transpositeur **ou une Source**, voir §3.2). | Case de la machine qui retient la particule. |
 

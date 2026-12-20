@@ -104,7 +104,7 @@ export class Stage {
           this.hub?.pulse();
           break;
         case "GOAL_PROGRESS":
-          this.hub?.setProgress(event.progress);
+          this.hub?.setCounts(event.counts);
           break;
         case "LEVEL_COMPLETE":
           this.hub?.nextLevel(event.nextLevelId);
