@@ -35,3 +35,28 @@ kbd { font: 11px ui-monospace, monospace; padding: 1px 5px; border-radius: 4px; 
 .goal .count.done { color: #4ade80; opacity: 1; }
 .objective .hint { max-width: 300px; font-size: 12px; opacity: 0.65; margin-top: 4px; }
 button.danger { border-color: #ef4444; background: #450a0a; }
+
+/* Menu d'accueil : synthwave douce, par-dessus le jeu. */
+.home {
+  position: fixed; inset: 0; z-index: 20; display: grid; place-items: center;
+  background:
+    linear-gradient(transparent 62%, #ff7ac61a 62%),
+    repeating-linear-gradient(90deg, #ff7ac614 0 1px, transparent 1px 48px),
+    radial-gradient(ellipse at 50% 120%, #ff8a5c55, transparent 60%),
+    linear-gradient(#1a1036, #2b1650 55%, #3a1a5c);
+}
+.home-card { text-align: center; color: #f6e9ff; padding: 40px 56px; border-radius: 20px; background: #170d2fcc; border: 1px solid #ff7ac655; box-shadow: 0 0 60px #ff7ac633; }
+.home-kicker { margin: 0; letter-spacing: 8px; color: #ffb37a; }
+.home h2 { margin: 8px 0 4px; font-size: 42px; font-family: ui-monospace, "SF Mono", Menlo, monospace; color: #ffd6f0; text-shadow: 0 0 18px #ff7ac6aa, 3px 3px 0 #5b2a86; }
+.home-tagline { margin: 0 0 24px; color: #cdb8f0; }
+.home-actions { display: flex; gap: 12px; justify-content: center; }
+.home-actions button { font-size: 16px; padding: 10px 20px; border-radius: 10px; }
+.home-actions .primary { background: #ff7ac6; border-color: #ff7ac6; color: #1a1036; font-weight: 700; }
+.home-track { margin: 16px 0 0; font-size: 13px; color: #a98fd6; }
+.home-eq { display: flex; gap: 4px; justify-content: center; align-items: flex-end; height: 28px; margin-top: 14px; }
+.home-eq span { width: 6px; height: 4px; border-radius: 2px; background: #ffb37a; opacity: 0.5; }
+.home.listening .home-eq span { animation: home-eq 0.6s ease-in-out infinite alternate; opacity: 1; }
+.home.listening .home-eq span:nth-child(3n) { animation-duration: 0.45s; background: #ff7ac6; }
+.home.listening .home-eq span:nth-child(3n + 1) { animation-duration: 0.75s; background: #8ad8ff; }
+@keyframes home-eq { from { height: 4px; } to { height: 28px; } }
+.home-actions .primary:hover:not(:disabled) { background: #ff99d4; }

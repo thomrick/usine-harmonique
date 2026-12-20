@@ -1,13 +1,15 @@
 import { AudioSystem } from "./audio/audio-system";
-import { levelTarget, machineAt, Simulation, tickDurationSeconds, type LevelDefinition, type Shape } from "./core";
+import { ThemePlayer } from "./audio/theme-player";
+import { levelTarget, machineAt, Simulation, THEME, tickDurationSeconds, type LevelDefinition, type Shape } from "./core";
 import { noteColor } from "./render/palette";
 import { Stage } from "./render/stage";
+import { mountHomeMenu } from "./ui/home-menu";
 import { Hud, type LevelGoal } from "./ui/hud";
-import { PlacementController } from "./ui/placement";
-import { Toolbar } from "./ui/toolbar";
-import { mountTempo, startOnFirstGesture } from "./ui/autostart";
 import { mountNewGameButton } from "./ui/new-game";
+import { PlacementController } from "./ui/placement";
 import { saveStorage } from "./ui/save-storage";
+import { mountTempo } from "./ui/tempo";
+import { Toolbar } from "./ui/toolbar";
 
 function requireElement(id: string): HTMLElement {
   const el = document.getElementById(id);
@@ -112,7 +114,14 @@ async function boot(): Promise<void> {
     saveStorage.clear();
     window.location.reload();
   });
-  startOnFirstGesture(() => audio.start());
+  // Menu d'accueil : on y écoute le thème ; l'usine démarre en le quittant (« Jouer »).
+  const theme = new ThemePlayer(THEME);
+  mountHomeMenu(document.body, {
+    themeTitle: THEME.title,
+    listen: () => theme.play(),
+    stopListening: () => theme.stop(),
+    play: () => audio.start(),
+  });
 
   const placement = new PlacementController(
     toolbar,

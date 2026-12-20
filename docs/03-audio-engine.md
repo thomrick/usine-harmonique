@@ -51,5 +51,27 @@ export interface ScaleConfig {
 ---
 
 ## 5. Cycle de Vie Audio (Navigateur)
-- **Démarrage automatique** : `await Tone.start()` puis `Tone.Transport.start()` au tout premier geste de l'utilisateur (clic ou touche, n'importe où), sans bouton.
+- **Menu d'accueil** : le jeu s'ouvre sur un menu. « Écouter le thème » lance le thème du jeu (§6) ; « Jouer » l'arrête, ferme le menu et démarre l'usine : `await Tone.start()` puis l'horloge maître sur un Transport remis à zéro. Chaque bouton est le geste que le navigateur exige pour l'audio.
 - **Ni pause ni arrêt** : une fois lancée, l'horloge maître tourne en continu (120 BPM par défaut) ; le joueur construit pendant que l'usine joue.
+
+## 6. Le thème du jeu : « Veilleuse »
+
+La musique du jeu, écoutable dans le menu d'accueil, et à terme **ce que l'usine doit reproduire** : les niveaux seront reconstruits pour la rejouer pièce par pièce.
+
+- **Style** : synthwave 8 bits douce, 100 BPM, 16 mesures en boucle (~38 s). Grille Do – La m – Mi m – Sol (Mi m sans Si, Sol sus2) : toutes les hauteurs restent dans la gamme du jeu, Do majeur pentatonique, pour être reproductibles par l'usine (vérifié par les tests).
+- **Structure** : mesures 1-4, intro (nappe, arpège, basse tenue ; charleston dès la 3) ; 5-8, thème A avec batterie et basse en octaves ; 9-12, thème B une octave plus haut ; 13-16, thème A résolu sur Do, roulement de caisse claire.
+- **Partition** (`src/core/config/theme.ts`, format dans `src/core/song.ts`) : données pures, une case par double-croche comme les ticks de la simulation. Chaque piste s'écrit mesure par mesure, 16 cases séparées par des espaces : une hauteur (« E5 », « x » pour la batterie) commence une note, « - » la prolonge, « . » est un silence. Arpège, nappe et basse sont générés à partir de la grille d'accords.
+- **Voix** (`src/audio/theme-voices.ts`), à la manière d'une console 8 bits :
+
+| Voix | Instrument | Forme du jeu (à terme) |
+| --- | --- | --- |
+| `lead` (mélodie) | Onde carrée (pulse 30 %), léger écho en croche pointée | Cercle |
+| `arp` (arpège) | Onde carrée fine (pulse 12,5 %), en doubles-croches | — |
+| `pad` (nappe) | Onde triangle, attaque lente | — |
+| `bass` (basse) | Onde triangle, octaves en croches | Carré |
+| `kick` | MembraneSynth | — |
+| `snare` | Bruit blanc court | — |
+| `hat` (charleston) | Bruit blanc filtré (passe-haut 7 kHz), très court | Triangle |
+
+- **Lecture** (`src/audio/theme-player.ts`) : une `Tone.Part` en boucle par piste sur le Transport, à 100 BPM. À l'arrêt, parts et instruments sont libérés et le Transport vidé (`cancel`) et remis à zéro, pour laisser la place à l'horloge de l'usine (120 BPM).
+
