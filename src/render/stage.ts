@@ -13,7 +13,7 @@ import { PreviewView, type Preview } from "./preview-view";
 import { SourceLabels } from "./source-labels";
 import { directionOffset } from "./shapes";
 import { TokenView } from "./token-view";
-import { TouchGestures, type CellPointerEvent } from "./touch-gestures";
+import { bindTouch, TouchGestures, type CellPointerEvent } from "./touch-gestures";
 
 /**
  * Scène PixiJS : la carte est dessinée une fois dans le repère du monde, et la caméra
@@ -162,10 +162,12 @@ export class Stage {
       const local = this.scene.toLocal(at);
       return pointToCell(this.layout, local.x, local.y, this.world);
     };
-    // Au doigt : gestes (un doigt pose, deux doigts déplacent et zooment).
+    // Au doigt : gestes (un doigt pose, deux doigts déplacent et zooment), lus directement sur le DOM :
+    // PixiJS ne transmet pas `pointercancel`, et un doigt annulé par le navigateur resterait « posé ».
     const touch = new TouchGestures(this.camera, () => this.app.screen, (phase, at) => this.pointerListener?.({ phase, cell: cellAt(at), button: 0 }), () => this.oneFingerPan);
+    bindTouch(this.app.canvas, touch);
     const emit = (phase: CellPointerEvent["phase"]) => (e: FederatedPointerEvent) => {
-      if (e.pointerType === "touch") return touch.handle(phase, e.pointerId, { x: e.global.x, y: e.global.y });
+      if (e.pointerType === "touch") return;
       if (this.controls?.pointer(phase, e)) return;
       this.pointerListener?.({ phase, cell: cellAt(e.global), button: e.button });
     };
@@ -173,7 +175,6 @@ export class Stage {
     stage.on("pointermove", emit("move"));
     stage.on("pointerup", emit("up"));
     stage.on("pointerupoutside", emit("up"));
-    stage.on("pointercancel", emit("up"));
     // Le pointeur quitte la carte (vers le HUD) : plus de case survolée.
     this.app.canvas.addEventListener("pointerleave", (e) => e.pointerType !== "touch" && this.pointerListener?.({ phase: "move", cell: null, button: -1 }));
   }
