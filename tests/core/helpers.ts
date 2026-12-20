@@ -70,3 +70,13 @@ export function buildLevel1(sim: Simulation): void {
   mustPlace(sim, "source", 40, 49);
   placeRow(sim, "belt", 41, 44, 49);
 }
+
+/**
+ * Solution de référence du Niveau 2, ajoutée à celle du Niveau 1 (le monde est conservé) :
+ * Source sur le gisement de triangles en (60, 50) vers la gauche, tapis jusqu'au Collecteur
+ * déjà attaché en (54, 50), côté droit du bloc.
+ */
+export function buildLevel2(sim: Simulation): void {
+  mustPlace(sim, "source", 60, 50, "LEFT");
+  placeRow(sim, "belt", 55, 59, 50, "LEFT");
+}

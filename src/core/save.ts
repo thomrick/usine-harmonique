@@ -4,8 +4,12 @@ import { createCarrier, type Machine, type PlaceableKind } from "./machines";
 import { fail, ok, type Result } from "./result";
 import { attachCollectors, createSource, depositAt, machineAt, type World } from "./world";
 
-/** Version du format : à incrémenter si la structure change. */
-export const SAVE_VERSION = 1;
+/**
+ * Version du format : à incrémenter si la structure change.
+ * v1 → v2 : liste des niveaux terminés, pour qu'un niveau ajouté plus tard soit proposé
+ * à une partie qui avait fini tous les niveaux de l'époque.
+ */
+export const SAVE_VERSION = 2;
 
 export interface SavedMachine {
   readonly kind: PlaceableKind;
@@ -16,14 +20,17 @@ export interface SavedMachine {
 
 /**
  * Sauvegarde d'une partie, au format JSON. On garde ce que le joueur a construit et gagné :
- * machines posées, niveau en cours (par id, pour survivre aux changements de la liste),
- * progression et emplacements ouverts. Les particules en circulation ne sont pas gardées :
+ * machines posées, niveaux terminés et niveau en cours (par id, pour survivre aux changements
+ * de la liste), progression et emplacements ouverts. Les particules en circulation ne sont pas gardées :
  * l'usine les régénère en quelques temps. Les Collecteurs se déduisent des emplacements ouverts.
  */
 export interface SaveData {
   readonly version: typeof SAVE_VERSION;
-  /** Niveau en cours ; null une fois tous les niveaux terminés. */
+  /** Ids des niveaux terminés. */
+  readonly completed: readonly string[];
+  /** Niveau en cours au moment de la sauvegarde ; null en écoute libre. */
   readonly levelId: string | null;
+  /** Progression du niveau `levelId`. */
   readonly progress: number;
   readonly openSlotsPerSide: number;
   readonly machines: readonly SavedMachine[];
@@ -38,6 +45,7 @@ export function serializeWorld(world: World): SaveData {
   }
   return {
     version: SAVE_VERSION,
+    completed: world.levels.slice(0, world.levelIndex).map((level) => level.id),
     levelId: world.levels[world.levelIndex]?.id ?? null,
     progress: world.progress,
     openSlotsPerSide: world.openSlotsPerSide,
@@ -59,13 +67,15 @@ export interface RestoreReport {
 export function restoreWorld(world: World, data: unknown): Result<RestoreReport> {
   const save = parseSave(data);
   if (!save.ok) return save;
-  const { levelId, progress, openSlotsPerSide, machines } = save.value;
+  const { completed, levelId, progress, openSlotsPerSide, machines } = save.value;
 
-  const levelIndex = levelId === null ? world.levels.length : world.levels.findIndex((l) => l.id === levelId);
-  if (levelIndex >= 0) {
-    world.levelIndex = levelIndex;
-    world.progress = Math.min(progress, world.levels[levelIndex]?.target ?? 0);
-  }
+  // Premier niveau non terminé, dans l'ordre de la liste actuelle ; sa progression n'est
+  // reprise que s'il était déjà le niveau en cours.
+  const done = new Set(completed);
+  const index = world.levels.findIndex((level) => !done.has(level.id));
+  world.levelIndex = index === -1 ? world.levels.length : index;
+  const level = world.levels[world.levelIndex];
+  world.progress = level && level.id === levelId ? Math.min(progress, level.target) : 0;
   if (world.hub) {
     world.openSlotsPerSide = Math.min(world.hub.size, Math.max(world.openSlotsPerSide, openSlotsPerSide));
     attachCollectors(world);
@@ -102,18 +112,31 @@ function parseMachine(value: unknown): SavedMachine | null {
   return { kind: kind as PlaceableKind, x: x as number, y: y as number, dir: dir as Direction };
 }
 
-/** Vérifie la structure d'une sauvegarde lue depuis le stockage. */
+/** Niveaux de la version 1, où la fin de partie (`levelId: null`) voulait dire « Niveau 1 terminé ». */
+const V1_LEVELS = ["level-1"];
+
+/** Niveaux terminés d'une sauvegarde v1, déduits du niveau en cours. */
+function migrateV1(levelId: unknown): unknown {
+  if (levelId === null) return V1_LEVELS;
+  const index = V1_LEVELS.indexOf(String(levelId));
+  return index === -1 ? [] : V1_LEVELS.slice(0, index);
+}
+
+/** Vérifie la structure d'une sauvegarde lue depuis le stockage (v1 migrée en v2). */
 export function parseSave(data: unknown): Result<SaveData> {
   if (!isRecord(data)) return fail("Sauvegarde illisible");
-  if (data.version !== SAVE_VERSION) return fail(`Version de sauvegarde inconnue : ${String(data.version)}`);
+  if (data.version !== SAVE_VERSION && data.version !== 1) return fail(`Version de sauvegarde inconnue : ${String(data.version)}`);
   const { levelId, progress, openSlotsPerSide, machines } = data;
+  const completed = data.version === 1 ? migrateV1(levelId) : data.completed;
   if (levelId !== null && typeof levelId !== "string") return fail("Sauvegarde invalide : niveau");
+  if (!Array.isArray(completed) || !completed.every((id) => typeof id === "string")) return fail("Sauvegarde invalide : niveaux terminés");
   if (!isCount(progress) || !isCount(openSlotsPerSide)) return fail("Sauvegarde invalide : progression");
   if (!Array.isArray(machines)) return fail("Sauvegarde invalide : machines");
   const parsed = machines.map(parseMachine);
   if (parsed.some((m) => m === null)) return fail("Sauvegarde invalide : machine");
   return ok({
     version: SAVE_VERSION,
+    completed: completed as string[],
     levelId,
     progress,
     openSlotsPerSide,

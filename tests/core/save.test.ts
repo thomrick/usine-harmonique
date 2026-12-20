@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { machineAt, SAVE_VERSION, Simulation } from "../../src/core";
-import { buildLevel1, mustPlace, ofType, run, testLevel, makeSetup } from "./helpers";
+import { buildLevel1, buildLevel2, makeSetup, mustPlace, ofType, run, testLevel } from "./helpers";
 
 /** Aller-retour JSON, comme dans le localStorage. */
 const throughJson = (sim: Simulation): unknown => JSON.parse(JSON.stringify(sim.save()));
@@ -11,7 +11,7 @@ describe("Sauvegarde de la partie", () => {
     buildLevel1(sim);
     run(sim, 30);
     const save = sim.save();
-    expect(save).toMatchObject({ version: SAVE_VERSION, levelId: "level-1", progress: 7, openSlotsPerSide: 4 });
+    expect(save).toMatchObject({ version: SAVE_VERSION, completed: [], levelId: "level-1", progress: 7, openSlotsPerSide: 4 });
     expect(save.machines).toEqual([
       { kind: "source", x: 40, y: 49, dir: "RIGHT" },
       { kind: "belt", x: 41, y: 49, dir: "RIGHT" },
@@ -34,23 +34,44 @@ describe("Sauvegarde de la partie", () => {
     expect(machineAt(second.world, 45, 49)?.kind).toBe("collector");
     const ticks = run(second, 60);
     expect(ofType(ticks.flat(), "LEVEL_COMPLETE")).toHaveLength(1);
-    expect(second.completed).toBe(true);
+    expect(second.level?.id).toBe("level-2");
   });
 
-  it("garde la fin de partie (écoute libre)", () => {
+  it("garde les niveaux terminés et la fin de partie (écoute libre)", () => {
     const sim = new Simulation();
     buildLevel1(sim);
     run(sim, 81);
+    expect(sim.save()).toMatchObject({ completed: ["level-1"], levelId: "level-2", progress: 0 });
+    buildLevel2(sim);
+    run(sim, 130);
+    expect(sim.save()).toMatchObject({ completed: ["level-1", "level-2"], levelId: null });
     const loaded = new Simulation();
     loaded.load(throughJson(sim));
-    expect(sim.save().levelId).toBeNull();
     expect(loaded.completed).toBe(true);
+  });
+
+  it("propose un niveau ajouté après la fin d'une partie sauvegardée", () => {
+    const sim = new Simulation();
+    const data = { version: SAVE_VERSION, completed: ["level-1"], levelId: null, progress: 0, openSlotsPerSide: 4, machines: [] };
+    expect(sim.load(data).ok).toBe(true);
+    expect(sim.level?.id).toBe("level-2");
+  });
+
+  it("migre une sauvegarde v1 : la fin de partie d'alors (Niveau 1 terminé) mène au Niveau 2", () => {
+    const v1 = (levelId: string | null, progress: number) => ({ version: 1, levelId, progress, openSlotsPerSide: 4, machines: [] });
+    const finished = new Simulation();
+    expect(finished.load(v1(null, 0)).ok).toBe(true);
+    expect([finished.level?.id, finished.world.progress]).toEqual(["level-2", 0]);
+    const ongoing = new Simulation();
+    expect(ongoing.load(v1("level-1", 5)).ok).toBe(true);
+    expect([ongoing.level?.id, ongoing.world.progress]).toEqual(["level-1", 5]);
   });
 
   it("ignore les machines qui n'ont plus leur place, sans refuser le reste", () => {
     const sim = new Simulation();
     const data = {
       version: SAVE_VERSION,
+      completed: [],
       levelId: "level-1",
       progress: 3,
       openSlotsPerSide: 4,
@@ -69,7 +90,9 @@ describe("Sauvegarde de la partie", () => {
 
   it("refuse une sauvegarde corrompue ou d'une autre version, sans toucher au monde", () => {
     for (const data of [null, "texte", { version: 99 }, { version: SAVE_VERSION, levelId: 3 }, {
-      version: SAVE_VERSION, levelId: null, progress: 0, openSlotsPerSide: 4, machines: [{ kind: "collector", x: 0, y: 0, dir: "UP" }],
+      version: SAVE_VERSION, completed: [], levelId: null, progress: 0, openSlotsPerSide: 4, machines: [{ kind: "collector", x: 0, y: 0, dir: "UP" }],
+    }, {
+      version: SAVE_VERSION, completed: [3], levelId: null, progress: 0, openSlotsPerSide: 4, machines: [],
     }]) {
       const sim = new Simulation();
       const before = sim.world.version;

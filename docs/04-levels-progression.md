@@ -1,6 +1,6 @@
 # Progression des Niveaux — L'Usine Harmonique
 
-> **⏸ Niveaux 2 à 5 en pause (décembre 2026, décision n° 23).** Le jeu est passé à un monde persistant de 100 × 100 cases avec gisements et bloc central (voir [`02-mvp-specs.md`](./02-mvp-specs.md)). Seul le Niveau 1 « Premiers Cercles » est jouable. Les niveaux ci-dessous décrivent l'ancien modèle (Sources et Collecteurs fixes, une attente par Collecteur, `beatPeriod`, `minEchoes`, `stableTicks`, `COLLECT_SUCCESS` / `COLLECT_FAIL`) : ils seront repris comme des demandes du bloc central. Les spécifications du Diviseur, du Fusionneur et du Boucleur restent valides et implémentées.
+> **⏸ Anciens Niveaux 2 à 5 en pause (décembre 2026, décisions n° 23 et 34).** Le jeu est passé à un monde persistant de 100 × 100 cases avec gisements et bloc central (voir [`02-mvp-specs.md`](./02-mvp-specs.md)). Les niveaux jouables sont le Niveau 1 « Premiers Cercles » et le Niveau 2 « Premier Rythme », spécifiés dans `02-mvp-specs.md`. Les niveaux ci-dessous décrivent l'ancien modèle (Sources et Collecteurs fixes, une attente par Collecteur, `beatPeriod`, `minEchoes`, `stableTicks`, `COLLECT_SUCCESS` / `COLLECT_FAIL`) : ils seront repris comme des demandes du bloc central. Les spécifications du Diviseur, du Fusionneur et du Boucleur restent valides et implémentées.
 
 Après le Niveau 1 « Premier Accord » (voir [`02-mvp-specs.md`](./02-mvp-specs.md)), chaque niveau introduit **une nouvelle machine** qui enrichit à la fois le vocabulaire musical et les mécaniques d'automatisation. Le Niveau 5 sert d'examen et combine les 7 machines.
 
@@ -252,7 +252,7 @@ Le Diviseur et le Boucleur traitent un Accord comme une particule ordinaire.
 
 ## Journal des décisions
 
-Écarts relevés dans les consignes initiales et décisions prises (décembre 2026 ; n° 11 à 14 : implémentation du Niveau 4 ; n° 15 à 20 : Niveau 5 ; n° 21 : révision du Niveau 4 ; n° 22 : refonte du son ; n° 23 à 28 : monde persistant ; n° 29 à 33 : révision).
+Écarts relevés dans les consignes initiales et décisions prises (décembre 2026 ; n° 11 à 14 : implémentation du Niveau 4 ; n° 15 à 20 : Niveau 5 ; n° 21 : révision du Niveau 4 ; n° 22 : refonte du son ; n° 23 à 28 : monde persistant ; n° 29 à 33 : révision ; n° 34 et 35 : Niveau 2).
 
 | # | Point relevé | Décision |
 | --- | --- | --- |
@@ -289,3 +289,5 @@ Le Diviseur et le Boucleur traitent un Accord comme une particule ordinaire.
 | 31 | Collecteurs posés par le joueur (n° 25). | **Les Collecteurs sont déjà attachés** à chaque emplacement ouvert du bloc (16 au départ) et ne peuvent être ni posés, ni tournés, ni supprimés. Ouvrir des emplacements en attachera de nouveaux. Les emplacements verrouillés restent vides et interdits à toute machine. |
 | 32 | Bouton « Lancer l'usine » (n° 29). | Retiré : l'usine tourne en permanence. L'horloge démarre au tout premier clic ou à la première touche, seule contrainte imposée par l'audio du navigateur. |
 | 33 | Monde persistant mais perdu au rechargement de la page (n° 28). | Sauvegarde automatique dans le `localStorage` : machines, niveau, progression, emplacements ouverts ; pas les particules en circulation. Bouton « Nouvelle partie » à double clic de confirmation (pas de boîte de dialogue du navigateur). |
+| 34 | Nouveau Niveau 2 : collecter des triangles. | « Premier Rythme » : **30 triangles de n'importe quelle note** (le charleston n'a pas de hauteur ; nouvelle attente « aucune note imposée »). Outils inchangés (Source, Tapis). Il remplace l'ancien Niveau 2 « Contrepoint », qui rejoint les niveaux en pause. Cible choisie à 30 (20 au Niveau 1). |
+| 35 | Une sauvegarde en écoute libre (`levelId: null`) aurait sauté un niveau ajouté plus tard. | Sauvegarde v2 : liste des niveaux terminés ; on reprend au premier niveau non terminé. Une sauvegarde v1 est migrée (sa fin de partie voulait dire « Niveau 1 terminé »). |

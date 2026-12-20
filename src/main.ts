@@ -70,9 +70,11 @@ async function boot(): Promise<void> {
   await stage.init(requireElement("stage"));
 
   const goalOf = (level: LevelDefinition, i: number): LevelGoal => {
-    const notes = expectedNotes(level).map(
-      (n) => `<span class="note" style="--note:${toCssColor(noteColor(n, scale.intervals.length))}">${SHAPE_GLYPHS[level.shape]} ${noteLabel(n, scale)}</span>`,
-    );
+    const glyph = (note: number, label: string) =>
+      `<span class="note" style="--note:${toCssColor(noteColor(note, scale.intervals.length))}">${SHAPE_GLYPHS[level.shape]}${label}</span>`;
+    // Sans note imposée (charleston), seule la forme compte : elle s'affiche dans la couleur du Do émis.
+    const expected = expectedNotes(level);
+    const notes = expected.length > 0 ? expected.map((n) => glyph(n, ` ${noteLabel(n, scale)}`)) : [glyph(0, "")];
     return {
       id: level.id,
       label: `Niveau ${i + 1} : ${level.name}`,

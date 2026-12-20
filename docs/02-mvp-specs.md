@@ -8,7 +8,7 @@
 - **Monde persistant :** un niveau est une **demande** du bloc central. Quand elle est remplie, le niveau suivant commence aussitôt, dans le même monde : les machines posées restent.
 - **L'usine tourne en permanence :** aucun bouton de lecture, de pause ou d'arrêt. Le navigateur n'autorisant l'audio qu'après un geste, l'horloge démarre au tout premier clic ou à la première touche, n'importe où sur la page. On construit et modifie l'usine pendant qu'elle tourne.
 - **Tempo :** 120 BPM par défaut (`WORLD_MAP.bpm`).
-- **Sauvegarde automatique** dans le `localStorage` (clé `usine-harmonique:save`) : toutes les 2 secondes si la partie a changé, et quand la page est masquée ou fermée. Elle garde les machines posées (type, position, orientation), le niveau en cours (par son id), la progression et les emplacements ouverts. Elle ne garde ni les particules en circulation (l'usine les régénère), ni les Collecteurs (déduits des emplacements ouverts). Format versionné (`SAVE_VERSION`), vérifié au chargement par `core` (`src/core/save.ts`) : une sauvegarde invalide est ignorée, une machine qui n'a plus sa place est écartée. Le bouton « Nouvelle partie » (deux clics pour confirmer) efface la sauvegarde et repart d'un monde vide.
+- **Sauvegarde automatique** dans le `localStorage` (clé `usine-harmonique:save`) : toutes les 2 secondes si la partie a changé, et quand la page est masquée ou fermée. Elle garde les machines posées (type, position, orientation), les niveaux terminés et le niveau en cours (par leur id), la progression et les emplacements ouverts. Au chargement, on reprend au premier niveau non terminé : un niveau ajouté après la fin d'une partie lui est donc proposé. Elle ne garde ni les particules en circulation (l'usine les régénère), ni les Collecteurs (déduits des emplacements ouverts). Format versionné (`SAVE_VERSION`, actuellement 2 ; une sauvegarde v1 est migrée), vérifié au chargement par `core` (`src/core/save.ts`) : une sauvegarde invalide est ignorée, une machine qui n'a plus sa place est écartée. Le bouton « Nouvelle partie » (deux clics pour confirmer) efface la sauvegarde et repart d'un monde vide.
 - **Forme = instrument** (voir [`01-music-system.md`](./01-music-system.md)) : cercle = guitare (mélodie), carré = basse (rythmique), triangle = charleston.
 
 ## 2. Les Machines du Niveau 1
@@ -30,7 +30,16 @@ Le Transpositeur, le Diviseur, le Fusionneur et le Boucleur restent implémenté
 - **Tempo :** 120 BPM, gamme Do Majeur Pentatonique (Do, Ré, Mi, Sol, La).
 - **Résolution :** poser une Source sur le gisement de cercles proche du bloc (centré en (38, 49)), la relier par des tapis à l'un des Collecteurs du bloc. Solution de référence (`tests/core/levels/level-1.test.ts`) : Source en (40, 49) vers la droite, tapis de (41, 49) à (44, 49), jusqu'au Collecteur en (45, 49) ; la 20ᵉ particule est livrée au tick 80, sans aucun `BLOCKED`.
 - **Contre-exemple testé :** une Source sur le gisement de carrés livre des carrés, qui s'entendent (basse) mais ne comptent pas.
-- **Fin :** `LEVEL_COMPLETE` est émis une seule fois. Les Niveaux 2 à 5 étant en pause, l'usine passe ensuite en **écoute libre** : les livraisons continuent et jouent, sans demande.
+- **Fin :** `LEVEL_COMPLETE` est émis une seule fois, et le Niveau 2 commence aussitôt.
+
+## 2ter. Le Niveau 2 : « Premier Rythme »
+
+- **Demande :** livrer **30 triangles** au bloc central, **de n'importe quelle note** (`shape: "triangle"`, aucune attente de note, `target: 30`) : le triangle joue le charleston, qui n'a pas de hauteur.
+- **Outils :** Source, Tapis.
+- **Musique :** le monde est conservé, donc les cercles du Niveau 1 continuent d'arriver au bloc et de jouer la mélodie (ils ne comptent plus) ; le charleston vient s'ajouter par-dessus.
+- **Résolution :** poser une Source sur le gisement de triangles proche du bloc (centré en (62, 50)) et la relier à un Collecteur du côté droit. Solution de référence (`tests/core/levels/level-2.test.ts`), posée juste après celle du Niveau 1 : Source en (60, 50) vers la gauche, tapis de (59, 50) à (55, 50), jusqu'au Collecteur en (54, 50) ; le 30ᵉ triangle est livré 124 ticks après la pose (tick 205 de la partie), sans aucun `BLOCKED`.
+- **Contre-exemples testés :** cercles et carrés ne comptent pas ; un triangle compte quelle que soit sa note.
+- **Fin :** c'est pour l'instant le dernier niveau : l'usine passe ensuite en **écoute libre** (les livraisons continuent et jouent, sans demande).
 
 ## 3. Spécifications de Simulation (`src/core/`) pour éviter les bugs
 

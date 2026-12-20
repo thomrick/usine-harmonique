@@ -12,22 +12,23 @@ export function tokenNotes(token: MusicNoteToken, scaleLength: number): readonly
 
 export const isChord = (token: MusicNoteToken): boolean => token.chordDegrees !== undefined;
 
-/** Nature de l'attente d'une demande : une note, un Accord, ou une note parmi un ensemble. */
-export type ExpectationKind = "note" | "chord" | "set";
+/** Nature de l'attente d'une demande : une note, un Accord, une note parmi un ensemble, ou n'importe quelle note. */
+export type ExpectationKind = "note" | "chord" | "set" | "any";
 
 export function expectationKind(expectation: NoteExpectation): ExpectationKind {
   if (expectation.expectedChord !== undefined) return "chord";
-  return expectation.acceptedNotes !== undefined ? "set" : "note";
+  if (expectation.acceptedNotes !== undefined) return "set";
+  return expectation.expectedNote !== undefined ? "note" : "any";
 }
 
 /** Index absolus attendus par une demande (l'Accord, l'ensemble accepté, ou la note unique). */
 export function expectedNotes(expectation: NoteExpectation): readonly number[] {
   if (expectation.expectedChord !== undefined) return expectation.expectedChord;
   if (expectation.acceptedNotes !== undefined) return expectation.acceptedNotes;
-  return [expectation.expectedNote];
+  return expectation.expectedNote !== undefined ? [expectation.expectedNote] : [];
 }
 
-/** La particule satisfait-elle l'attente ? Une note simple n'est jamais un Accord, et inversement. */
+/** La particule satisfait-elle l'attente ? Une note simple n'est jamais un Accord, et inversement ; « n'importe quelle note » exclut les Accords. */
 export function matchesExpectation(expectation: NoteExpectation, token: MusicNoteToken, scaleLength: number): boolean {
   const notes = tokenNotes(token, scaleLength);
   if (expectation.expectedChord !== undefined) {
@@ -37,7 +38,7 @@ export function matchesExpectation(expectation: NoteExpectation, token: MusicNot
   const note = notes[0];
   if (isChord(token) || note === undefined) return false;
   if (expectation.acceptedNotes !== undefined) return expectation.acceptedNotes.includes(note);
-  return note === expectation.expectedNote;
+  return expectation.expectedNote === undefined || note === expectation.expectedNote;
 }
 
 /** La particule répond-elle à la demande du niveau ? (bonne forme et bonne note) */
