@@ -52,20 +52,23 @@ export function createBass(output: Tone.InputNode): Instrument {
   };
 }
 
+/** Fondamentale du charleston (Hz) : fixe, la note de la particule n'est pas jouée. */
+const HI_HAT_PITCH = 300;
+
 /** Triangle : rythmique percussive, type charleston fermé (la hauteur n'est pas jouée). */
 export function createHiHat(output: Tone.InputNode): Instrument {
   const hat = new Tone.MetalSynth({
-    envelope: { attack: 0.001, decay: 0.06, release: 0.02 },
+    envelope: { attack: 0.001, decay: 0.08, release: 0.03 },
     harmonicity: 5.1,
     modulationIndex: 32,
     resonance: 4000,
     octaves: 1.5,
   });
-  hat.frequency.value = 250;
-  hat.volume.value = -18;
+  hat.volume.value = -10;
   hat.connect(output);
   return {
-    play: (_notes, time) => hat.triggerAttackRelease("32n", time, 0.8),
+    // MetalSynth est un Monophonic : la note vient en premier (note, durée, instant, vélocité).
+    play: (_notes, time) => hat.triggerAttackRelease(HI_HAT_PITCH, "32n", time, 0.8),
     release: () => hat.triggerRelease(),
     dispose: () => hat.dispose(),
   };
