@@ -4,28 +4,30 @@
 
 - **Grille fixe de 100 × 100 cases**, que le joueur explore en zoomant (molette ou pincement) et en se déplaçant (WASD, flèches, clic molette ou Maj + glisser).
 - **Gisements de formes :** des disques de cases portant une forme (cercle, carré ou triangle). Un gisement de chaque forme est proche du bloc central ; d'autres sont dispersés sur la carte. Configuration : `WORLD_MAP` dans `src/core/config/map.ts`.
-- **Bloc central** (8 × 8 cases, au centre de la carte) : il reçoit tout ce que livrent les Collecteurs et affiche la demande du niveau en cours. Chaque côté offre **8 emplacements de Collecteur** ; au début du jeu, seuls les **4 emplacements centraux de chaque côté** sont ouverts (`openSlotsPerSide: 4`).
-- **Monde persistant :** un niveau est une **demande** du bloc central. Quand elle est remplie, le niveau suivant commence aussitôt, dans le même monde : les machines posées restent. Stop vide les particules en circulation, sans toucher aux machines ni à la progression.
+- **Bloc central** (8 × 8 cases, au centre de la carte) : il reçoit tout ce que livrent les Collecteurs et affiche la demande du niveau en cours. Chaque côté offre **8 emplacements de Collecteur** ; au début du jeu, seuls les **4 emplacements centraux de chaque côté** sont ouverts (`openSlotsPerSide: 4`). **Un Collecteur est déjà attaché à chaque emplacement ouvert** (16 au départ) ; le joueur ne pose, ne déplace ni ne supprime de Collecteur. Les emplacements verrouillés restent vides et interdits à toute machine.
+- **Monde persistant :** un niveau est une **demande** du bloc central. Quand elle est remplie, le niveau suivant commence aussitôt, dans le même monde : les machines posées restent.
+- **Pas de pause :** l'usine se lance une fois pour toutes (bouton « Lancer l'usine », Espace ou premier clic sur la carte, car le navigateur exige un geste pour l'audio), puis tourne sans pause ni arrêt. On construit et modifie l'usine pendant qu'elle tourne.
+- **Tempo :** 120 BPM par défaut (`WORLD_MAP.bpm`).
 - **Forme = instrument** (voir [`01-music-system.md`](./01-music-system.md)) : cercle = guitare (mélodie), carré = basse (rythmique), triangle = charleston.
 
 ## 2. Les Machines du Niveau 1
 
-Toutes les machines occupent 1 × 1 case. Toutes sont posées et supprimées par le joueur.
+Toutes les machines occupent 1 × 1 case. Le joueur pose et supprime les Sources et les Tapis ; les Collecteurs sont fournis par le bloc central.
 
 | Machine | Pose | Rôle (core) | Son (audio) |
 | --- | --- | --- | --- |
 | **La Source** | Uniquement sur un gisement ; orientable. | Extrait la forme du gisement et émet une particule **Do** (`degree: 0`, la note de base) toutes les 4 ticks (une noire, `SOURCE_INTERVAL`) sur la case devant elle. Si cette case est occupée, elle garde la particule (voir [§3.2](#32-comportement-de-la-source-bloquée)). | Silencieuse. |
 | **Le Tapis Roulant** | Partout sauf sur le bloc central (gisements compris). | Déplace une particule d'une case par tick (1 double-croche). Une seule particule à la fois ; si la case suivante est bloquée, elle reste sur place (`BLOCKED`). | Silencieux. |
-| **Le Collecteur** | Uniquement sur un emplacement **ouvert** du bloc central ; sans orientation. | Absorbe les particules qui entrent par n'importe quel côté et les livre au bloc central (`COLLECT`). Celles qui répondent à la demande font avancer le niveau (`GOAL_PROGRESS`) ; les autres sont livrées sans compter, **sans pénalité**. | Seule machine sonore : joue chaque particule reçue avec l'instrument de sa forme, sans effet. |
+| **Le Collecteur** | Déjà attaché à chaque emplacement **ouvert** du bloc central ; fixe, sans orientation. | Absorbe les particules qui entrent par n'importe quel côté et les livre au bloc central (`COLLECT`). Celles qui répondent à la demande font avancer le niveau (`GOAL_PROGRESS`) ; les autres sont livrées sans compter, **sans pénalité**. | Seule machine sonore : joue chaque particule reçue avec l'instrument de sa forme, sans effet. |
 
 Le Transpositeur, le Diviseur, le Fusionneur et le Boucleur restent implémentés et testés (voir §3.3 et [`04-levels-progression.md`](./04-levels-progression.md)), mais aucun niveau ne les propose pour l'instant.
 
 ## 2bis. Le Niveau 1 : « Premiers Cercles »
 
 - **Demande :** livrer **20 cercles Do** au bloc central (`shape: "circle"`, `expectedNote: 0`, `target: 20`).
-- **Outils :** Source, Tapis, Collecteur.
-- **Tempo :** 110 BPM, gamme Do Majeur Pentatonique (Do, Ré, Mi, Sol, La).
-- **Résolution :** poser une Source sur le gisement de cercles proche du bloc (centré en (38, 49)), la relier par des tapis à un Collecteur accroché au bloc. Solution de référence (`tests/core/levels/level-1.test.ts`) : Source en (40, 49) vers la droite, tapis de (41, 49) à (44, 49), Collecteur en (45, 49) ; la 20ᵉ particule est livrée au tick 80, sans aucun `BLOCKED`.
+- **Outils :** Source, Tapis (les Collecteurs sont déjà en place).
+- **Tempo :** 120 BPM, gamme Do Majeur Pentatonique (Do, Ré, Mi, Sol, La).
+- **Résolution :** poser une Source sur le gisement de cercles proche du bloc (centré en (38, 49)), la relier par des tapis à l'un des Collecteurs du bloc. Solution de référence (`tests/core/levels/level-1.test.ts`) : Source en (40, 49) vers la droite, tapis de (41, 49) à (44, 49), jusqu'au Collecteur en (45, 49) ; la 20ᵉ particule est livrée au tick 80, sans aucun `BLOCKED`.
 - **Contre-exemple testé :** une Source sur le gisement de carrés livre des carrés, qui s'entendent (basse) mais ne comptent pas.
 - **Fin :** `LEVEL_COMPLETE` est émis une seule fois. Les Niveaux 2 à 5 étant en pause, l'usine passe ensuite en **écoute libre** : les livraisons continuent et jouent, sans demande.
 

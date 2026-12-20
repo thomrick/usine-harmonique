@@ -19,7 +19,6 @@ describe("Niveau 1 « Premiers Cercles » — solution de référence", () => {
     const sim = new Simulation();
     mustPlace(sim, "source", 50, 41, "DOWN");
     for (const y of [42, 43, 44]) mustPlace(sim, "belt", 50, y, "DOWN");
-    mustPlace(sim, "collector", 50, 45);
     const events = run(sim, 40).flat();
     expect(ofType(events, "COLLECT").length).toBeGreaterThan(5);
     expect(ofType(events, "COLLECT").every((e) => e.token.shape === "square")).toBe(true);

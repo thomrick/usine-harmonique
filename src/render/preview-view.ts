@@ -13,7 +13,6 @@ export interface Preview {
 
 const TOOL_COLORS: Readonly<Record<PlaceableKind, number>> = {
   source: COLORS.text,
-  collector: COLORS.collectorAccent,
   belt: COLORS.beltArrow,
   transposer: COLORS.transposerAccent,
   splitter: COLORS.splitterAccent,

@@ -30,8 +30,8 @@ export const LEVEL_1: LevelDefinition = {
   shape: "circle",
   expectedNote: 0,
   target: 20,
-  tools: ["source", "belt", "collector"],
-  hint: "Pose une Source sur un gisement de cercles, puis relie-la par des tapis à un Collecteur accroché au bloc central.",
+  tools: ["source", "belt"],
+  hint: "Pose une Source sur un gisement de cercles, puis relie-la par des tapis à un Collecteur du bloc central.",
 };
 
 /** Progression, dans l'ordre de jeu. Les Niveaux 2 à 5 sont en pause (docs/04, décision n° 23). */

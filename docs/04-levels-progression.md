@@ -252,7 +252,7 @@ Le Diviseur et le Boucleur traitent un Accord comme une particule ordinaire.
 
 ## Journal des décisions
 
-Écarts relevés dans les consignes initiales et décisions prises (décembre 2026 ; n° 11 à 14 : implémentation du Niveau 4 ; n° 15 à 20 : Niveau 5 ; n° 21 : révision du Niveau 4 ; n° 22 : refonte du son ; n° 23 à 28 : monde persistant).
+Écarts relevés dans les consignes initiales et décisions prises (décembre 2026 ; n° 11 à 14 : implémentation du Niveau 4 ; n° 15 à 20 : Niveau 5 ; n° 21 : révision du Niveau 4 ; n° 22 : refonte du son ; n° 23 à 28 : monde persistant ; n° 29 à 31 : révision).
 
 | # | Point relevé | Décision |
 | --- | --- | --- |
@@ -284,3 +284,6 @@ Le Diviseur et le Boucleur traitent un Accord comme une particule ordinaire.
 | 26 | Source posée par le joueur : quelle note, quel rythme ? | Toujours Do (`degree: 0`, la note de base), une particule toutes les 4 ticks (une noire). La forme vient du gisement sous la Source. |
 | 27 | Que fait le bloc d'une particule qui ne répond pas à la demande ? | Comme dans Shapez, elle est livrée et jouée, sans compter et **sans pénalité** : la progression est cumulée, plus « d'affilée ». `COLLECT_SUCCESS` / `COLLECT_FAIL` deviennent `COLLECT` (livraison, sonore) + `GOAL_PROGRESS` (progression). |
 | 28 | Monde persistant : que deviennent Stop et la sélection de niveau ? | Stop vide les particules et garde machines et progression. La liste déroulante de niveaux disparaît : on enchaîne les niveaux dans l'ordre, et après le dernier, l'usine passe en écoute libre. La partie n'est pas encore sauvegardée : recharger la page repart de zéro. |
+| 29 | Pause et Stop gênent le jeu d'automatisation (n° 28). | **Aucune pause** : l'usine se lance une fois (premier geste, exigé par l'audio du navigateur) et tourne en continu. Stop disparaît aussi. |
+| 30 | Tempo par défaut. | **120 BPM** (au lieu de 110). |
+| 31 | Collecteurs posés par le joueur (n° 25). | **Les Collecteurs sont déjà attachés** à chaque emplacement ouvert du bloc (16 au départ) et ne peuvent être ni posés, ni tournés, ni supprimés. Ouvrir des emplacements en attachera de nouveaux. Les emplacements verrouillés restent vides et interdits à toute machine. |

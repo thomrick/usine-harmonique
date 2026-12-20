@@ -11,7 +11,6 @@ const ARROWS: Readonly<Record<Direction, string>> = { UP: "↑", RIGHT: "→", D
 
 const TOOL_LABELS: Readonly<Record<Tool, string>> = {
   source: "Source",
-  collector: "Collecteur",
   belt: "Tapis",
   transposer: "Transpositeur +1",
   splitter: "Diviseur",
@@ -42,7 +41,7 @@ export class Toolbar {
     const help = document.createElement("p");
     help.className = "help";
     help.textContent =
-      "Clic : poser / tourner · Glisser : tracer · Clic droit : supprimer · R : orientation · Espace : lecture · " +
+      "Clic : poser / tourner · Glisser : tracer · Clic droit : supprimer · R : orientation · Espace : lancer l'usine · " +
       "Molette : zoom · WASD, flèches, Maj + glisser : se déplacer";
     host.append(bar, help);
 

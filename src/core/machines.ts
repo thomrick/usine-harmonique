@@ -5,8 +5,8 @@ import type { MusicNoteToken, Octave, Shape } from "./types";
 /** Machines porteuses : elles transportent ou transforment une particule. */
 export type CarrierKind = "belt" | "transposer" | "splitter" | "merger" | "looper";
 
-/** Machines que le joueur peut poser et supprimer. */
-export type PlaceableKind = "source" | "collector" | CarrierKind;
+/** Machines que le joueur peut poser et supprimer (les Collecteurs sont attachés au bloc central). */
+export type PlaceableKind = "source" | CarrierKind;
 
 /** Côté d'une machine, relatif à son orientation (sorties du Diviseur, entrées du Fusionneur). */
 export type SplitSide = "LEFT" | "RIGHT";

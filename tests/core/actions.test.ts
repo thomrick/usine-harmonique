@@ -30,12 +30,20 @@ describe("Actions joueur", () => {
     expect(machineAt(sim.world, 50, 38)).toMatchObject({ shape: "square" });
   });
 
-  it("accroche un Collecteur au bloc central, sur un emplacement ouvert", () => {
+  it("les Collecteurs sont déjà attachés au bloc central : ni posés, ni tournés, ni supprimés", () => {
     const sim = game();
-    expect(sim.place("collector", 40, 40, "RIGHT")).toEqual({ ok: false, reason: "Un Collecteur s'accroche au bloc central" });
-    expect(sim.place("collector", 45, 46, "RIGHT")).toEqual({ ok: false, reason: "Emplacement de Collecteur verrouillé" });
-    for (const [x, y] of [[45, 49], [48, 45], [54, 51], [50, 54]] as const) expect(sim.place("collector", x, y, "UP").ok).toBe(true);
-    expect(sim.rotate(45, 49)).toEqual({ ok: false, reason: "Le Collecteur n'a pas d'orientation" });
+    const fixed = { ok: false, reason: "Les Collecteurs sont attachés au bloc central" };
+    expect(machineAt(sim.world, 45, 49)).toEqual({ kind: "collector", x: 45, y: 49 });
+    expect(sim.place("belt", 45, 49, "RIGHT")).toEqual(fixed);
+    expect(sim.rotate(45, 49)).toEqual(fixed);
+    expect(sim.setDirection(45, 49, "UP")).toEqual(fixed);
+    expect(sim.remove(45, 49)).toEqual(fixed);
+  });
+
+  it("garde libres les emplacements verrouillés du bloc", () => {
+    const sim = game();
+    expect(machineAt(sim.world, 45, 46)).toBeNull();
+    expect(sim.place("belt", 45, 46, "RIGHT")).toEqual({ ok: false, reason: "Emplacement de Collecteur verrouillé" });
   });
 
   it("tourne, oriente et supprime toutes les machines du joueur, Sources comprises", () => {

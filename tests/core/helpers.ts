@@ -11,7 +11,7 @@ import {
   type PlaceableKind,
 } from "../../src/core";
 
-export const ALL_TOOLS: readonly PlaceableKind[] = ["source", "collector", "belt", "transposer", "splitter", "merger", "looper"];
+export const ALL_TOOLS: readonly PlaceableKind[] = ["source", "belt", "transposer", "splitter", "merger", "looper"];
 
 /** Demande de test : des cercles Do, cible hors d'atteinte (le niveau ne se termine pas). */
 export function testLevel(overrides: Partial<LevelDefinition> = {}): LevelDefinition {
@@ -64,10 +64,9 @@ export function ofType<T extends GameEventType>(events: readonly GameEvent[], ty
 
 /**
  * Solution de référence du Niveau 1 sur la carte du jeu : Source sur le gisement de cercles
- * en (40, 49), tapis jusqu'en (44, 49), Collecteur sur l'emplacement gauche (45, 49) du bloc.
+ * en (40, 49), tapis jusqu'au Collecteur déjà attaché en (45, 49), côté gauche du bloc.
  */
 export function buildLevel1(sim: Simulation): void {
   mustPlace(sim, "source", 40, 49);
   placeRow(sim, "belt", 41, 44, 49);
-  mustPlace(sim, "collector", 45, 49);
 }

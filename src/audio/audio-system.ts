@@ -31,19 +31,12 @@ export class AudioSystem {
     return this.initializing;
   }
 
+  /** Démarre l'horloge maître : l'usine tourne ensuite sans pause ni arrêt. */
   async start(): Promise<void> {
     await this.initAudio();
     this.clock.start(this.bpm);
   }
 
-  pause(): void {
-    this.clock.pause();
-  }
-
-  stop(): void {
-    this.clock.stop();
-    this.engine?.releaseAll();
-  }
 
   play(events: readonly GameEvent[], time: number): void {
     this.engine?.play(events, time);

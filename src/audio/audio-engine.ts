@@ -36,11 +36,6 @@ export class AudioEngine {
     }
   }
 
-  /** Coupe immédiatement toutes les queues sonores. */
-  releaseAll(): void {
-    for (const instrument of Object.values(this.instruments)) instrument.release();
-  }
-
   dispose(): void {
     for (const instrument of Object.values(this.instruments)) instrument.dispose();
     this.bus.dispose();

@@ -25,7 +25,7 @@ export class MachineView {
   readonly view = new Container();
   private readonly g = new Graphics();
   /** Prochain côté affiché par Diviseur (absent = gauche, comme un Diviseur neuf). */
-  private splitSides = new WeakMap<SplitterMachine, SplitSide>();
+  private readonly splitSides = new WeakMap<SplitterMachine, SplitSide>();
   private renderedVersion = -1;
   private dirty = true;
 
@@ -34,11 +34,6 @@ export class MachineView {
     private readonly layout: Layout,
   ) {
     this.view.addChild(this.g);
-  }
-
-  reset(): void {
-    this.splitSides = new WeakMap();
-    this.dirty = true;
   }
 
   /** Le Diviseur (x, y) vient d'aiguiller vers `side` : il visera l'autre côté ensuite. */

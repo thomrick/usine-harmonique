@@ -2,12 +2,15 @@ import type { Direction, Vec2 } from "../grid";
 import type { Octave, Shape } from "../types";
 import { C_MAJOR_PENTATONIC, type ScaleDefinition } from "./scales";
 
-/** Bloc central : un carré de `size` cases ; chaque côté offre `size` emplacements de Collecteur. */
+/**
+ * Bloc central : un carré de `size` cases ; chaque côté offre `size` emplacements de Collecteur.
+ * Un Collecteur est déjà attaché à chaque emplacement ouvert ; le joueur n'en pose pas.
+ */
 export interface HubSpec {
   readonly x: number;
   readonly y: number;
   readonly size: number;
-  /** Emplacements ouverts par côté au début de la partie (centrés sur le côté). */
+  /** Emplacements ouverts (donc équipés d'un Collecteur) par côté au début de la partie, centrés. */
   readonly openSlotsPerSide: number;
 }
 
@@ -37,7 +40,7 @@ export interface MapDefinition {
   readonly height: number;
   readonly bpm: number;
   readonly scale: ScaleDefinition;
-  /** Absent : aucun Collecteur ne peut être posé par le joueur (cartes de test). */
+  /** Absent : pas de bloc central ni de Collecteur attaché (cartes de test). */
   readonly hub?: HubSpec;
   readonly deposits: readonly DepositSpec[];
   readonly sources?: readonly SourceSpec[];
@@ -54,7 +57,7 @@ export interface MapDefinition {
 export const WORLD_MAP: MapDefinition = {
   width: 100,
   height: 100,
-  bpm: 110,
+  bpm: 120,
   scale: C_MAJOR_PENTATONIC,
   hub: { x: 46, y: 46, size: 8, openSlotsPerSide: 4 },
   deposits: [

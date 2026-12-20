@@ -52,14 +52,6 @@ export class HubView {
     this.energy = 1;
   }
 
-  /** Remet l'affichage sur l'état du monde (après un Stop). */
-  sync(): void {
-    this.level = this.world.levels[this.world.levelIndex] ?? null;
-    this.progress = this.world.progress;
-    this.drawBase();
-    this.refresh();
-  }
-
   beat(isDownbeat: boolean): void {
     this.energy = Math.max(this.energy, isDownbeat ? 0.6 : 0.3);
   }

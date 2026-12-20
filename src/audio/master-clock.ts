@@ -12,7 +12,7 @@ export class MasterClock {
 
   constructor(private readonly onTick: TickHandler) {}
 
-  /** Démarre depuis le tick 0, ou reprend après une pause. */
+  /** Démarre depuis le tick 0 ; un second appel est sans effet sur le compteur. */
   start(bpm: number): void {
     const transport = Tone.getTransport();
     transport.bpm.value = bpm;
@@ -24,21 +24,6 @@ export class MasterClock {
       }, "16n");
     }
     transport.start();
-  }
-
-  /** Suspend le transport en conservant la position et le compteur de ticks. */
-  pause(): void {
-    Tone.getTransport().pause();
-  }
-
-  /** Arrête le transport et remet le compteur de ticks à 0. */
-  stop(): void {
-    const transport = Tone.getTransport();
-    transport.stop();
-    Tone.getDraw().cancel(0);
-    if (this.eventId !== null) transport.clear(this.eventId);
-    this.eventId = null;
-    this.tick = 0;
   }
 
   /** Exécute `callback` au moment où le son `audioTime` est réellement entendu. */

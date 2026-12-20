@@ -30,9 +30,18 @@ describe("Bloc central", () => {
 describe("Carte du jeu", () => {
   const world = createWorld(WORLD_MAP, LEVELS);
 
-  it("fait 100 × 100 cases, sans machine posée", () => {
+  it("fait 100 × 100 cases ; seuls les 16 Collecteurs des emplacements ouverts sont en place", () => {
     expect([world.width, world.height]).toEqual([100, 100]);
-    expect(world.machines.every((m) => m === null)).toBe(true);
+    const machines = world.machines.filter((m) => m !== null);
+    expect(machines).toHaveLength(16);
+    expect(machines.every((m) => m.kind === "collector" && hubSlotAt(HUB, m.x, m.y) !== null)).toBe(true);
+    for (const { x, y, slot } of hubSlots(HUB)) {
+      expect(world.machines[y * 100 + x]?.kind ?? null).toBe(isSlotOpen(HUB, 4, slot) ? "collector" : null);
+    }
+  });
+
+  it("joue à 120 BPM", () => {
+    expect(WORLD_MAP.bpm).toBe(120);
   });
 
   it("a des gisements de chaque forme près du bloc central, jamais sur le bloc ni ses emplacements", () => {

@@ -130,16 +130,6 @@ export class Stage {
     this.tokens.remove(id);
   }
 
-  /** Après un Stop : plus de particules ; la progression revient à l'état du monde. */
-  reset(): void {
-    this.tokens.clear();
-    this.effects.clear();
-    this.labels.clear();
-    this.machines.reset();
-    this.hub?.sync();
-    this.lastTickAt = Number.NEGATIVE_INFINITY;
-  }
-
   setPreview(preview: Preview | null): void {
     this.preview.set(preview, this.layout);
   }

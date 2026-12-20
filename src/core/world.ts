@@ -3,7 +3,7 @@ import type { DepositSpec, HubSpec, MapDefinition, SourceSpec } from "./config/m
 import type { ScaleDefinition } from "./config/scales";
 import { DEFAULT_LOOP_CYCLES, SOURCE_INTERVAL } from "./config/timing";
 import { cellIndex, inBounds, type GridSize } from "./grid";
-import { hubSlotAt, isHubCell } from "./hub";
+import { hubSlotAt, hubSlots, isHubCell, isSlotOpen } from "./hub";
 import { clearMerger, type Machine, type SourceMachine } from "./machines";
 import type { MusicNoteToken, Shape } from "./types";
 
@@ -61,7 +61,17 @@ export function createWorld(map: MapDefinition, levels: readonly LevelDefinition
   };
   for (const s of map.sources ?? []) putMachine(world, createSource(s));
   for (const c of map.collectors ?? []) putMachine(world, { kind: "collector", x: c.x, y: c.y });
+  attachCollectors(world);
   return world;
+}
+
+/** Attache un Collecteur à chaque emplacement ouvert du bloc central qui n'en a pas encore. */
+export function attachCollectors(world: World): void {
+  const { hub } = world;
+  if (!hub) return;
+  for (const { x, y, slot } of hubSlots(hub)) {
+    if (isSlotOpen(hub, world.openSlotsPerSide, slot) && !machineAt(world, x, y)) putMachine(world, { kind: "collector", x, y });
+  }
 }
 
 /** Disques de gisements ; ils s'arrêtent au bord du bloc central et de ses emplacements. */

@@ -6,7 +6,7 @@ import { Hud, type LevelGoal } from "./ui/hud";
 import { noteLabel } from "./ui/note-label";
 import { PlacementController } from "./ui/placement";
 import { Toolbar } from "./ui/toolbar";
-import { mountTransportControls } from "./ui/transport-controls";
+import { StartControl } from "./ui/start-control";
 
 function requireElement(id: string): HTMLElement {
   const el = document.getElementById(id);
@@ -57,18 +57,8 @@ async function boot(): Promise<void> {
     }, time);
   });
 
-  mountTransportControls(requireElement("hud-left"), simulation.timing.bpm, {
-    onPlay: async (fromStop) => {
-      if (fromStop) {
-        simulation.reset();
-        stage.reset();
-        hud.show(simulation.level?.id ?? null, world.progress);
-      }
-      await audio.start();
-    },
-    onPause: () => audio.pause(),
-    onStop: () => audio.stop(),
-  });
+  // L'usine tourne sans pause ni arrêt dès le premier geste (bouton, Espace ou clic sur la carte).
+  const start = new StartControl(requireElement("hud-left"), simulation.timing.bpm, () => audio.start());
 
   const placement = new PlacementController(
     toolbar,
@@ -90,8 +80,7 @@ async function boot(): Promise<void> {
     (preview) => stage.setPreview(preview),
   );
   stage.onPointer((input) => {
-    // Initialisation audio paresseuse dès la première interaction avec la grille.
-    if (input.phase === "down") audio.initAudio().catch((error: unknown) => console.error(error));
+    if (input.phase === "down") start.start();
     placement.pointer(input);
   });
 }
