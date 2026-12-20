@@ -20,6 +20,12 @@ export interface ItemSlot {
  * Monde persistant : la carte, les machines posées et la progression des niveaux.
  * Changer de niveau ne recrée pas le monde.
  */
+/** Livraisons du tick en cours et tick du dernier temps réussi d'un motif (null : pas de série en cours). */
+export interface RhythmState {
+  delivered: Shape[];
+  lastStepTick: number | null;
+}
+
 export interface World extends GridSize {
   readonly scale: ScaleDefinition;
   readonly hub: HubSpec | null;
@@ -32,8 +38,10 @@ export interface World extends GridSize {
   readonly levels: readonly LevelDefinition[];
   /** Niveau en cours ; `levels.length` une fois tous les niveaux terminés (écoute libre). */
   levelIndex: number;
-  /** Particules valides livrées pour le niveau en cours. */
+  /** Particules valides livrées pour le niveau en cours (temps réussis d'affilée pour un motif). */
   progress: number;
+  /** Suivi d'une demande de motif (voir resolve/rhythm.ts). */
+  readonly rhythm: RhythmState;
   readonly machines: (Machine | null)[];
   readonly items: (ItemSlot | null)[];
   nextTokenId: number;
@@ -54,6 +62,7 @@ export function createWorld(map: MapDefinition, levels: readonly LevelDefinition
     levels,
     levelIndex: 0,
     progress: 0,
+    rhythm: { delivered: [], lastStepTick: null },
     machines: new Array<Machine | null>(size).fill(null),
     items: new Array<ItemSlot | null>(size).fill(null),
     nextTokenId: 0,
@@ -150,6 +159,8 @@ export const availableTools = (world: World) =>
  */
 export function resetRun(world: World): void {
   world.items.fill(null);
+  world.rhythm.delivered = [];
+  world.rhythm.lastStepTick = null;
   world.nextTokenId = 0;
   for (const machine of world.machines) {
     if (machine?.kind === "source") machine.held = null;

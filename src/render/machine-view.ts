@@ -3,6 +3,7 @@ import {
   hubSlotAt,
   machineAt,
   opposite,
+  SOURCE_INTERVAL,
   splitDirection,
   type CollectorMachine,
   type Machine,
@@ -92,7 +93,10 @@ export class MachineView {
       case "source": {
         const color = degreeColor(machine.degree);
         g.roundRect(left, top, size, size, cell * 0.2).fill(COLORS.source).stroke({ width: 3, color });
-        shapePath(g, machine.shape, c.x, c.y, cell * 0.16).fill(color);
+        // Cadence comme en solfège : forme pleine = noire (à chaque temps), forme évidée = blanche (un temps sur deux).
+        const icon = shapePath(g, machine.shape, c.x, c.y, cell * 0.16);
+        if (machine.interval > SOURCE_INTERVAL) icon.stroke({ width: 2, color });
+        else icon.fill(color);
         const { dx, dy } = directionOffset(machine.dir);
         drawChevron(g, c.x + dx * cell * 0.42, c.y + dy * cell * 0.42, cell * 0.07, machine.dir, color);
         break;

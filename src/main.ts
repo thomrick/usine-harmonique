@@ -69,16 +69,23 @@ async function boot(): Promise<void> {
   const stage = new Stage(world, tickDurationSeconds(simulation.timing));
   await stage.init(requireElement("stage"));
 
-  const goalOf = (level: LevelDefinition, i: number): LevelGoal => {
-    const glyph = (note: number, label: string) =>
-      `<span class="note" style="--note:${toCssColor(noteColor(note, scale.intervals.length))}">${SHAPE_GLYPHS[level.shape]}${label}</span>`;
+  const glyph = (shape: Shape, note: number, label: string) =>
+    `<span class="note" style="--note:${toCssColor(noteColor(note, scale.intervals.length))}">${SHAPE_GLYPHS[shape]}${label}</span>`;
+  const demandHtml = (level: LevelDefinition): string => {
+    if (level.pattern !== undefined) {
+      const steps = level.pattern.map((step) => step.map((shape) => glyph(shape, 0, "")).join(" + "));
+      return `${level.target} temps d'affilée : ${steps.join(" puis ")}`;
+    }
     // Sans note imposée (charleston), seule la forme compte : elle s'affiche dans la couleur du Do émis.
     const expected = expectedNotes(level);
-    const notes = expected.length > 0 ? expected.map((n) => glyph(n, ` ${noteLabel(n, scale)}`)) : [glyph(0, "")];
+    const notes = expected.length > 0 ? expected.map((n) => glyph(level.shape, n, ` ${noteLabel(n, scale)}`)) : [glyph(level.shape, 0, "")];
+    return `${level.target} ${SHAPE_NAMES[level.shape]} ${notes.join(" + ")}`;
+  };
+  const goalOf = (level: LevelDefinition, i: number): LevelGoal => {
     return {
       id: level.id,
       label: `Niveau ${i + 1} : ${level.name}`,
-      shapeHtml: `${level.target} ${SHAPE_NAMES[level.shape]} ${notes.join(" + ")}`,
+      shapeHtml: demandHtml(level),
       target: level.target,
       ...(level.hint ? { hint: level.hint } : {}),
     };
@@ -115,6 +122,7 @@ async function boot(): Promise<void> {
       place: (kind, x, y, dir) => simulation.place(kind, x, y, dir),
       rotate: (x, y) => simulation.rotate(x, y),
       setDirection: (x, y, dir) => simulation.setDirection(x, y, dir),
+      cycleCadence: (x, y) => simulation.cycleCadence(x, y),
       remove: (x, y) => {
         const result = simulation.remove(x, y);
         if (result.ok) for (const token of result.value.removedTokens) stage.removeToken(token.id);

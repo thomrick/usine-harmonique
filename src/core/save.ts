@@ -1,3 +1,4 @@
+import { SOURCE_CADENCES, SOURCE_INTERVAL } from "./config/timing";
 import { cellIndex, DIRECTIONS, inBounds, type Direction } from "./grid";
 import { hubSlotAt, isHubCell } from "./hub";
 import { createCarrier, type Machine, type PlaceableKind } from "./machines";
@@ -16,12 +17,15 @@ export interface SavedMachine {
   readonly x: number;
   readonly y: number;
   readonly dir: Direction;
+  /** Cadence d'une Source, en ticks (absente : cadence par défaut). */
+  readonly interval?: number;
 }
 
 /**
  * Sauvegarde d'une partie, au format JSON. On garde ce que le joueur a construit et gagné :
  * machines posées, niveaux terminés et niveau en cours (par id, pour survivre aux changements
- * de la liste), progression et emplacements ouverts. Les particules en circulation ne sont pas gardées :
+ * de la liste), progression, emplacements ouverts et cadence des Sources (champ optionnel,
+ * ajouté sans changer de version : une sauvegarde qui ne l'a pas garde la cadence par défaut). Les particules en circulation ne sont pas gardées :
  * l'usine les régénère en quelques temps. Les Collecteurs se déduisent des emplacements ouverts.
  */
 export interface SaveData {
@@ -41,7 +45,9 @@ const PLACEABLE: readonly PlaceableKind[] = ["source", "belt", "transposer", "sp
 export function serializeWorld(world: World): SaveData {
   const machines: SavedMachine[] = [];
   for (const m of world.machines) {
-    if (m && m.kind !== "collector") machines.push({ kind: m.kind, x: m.x, y: m.y, dir: m.dir });
+    if (!m || m.kind === "collector") continue;
+    const base = { kind: m.kind, x: m.x, y: m.y, dir: m.dir };
+    machines.push(m.kind === "source" && m.interval !== SOURCE_INTERVAL ? { ...base, interval: m.interval } : base);
   }
   return {
     version: SAVE_VERSION,
@@ -93,12 +99,12 @@ export function restoreWorld(world: World, data: unknown): Result<RestoreReport>
 }
 
 /** Machine reconstruite dans son état initial, ou null si sa case ne l'accepte plus. */
-function rebuild(world: World, { kind, x, y, dir }: SavedMachine): Machine | null {
+function rebuild(world: World, { kind, x, y, dir, interval }: SavedMachine): Machine | null {
   if (!inBounds(world, x, y) || machineAt(world, x, y)) return null;
   if (world.hub && (isHubCell(world.hub, x, y) || hubSlotAt(world.hub, x, y))) return null;
   if (kind !== "source") return createCarrier(kind, x, y, dir);
   const shape = depositAt(world, x, y);
-  return shape ? createSource({ x, y, dir, shape }) : null;
+  return shape ? createSource({ x, y, dir, shape, ...(interval !== undefined ? { interval } : {}) }) : null;
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null;
@@ -106,10 +112,12 @@ const isCount = (value: unknown): value is number => Number.isInteger(value) && 
 
 function parseMachine(value: unknown): SavedMachine | null {
   if (!isRecord(value)) return null;
-  const { kind, x, y, dir } = value;
+  const { kind, x, y, dir, interval } = value;
   if (!PLACEABLE.some((k) => k === kind) || !DIRECTIONS.some((d) => d === dir)) return null;
   if (!Number.isInteger(x) || !Number.isInteger(y)) return null;
-  return { kind: kind as PlaceableKind, x: x as number, y: y as number, dir: dir as Direction };
+  if (interval !== undefined && (kind !== "source" || !SOURCE_CADENCES.some((c) => c === interval))) return null;
+  const machine = { kind: kind as PlaceableKind, x: x as number, y: y as number, dir: dir as Direction };
+  return interval === undefined ? machine : { ...machine, interval: interval as number };
 }
 
 /** Niveaux de la version 1, où la fin de partie (`levelId: null`) voulait dire « Niveau 1 terminé ». */

@@ -89,3 +89,27 @@ export function buildLevel3(sim: Simulation): void {
   mustPlace(sim, "source", 50, 41, "DOWN");
   for (let y = 42; y <= 44; y++) mustPlace(sim, "belt", 50, y, "DOWN");
 }
+
+/** Exige que l'action réussisse (pour les solutions de référence). */
+function must(result: { readonly ok: boolean; readonly reason?: string }): void {
+  if (!result.ok) throw new Error(result.reason);
+}
+
+/**
+ * Solution de référence du Niveau 4, à partir du monde laissé par les Niveaux 1 à 3 :
+ * cercles et carrés passent à un temps sur deux ; les lignes de triangles et de carrés font
+ * 5 tapis, celle des cercles 9 (un temps de plus) : les cercles arrivent avec les triangles
+ * un temps sur deux, les carrés l'autre temps.
+ */
+export function buildLevel4(sim: Simulation): void {
+  must(sim.remove(40, 49));
+  mustPlace(sim, "source", 35, 49, "RIGHT");
+  placeRow(sim, "belt", 36, 40, 49, "RIGHT");
+  must(sim.cycleCadence(35, 49));
+
+  must(sim.remove(50, 41));
+  mustPlace(sim, "belt", 50, 41, "DOWN");
+  mustPlace(sim, "belt", 50, 40, "DOWN");
+  mustPlace(sim, "source", 50, 39, "DOWN");
+  must(sim.cycleCadence(50, 39));
+}

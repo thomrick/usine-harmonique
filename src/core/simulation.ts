@@ -1,4 +1,5 @@
 import {
+  cycleSourceCadence,
   placeMachine,
   removeMachine,
   rotateMachine,
@@ -89,6 +90,11 @@ export class Simulation {
 
   setDirection(x: number, y: number, dir: Direction): Result<Direction> {
     return setMachineDirection(this.world, x, y, dir);
+  }
+
+  /** Change la cadence de la Source en (x, y) ; renvoie son nouvel intervalle en ticks. */
+  cycleCadence(x: number, y: number): Result<number> {
+    return cycleSourceCadence(this.world, x, y);
   }
 
   remove(x: number, y: number): Result<{ readonly removedTokens: readonly MusicNoteToken[] }> {

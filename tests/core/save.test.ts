@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { machineAt, SAVE_VERSION, Simulation } from "../../src/core";
-import { buildLevel1, buildLevel2, buildLevel3, makeSetup, mustPlace, ofType, run, testLevel } from "./helpers";
+import { buildLevel1, buildLevel2, buildLevel3, buildLevel4, makeSetup, mustPlace, ofType, run, testLevel } from "./helpers";
 
 /** Aller-retour JSON, comme dans le localStorage. */
 const throughJson = (sim: Simulation): unknown => JSON.parse(JSON.stringify(sim.save()));
@@ -47,7 +47,10 @@ describe("Sauvegarde de la partie", () => {
     expect(sim.save()).toMatchObject({ completed: ["level-1", "level-2"], levelId: "level-3" });
     buildLevel3(sim);
     run(sim, 120);
-    expect(sim.save()).toMatchObject({ completed: ["level-1", "level-2", "level-3"], levelId: null });
+    expect(sim.save()).toMatchObject({ completed: ["level-1", "level-2", "level-3"], levelId: "level-4" });
+    buildLevel4(sim);
+    run(sim, 80);
+    expect(sim.save()).toMatchObject({ completed: ["level-1", "level-2", "level-3", "level-4"], levelId: null });
     const loaded = new Simulation();
     loaded.load(throughJson(sim));
     expect(loaded.completed).toBe(true);
@@ -112,5 +115,31 @@ describe("Sauvegarde de la partie", () => {
     expect(loaded.load(data).ok).toBe(true);
     expect(loaded.level?.id).toBe("a");
     expect(loaded.world.progress).toBe(0);
+  });
+
+  it("garde la cadence des Sources (champ absent : cadence par défaut)", () => {
+    const sim = new Simulation();
+    mustPlace(sim, "source", 40, 49, "RIGHT");
+    mustPlace(sim, "source", 39, 48, "RIGHT");
+    expect(sim.cycleCadence(40, 49).ok).toBe(true);
+    const save = sim.save();
+    expect(save.machines.filter((m) => m.kind === "source")).toEqual([
+      { kind: "source", x: 39, y: 48, dir: "RIGHT" },
+      { kind: "source", x: 40, y: 49, dir: "RIGHT", interval: 8 },
+    ]);
+    const loaded = new Simulation();
+    expect(loaded.load(throughJson(sim)).ok).toBe(true);
+    const intervals = [machineAt(loaded.world, 40, 49), machineAt(loaded.world, 39, 48)].map((m) => (m?.kind === "source" ? m.interval : null));
+    expect(intervals).toEqual([8, 4]);
+  });
+
+  it("refuse une cadence inconnue, ou une cadence sur une machine qui n'est pas une Source", () => {
+    const base = { version: SAVE_VERSION, completed: [], levelId: null, progress: 0, openSlotsPerSide: 4 };
+    for (const machine of [
+      { kind: "source", x: 40, y: 49, dir: "RIGHT", interval: 5 },
+      { kind: "belt", x: 41, y: 49, dir: "RIGHT", interval: 8 },
+    ]) {
+      expect(new Simulation().load({ ...base, machines: [machine] })).toEqual({ ok: false, reason: "Sauvegarde invalide : machine" });
+    }
   });
 });

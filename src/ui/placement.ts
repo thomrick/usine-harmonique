@@ -13,6 +13,8 @@ export interface PlacementActions {
   rotate(x: number, y: number): Result<unknown>;
   setDirection(x: number, y: number, dir: Direction): Result<unknown>;
   remove(x: number, y: number): Result<unknown>;
+  /** Cadence suivante de la Source en (x, y). */
+  cycleCadence(x: number, y: number): Result<unknown>;
   machineAt(x: number, y: number): { readonly kind: string; readonly dir?: Direction } | null;
 }
 
@@ -41,6 +43,11 @@ export class PlacementController {
     private readonly onPreview: (preview: PreviewInput | null) => void,
   ) {
     toolbar.onChange(() => this.emitPreview());
+    // C : cadence de la Source survolée (une particule à chaque temps ↔ un temps sur deux).
+    window.addEventListener("keydown", (e) => {
+      if (e.target instanceof HTMLInputElement || e.repeat || (e.key !== "c" && e.key !== "C")) return;
+      if (this.hover) this.report(this.actions.cycleCadence(this.hover.x, this.hover.y));
+    });
   }
 
   pointer(input: PointerInput): void {

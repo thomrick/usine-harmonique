@@ -1,3 +1,4 @@
+import { nextCadence } from "./config/timing";
 import { cellIndex, inBounds, rotateClockwise, type Direction } from "./grid";
 import { hubSlotAt, isHubCell } from "./hub";
 import { createCarrier, type Machine, type PlaceableKind } from "./machines";
@@ -66,6 +67,16 @@ export function rotateMachine(world: World, x: number, y: number): Result<Direct
   if (!machine) return fail(`Aucune machine en (${x}, ${y})`);
   if (machine.kind === "collector") return fail(COLLECTOR_FIXED);
   return setMachineDirection(world, x, y, rotateClockwise(machine.dir));
+}
+
+/** Passe une Source à la cadence suivante (une particule à chaque temps ↔ un temps sur deux). */
+export function cycleSourceCadence(world: World, x: number, y: number): Result<number> {
+  const machine = machineAt(world, x, y);
+  if (!machine) return fail(`Aucune machine en (${x}, ${y})`);
+  if (machine.kind !== "source") return fail("Seule une Source a une cadence");
+  machine.interval = nextCadence(machine.interval);
+  world.version += 1;
+  return ok(machine.interval);
 }
 
 /** Supprime une machine du joueur ; les particules qu'elle portait sont détruites et renvoyées. */

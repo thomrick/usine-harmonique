@@ -86,6 +86,19 @@ export class HubView {
     if (!level) {
       this.count.text = "♪";
       this.title.text = "Écoute libre";
+    } else if (level.pattern !== undefined) {
+      // Motif : chaque pas en petit, le pas attendu au prochain temps en pleine lumière.
+      const color = noteColor(0, this.world.scale.intervals.length);
+      const steps = level.pattern;
+      steps.forEach((step, i) => {
+        const alpha = i === this.progress % steps.length ? 1 : 0.3;
+        const sx = cx + (i - (steps.length - 1) / 2) * cell * 2.4;
+        step.forEach((shape, j) => {
+          shapePath(this.icon, shape, sx + (j - (step.length - 1) / 2) * cell, cy - cell * 1.2, cell * 0.4).fill({ color, alpha });
+        });
+      });
+      this.count.text = `${this.progress} / ${level.target}`;
+      this.title.text = level.name;
     } else {
       const note = level.expectedNote ?? 0;
       shapePath(this.icon, level.shape, cx, cy - cell * 1.2, cell * 0.9).fill(noteColor(note, this.world.scale.intervals.length));

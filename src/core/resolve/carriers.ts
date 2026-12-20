@@ -2,6 +2,7 @@ import type { GameEvent } from "../events";
 import { cellAt } from "../grid";
 import { isCarrier, type CarrierMachine, type CollectorMachine } from "../machines";
 import { matchesLevel } from "../notes";
+import type { LevelDefinition } from "../config/levels";
 import type { MusicNoteToken } from "../types";
 import { currentLevel, type ItemSlot, type World } from "../world";
 
@@ -40,20 +41,30 @@ export function absorb(
 
 /**
  * La particule `token` entre dans le Collecteur et rejoint le bloc central (COLLECT).
- * Si elle répond à la demande du niveau, la progression avance (GOAL_PROGRESS) ;
- * à la cible, le niveau est terminé (LEVEL_COMPLETE) et le suivant commence.
- * Une particule qui ne répond pas à la demande est livrée sans compter, sans pénalité.
+ * Si elle répond à une demande de forme, la progression avance ; une particule qui n'y répond pas
+ * est livrée sans compter, sans pénalité. Pour un motif, la livraison est notée et jugée
+ * en fin de tick, avec les autres livraisons du même tick (resolve/rhythm.ts).
  */
 export function deliverToHub(world: World, collector: CollectorMachine, token: MusicNoteToken, events: GameEvent[]): void {
   const { x, y } = collector;
   events.push({ type: "COLLECT", x, y, token });
   const level = currentLevel(world);
+  if (level?.pattern !== undefined) world.rhythm.delivered.push(token.shape);
   if (!level || !matchesLevel(level, token, world.scale.intervals.length)) return;
+  advanceLevel(world, level, events);
+}
+
+/**
+ * Un pas de plus vers la cible du niveau (GOAL_PROGRESS) ; à la cible, le niveau est terminé
+ * (LEVEL_COMPLETE) et le suivant commence.
+ */
+export function advanceLevel(world: World, level: LevelDefinition, events: GameEvent[]): void {
   world.progress = Math.min(world.progress + 1, level.target);
   events.push({ type: "GOAL_PROGRESS", levelId: level.id, progress: world.progress, target: level.target });
   if (world.progress < level.target) return;
   world.levelIndex += 1;
   world.progress = 0;
+  world.rhythm.lastStepTick = null;
   const next = currentLevel(world);
   events.push({ type: "LEVEL_COMPLETE", levelId: level.id, ...(next ? { nextLevelId: next.id } : {}) });
 }

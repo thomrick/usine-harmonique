@@ -21,16 +21,16 @@ describe("Niveau 3 « Ligne de Basse » — solution de référence", () => {
     expect([...shapes].sort()).toEqual(["circle", "triangle"]);
   });
 
-  it("livre 20 carrés Do au bloc central et termine la partie 81 ticks après la pose, sans BLOCKED", () => {
+  it("livre 20 carrés Do au bloc central et termine le niveau 81 ticks après la pose, sans BLOCKED ; le Niveau 4 enchaîne", () => {
     const sim = atLevel3();
     buildLevel3(sim);
     const ticks = run(sim, 200);
     const progress = ticks.flatMap((events) => ofType(events, "GOAL_PROGRESS").map((e) => e.progress));
     expect(progress).toEqual(Array.from({ length: 20 }, (_, i) => i + 1));
     expect(ticks.findIndex((events) => ofType(events, "LEVEL_COMPLETE").length > 0)).toBe(81);
-    expect(ofType(ticks.flat(), "LEVEL_COMPLETE")).toEqual([{ type: "LEVEL_COMPLETE", levelId: "level-3" }]);
+    expect(ofType(ticks.flat(), "LEVEL_COMPLETE")).toEqual([{ type: "LEVEL_COMPLETE", levelId: "level-3", nextLevelId: "level-4" }]);
     expect(ofType(ticks.flat(), "BLOCKED")).toEqual([]);
-    expect(sim.completed).toBe(true);
+    expect(sim.level?.id).toBe("level-4");
   });
 
   it("ne compte que les carrés Do : ni une autre note, ni les cercles, ni les triangles", () => {

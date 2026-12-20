@@ -20,7 +20,8 @@ export interface SourceMachine {
   readonly x: number;
   readonly y: number;
   dir: Direction;
-  readonly interval: number;
+  /** Ticks entre deux émissions : la cadence, réglable par le joueur (SOURCE_CADENCES). */
+  interval: number;
   readonly degree: number;
   readonly octaveOffset: Octave;
   /** Forme extraite du gisement sous la Source. */

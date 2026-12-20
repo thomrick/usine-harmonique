@@ -41,6 +41,6 @@ export function matchesExpectation(expectation: NoteExpectation, token: MusicNot
   return expectation.expectedNote === undefined || note === expectation.expectedNote;
 }
 
-/** La particule répond-elle à la demande du niveau ? (bonne forme et bonne note) */
+/** La particule répond-elle à une demande de forme ? (bonne forme et bonne note ; un motif se juge par temps) */
 export const matchesLevel = (level: LevelDefinition, token: MusicNoteToken, scaleLength: number): boolean =>
-  token.shape === level.shape && matchesExpectation(level, token, scaleLength);
+  level.pattern === undefined && token.shape === level.shape && matchesExpectation(level, token, scaleLength);
