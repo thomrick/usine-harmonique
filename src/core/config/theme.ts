@@ -1,4 +1,4 @@
-import { parseBars, repeatBars, REST_BAR, type Song, type SongNote } from "../song";
+import { parseBars, repeatBars, REST_BAR, STEPS_PER_BAR, type Song, type SongNote, type SongVoice } from "../song";
 
 /**
  * Thème du jeu, « Veilleuse » : synthwave 8 bits douce, 16 mesures en boucle à 100 BPM.
@@ -63,10 +63,13 @@ const THEME_B = [
 ];
 const THEME_A_END = [...THEME_A.slice(0, 3), "D5 - - - E5 - - - C5 - - - - - - -"];
 
-const KICK = "x . . . . . . . x . x . . . . .";
-const SNARE = ". . . . x . . . . . . . x . . .";
+export const KICK = "x . . . . . . . x . x . . . . .";
+export const SNARE = ". . . . x . . . . . . . x . . .";
 const SNARE_FILL = ". . . . x . . . . . . . x x x x";
-const HAT = "x . x . x . x . x . x . x . x .";
+export const HAT = "x . x . x . x . x . x . x . x .";
+
+/** Fondamentales de la grille Do – La m – Mi m – Sol, une par mesure (registre de la basse). */
+export const CHORD_ROOTS: readonly string[] = [C, AM, EM, G].map((chord) => chord.root);
 
 export const THEME: Song = {
   title: "Veilleuse",
@@ -82,3 +85,15 @@ export const THEME: Song = {
     { voice: "hat", notes: parseBars([...repeatBars([REST_BAR], 2), ...repeatBars([HAT], 14)]) },
   ],
 };
+
+/** Boucle que l'usine reproduit : le thème A, mesures 5 à 8 (batterie, basse et mélodie au complet). */
+export const THEME_LOOP = { firstBar: 4, bars: 4 } as const;
+
+/** Notes d'une voix du thème sur la boucle de l'usine, recalées sur le début de la boucle. */
+export function themeLoop(voice: SongVoice): SongNote[] {
+  const from = THEME_LOOP.firstBar * STEPS_PER_BAR;
+  const to = from + THEME_LOOP.bars * STEPS_PER_BAR;
+  const notes = THEME.tracks.find((t) => t.voice === voice)?.notes ?? [];
+  return notes.filter((n) => n.step >= from && n.step < to).map((n) => ({ ...n, step: n.step - from }));
+}
+

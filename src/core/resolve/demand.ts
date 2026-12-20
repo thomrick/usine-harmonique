@@ -9,24 +9,15 @@ export const emptyCounts = (level: LevelDefinition | null): number[] => (level ?
 export const quotaOpen = (world: World, level: LevelDefinition, index: number): boolean =>
   (world.counts[index] ?? 0) < (level.quotas[index]?.count ?? 0);
 
-function progressEvent(world: World, level: LevelDefinition): GameEvent {
+export function progressEvent(world: World, level: LevelDefinition): GameEvent {
   return { type: "GOAL_PROGRESS", levelId: level.id, progress: world.progress, target: levelTarget(level), counts: [...world.counts] };
 }
 
-/** Prépare la demande du niveau en cours : parts à zéro, pas de série de motif. */
+/** Prépare la demande du niveau en cours : parts à zéro, mesure en cours jugée juste jusqu'à preuve du contraire. */
 export function resetDemand(world: World): void {
   world.counts = emptyCounts(currentLevel(world));
   world.progress = 0;
-  world.rhythm.lastBeat = null;
-}
-
-/** Remet les parts à zéro (motif cassé) ; GOAL_PROGRESS seulement si quelque chose était compté. */
-export function clearCounts(world: World, level: LevelDefinition, events: GameEvent[]): void {
-  world.rhythm.lastBeat = null;
-  if (world.progress === 0) return;
-  world.counts = emptyCounts(level);
-  world.progress = 0;
-  events.push(progressEvent(world, level));
+  world.judge.barOk = true;
 }
 
 /**
@@ -39,6 +30,11 @@ export function countQuota(world: World, level: LevelDefinition, index: number, 
   world.progress += 1;
   events.push(progressEvent(world, level));
   if (level.quotas.some((_, i) => quotaOpen(world, level, i))) return;
+  completeLevel(world, level, events);
+}
+
+/** Le niveau est terminé (LEVEL_COMPLETE) : le suivant commence aussitôt, dans le même monde. */
+export function completeLevel(world: World, level: LevelDefinition, events: GameEvent[]): void {
   world.levelIndex += 1;
   resetDemand(world);
   const next = currentLevel(world);

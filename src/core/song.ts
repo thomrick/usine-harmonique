@@ -76,3 +76,15 @@ export function pitchClass(note: string): number | null {
   const accidental = match[2] === "#" ? 1 : match[2] === "b" ? -1 : 0;
   return ((base[match[1] ?? "C"] ?? 0) + accidental + 12) % 12;
 }
+
+const NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+
+/** Note MIDI d'une hauteur (« C4 » → 60), ou null pour un coup de batterie. */
+export function noteMidi(note: string): number | null {
+  const pc = pitchClass(note);
+  const octave = /(-?\d)$/.exec(note)?.[1];
+  return pc === null || octave === undefined ? null : (Number(octave) + 1) * 12 + pc;
+}
+
+/** Hauteur d'une note MIDI (60 → « C4 »), en dièses. */
+export const midiName = (midi: number): string => `${NOTE_NAMES[((midi % 12) + 12) % 12] ?? "C"}${Math.floor(midi / 12) - 1}`;

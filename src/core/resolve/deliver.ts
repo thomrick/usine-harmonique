@@ -36,7 +36,7 @@ export function planDelivery(ctx: MoveContext, from: Vec2, exit: Direction, prob
   if (target?.kind === "collector") {
     return (token) => {
       move(token);
-      deliverToHub(world, target, token, events);
+      deliverToHub(world, target, token, tick, events);
     };
   }
   if (target?.kind === "merger") {

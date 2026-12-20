@@ -1,7 +1,8 @@
 import { Container, Graphics } from "pixi.js";
 import type { GameEvent, MusicNoteToken } from "../core";
 import { cellCenter, type Layout } from "./layout";
-import { COLORS, degreeColor, noteColor } from "./palette";
+import { isPitched } from "../core";
+import { COLORS, noteColor, tokenColor } from "./palette";
 import { drawChordShape, drawTokenShape } from "./shapes";
 
 type Fate = "alive" | "collected" | "rejected";
@@ -61,11 +62,19 @@ export class TokenView {
         sprite.toY = event.toY;
         break;
       }
+      case "DROP": {
+        const sprite = this.active.get(event.token.id);
+        if (!sprite) break;
+        sprite.fate = "rejected";
+        sprite.g.tint = COLORS.fail;
+        break;
+      }
+      case "HARMONIZE":
       case "TRANSPOSE": {
         const sprite = this.active.get(event.token.id);
         if (!sprite) break;
         sprite.token = event.token;
-        sprite.g.tint = degreeColor(event.token.degree);
+        sprite.g.tint = tokenTint(event.token);
         sprite.flash = 1;
         break;
       }
@@ -100,6 +109,8 @@ export class TokenView {
         break;
       }
       case "BEAT":
+      case "PLAY":
+      case "SCORE_MISS":
       case "SPLIT":
       case "FUSE_OFFSET":
       case "GOAL_PROGRESS":
@@ -150,7 +161,7 @@ export class TokenView {
       g.tint = 0xffffff;
     } else {
       drawTokenShape(g, token.shape);
-      g.tint = degreeColor(token.degree);
+      g.tint = tokenTint(token);
     }
     g.alpha = 1;
     g.visible = true;
@@ -167,3 +178,6 @@ export class TokenView {
     this.pool.push(sprite.g);
   }
 }
+
+const tokenTint = (token: MusicNoteToken): number => tokenColor(token.shape, token.degree, isPitched(token.shape));
+

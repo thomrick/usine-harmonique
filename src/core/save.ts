@@ -1,17 +1,18 @@
 import type { LevelDefinition } from "./config/levels";
-import { SOURCE_CADENCES, SOURCE_INTERVAL } from "./config/timing";
+import { GATE_STEPS, SOURCE_CADENCES, SOURCE_INTERVAL } from "./config/timing";
 import { cellIndex, DIRECTIONS, inBounds, type Direction } from "./grid";
 import { hubSlotAt, isHubCell } from "./hub";
 import { createCarrier, type Machine, type PlaceableKind } from "./machines";
+import { createGate } from "./music-machines";
 import { fail, ok, type Result } from "./result";
 import { attachCollectors, createSource, depositAt, machineAt, type World } from "./world";
 
 /**
  * Version du format : à incrémenter si la structure change.
- * v1 → v2 : liste des niveaux terminés, pour qu'un niveau ajouté plus tard soit proposé
- * à une partie qui avait fini tous les niveaux de l'époque.
+ * v1 → v2 : liste des niveaux terminés. v3 : nouvelle carte (48 × 48, gisements de notes) et niveaux
+ * du thème ; les sauvegardes v1 et v2, faites sur l'ancienne carte, ne sont plus reprises.
  */
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 
 export interface SavedMachine {
   readonly kind: PlaceableKind;
@@ -20,14 +21,19 @@ export interface SavedMachine {
   readonly dir: Direction;
   /** Cadence d'une Source, en ticks (absente : cadence par défaut). */
   readonly interval?: number;
+  /** Décalage d'une Source, en ticks (absent : 0). */
+  readonly offset?: number;
+  /** Cases ouvertes d'une Porte (absentes : toutes fermées). */
+  readonly open?: readonly number[];
 }
 
 /**
  * Sauvegarde d'une partie, au format JSON. On garde ce que le joueur a construit et gagné :
  * machines posées, niveaux terminés et niveau en cours (par id, pour survivre aux changements
- * de la liste), progression, emplacements ouverts et cadence des Sources (champ optionnel,
- * ajouté sans changer de version : une sauvegarde qui ne l'a pas garde la cadence par défaut). Les particules en circulation ne sont pas gardées :
- * l'usine les régénère en quelques temps. Les Collecteurs se déduisent des emplacements ouverts.
+ * de la liste), progression, emplacements ouverts, réglages des Sources (cadence, décalage) et
+ * programmes des Portes. Les particules en circulation ne sont pas gardées : l'usine les régénère
+ * en quelques temps. Les Collecteurs se déduisent des emplacements ouverts. Une série de mesures
+ * justes ne survit pas à un rechargement : elle repart de zéro.
  */
 export interface SaveData {
   readonly version: typeof SAVE_VERSION;
@@ -43,14 +49,25 @@ export interface SaveData {
   readonly machines: readonly SavedMachine[];
 }
 
-const PLACEABLE: readonly PlaceableKind[] = ["source", "belt", "transposer", "splitter", "merger", "looper"];
+const PLACEABLE: readonly PlaceableKind[] = ["source", "belt", "transposer", "splitter", "merger", "looper", "gate", "harmonizer"];
+
+/** Réglages propres à une machine (Source, Porte), seulement s'ils diffèrent du défaut. */
+function settingsOf(m: Machine): Partial<SavedMachine> {
+  if (m.kind === "source") {
+    return { ...(m.interval !== SOURCE_INTERVAL ? { interval: m.interval } : {}), ...(m.offset !== 0 ? { offset: m.offset } : {}) };
+  }
+  if (m.kind === "gate") {
+    const open = m.steps.flatMap((on, i) => (on ? [i] : []));
+    return open.length > 0 ? { open } : {};
+  }
+  return {};
+}
 
 export function serializeWorld(world: World): SaveData {
   const machines: SavedMachine[] = [];
   for (const m of world.machines) {
     if (!m || m.kind === "collector") continue;
-    const base = { kind: m.kind, x: m.x, y: m.y, dir: m.dir };
-    machines.push(m.kind === "source" && m.interval !== SOURCE_INTERVAL ? { ...base, interval: m.interval } : base);
+    machines.push({ kind: m.kind, x: m.x, y: m.y, dir: m.dir, ...settingsOf(m) });
   }
   return {
     version: SAVE_VERSION,
@@ -87,7 +104,6 @@ export function restoreWorld(world: World, data: unknown): Result<RestoreReport>
   const level = world.levels[world.levelIndex] ?? null;
   world.counts = restoredCounts(level, level?.id === levelId ? (counts ?? [progress]) : []);
   world.progress = world.counts.reduce((sum, n) => sum + n, 0);
-  world.rhythm.lastBeat = null;
   if (world.hub) {
     world.openSlotsPerSide = Math.min(world.hub.size, Math.max(world.openSlotsPerSide, openSlotsPerSide));
     attachCollectors(world);
@@ -110,12 +126,15 @@ function restoredCounts(level: LevelDefinition | null, saved: readonly number[])
 }
 
 /** Machine reconstruite dans son état initial, ou null si sa case ne l'accepte plus. */
-function rebuild(world: World, { kind, x, y, dir, interval }: SavedMachine): Machine | null {
+function rebuild(world: World, { kind, x, y, dir, interval, offset, open }: SavedMachine): Machine | null {
   if (!inBounds(world, x, y) || machineAt(world, x, y)) return null;
   if (world.hub && (isHubCell(world.hub, x, y) || hubSlotAt(world.hub, x, y))) return null;
+  if (kind === "gate") return createGate(x, y, dir, Array.from({ length: GATE_STEPS }, (_, i) => open?.includes(i) ?? false));
   if (kind !== "source") return createCarrier(kind, x, y, dir);
-  const shape = depositAt(world, x, y);
-  return shape ? createSource({ x, y, dir, shape, ...(interval !== undefined ? { interval } : {}) }) : null;
+  const deposit = depositAt(world, x, y);
+  if (!deposit) return null;
+  const cadence = interval ?? SOURCE_INTERVAL;
+  return createSource({ x, y, dir, ...deposit, interval: cadence, offset: (offset ?? 0) % cadence });
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null;
@@ -123,30 +142,30 @@ const isCount = (value: unknown): value is number => Number.isInteger(value) && 
 
 function parseMachine(value: unknown): SavedMachine | null {
   if (!isRecord(value)) return null;
-  const { kind, x, y, dir, interval } = value;
+  const { kind, x, y, dir, interval, offset, open } = value;
   if (!PLACEABLE.some((k) => k === kind) || !DIRECTIONS.some((d) => d === dir)) return null;
   if (!Number.isInteger(x) || !Number.isInteger(y)) return null;
   if (interval !== undefined && (kind !== "source" || !SOURCE_CADENCES.some((c) => c === interval))) return null;
-  const machine = { kind: kind as PlaceableKind, x: x as number, y: y as number, dir: dir as Direction };
-  return interval === undefined ? machine : { ...machine, interval: interval as number };
+  if (offset !== undefined && (kind !== "source" || !isCount(offset))) return null;
+  const steps = Array.isArray(open) ? open : [];
+  if (open !== undefined && (kind !== "gate" || !Array.isArray(open) || !steps.every((i) => isCount(i) && i < GATE_STEPS))) return null;
+  return {
+    kind: kind as PlaceableKind,
+    x: x as number,
+    y: y as number,
+    dir: dir as Direction,
+    ...(interval !== undefined ? { interval: interval as number } : {}),
+    ...(offset !== undefined ? { offset: offset as number } : {}),
+    ...(open !== undefined ? { open: steps as number[] } : {}),
+  };
 }
 
-/** Niveaux de la version 1, où la fin de partie (`levelId: null`) voulait dire « Niveau 1 terminé ». */
-const V1_LEVELS = ["level-1"];
-
-/** Niveaux terminés d'une sauvegarde v1, déduits du niveau en cours. */
-function migrateV1(levelId: unknown): unknown {
-  if (levelId === null) return V1_LEVELS;
-  const index = V1_LEVELS.indexOf(String(levelId));
-  return index === -1 ? [] : V1_LEVELS.slice(0, index);
-}
-
-/** Vérifie la structure d'une sauvegarde lue depuis le stockage (v1 migrée en v2). */
+/** Vérifie la structure d'une sauvegarde lue depuis le stockage. */
 export function parseSave(data: unknown): Result<SaveData> {
   if (!isRecord(data)) return fail("Sauvegarde illisible");
-  if (data.version !== SAVE_VERSION && data.version !== 1) return fail(`Version de sauvegarde inconnue : ${String(data.version)}`);
-  const { levelId, progress, counts, openSlotsPerSide, machines } = data;
-  const completed = data.version === 1 ? migrateV1(levelId) : data.completed;
+  if (data.version === 1 || data.version === 2) return fail("Sauvegarde de l'ancienne carte");
+  if (data.version !== SAVE_VERSION) return fail(`Version de sauvegarde inconnue : ${String(data.version)}`);
+  const { levelId, progress, counts, openSlotsPerSide, machines, completed } = data;
   if (levelId !== null && typeof levelId !== "string") return fail("Sauvegarde invalide : niveau");
   if (!Array.isArray(completed) || !completed.every((id) => typeof id === "string")) return fail("Sauvegarde invalide : niveaux terminés");
   if (!isCount(progress) || !isCount(openSlotsPerSide)) return fail("Sauvegarde invalide : progression");

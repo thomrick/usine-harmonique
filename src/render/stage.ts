@@ -1,5 +1,5 @@
 import { Application, Container, type FederatedPointerEvent } from "pixi.js";
-import { machineAt, splitDirection, type GameEvent, type Vec2, type World } from "../core";
+import { isPitched, machineAt, splitDirection, type GameEvent, type MusicNoteToken, type Vec2, type World } from "../core";
 import { Camera } from "./camera";
 import { CameraControls } from "./camera-controls";
 import { EffectsView } from "./effects-view";
@@ -8,8 +8,9 @@ import { HubView } from "./hub-view";
 import { LabelView } from "./label-view";
 import { pointToCell, WORLD_LAYOUT } from "./layout";
 import { MachineView } from "./machine-view";
-import { COLORS, degreeColor } from "./palette";
+import { COLORS, tokenColor } from "./palette";
 import { PreviewView, type Preview } from "./preview-view";
+import { SourceLabels } from "./source-labels";
 import { directionOffset } from "./shapes";
 import { TokenView } from "./token-view";
 
@@ -35,6 +36,7 @@ export class Stage {
   private readonly tokens: TokenView;
   private readonly effects = new EffectsView();
   private readonly labels = new LabelView();
+  private readonly sourceLabels: SourceLabels;
   private readonly preview = new PreviewView();
   private controls: CameraControls | null = null;
   private lastTickAt = Number.NEGATIVE_INFINITY;
@@ -49,9 +51,11 @@ export class Stage {
     this.grid = new GridView(world, this.layout);
     this.hub = world.hub ? new HubView(world, world.hub, this.layout) : null;
     this.machines = new MachineView(world, this.layout);
+    this.sourceLabels = new SourceLabels(world, this.layout);
     this.tokens = new TokenView(world.scale.intervals.length);
     const focus = world.hub ? { x: world.hub.x + world.hub.size / 2, y: world.hub.y + world.hub.size / 2 } : { x: world.width / 2, y: world.height / 2 };
-    this.camera.lookAt(focus.x * cell, focus.y * cell, 0.9);
+    // Assez large pour voir tous les gisements entre la partition (en haut) et la barre d'outils.
+    this.camera.lookAt(focus.x * cell, (focus.y - 1) * cell, 0.75);
   }
 
   async init(host: HTMLElement): Promise<void> {
@@ -60,7 +64,7 @@ export class Stage {
     this.app.canvas.addEventListener("contextmenu", (e) => e.preventDefault());
     this.scene.addChild(this.grid.view);
     if (this.hub) this.scene.addChild(this.hub.view);
-    this.scene.addChild(this.machines.view, this.preview.view, this.tokens.view, this.effects.view, this.labels.view);
+    this.scene.addChild(this.machines.view, this.sourceLabels.view, this.preview.view, this.tokens.view, this.effects.view, this.labels.view);
     this.app.stage.addChild(this.scene);
     this.controls = new CameraControls(this.camera, this.app.canvas, () => this.app.screen);
     this.setupPointer();
@@ -75,10 +79,10 @@ export class Stage {
       this.tokens.handle(event);
       switch (event.type) {
         case "BEAT":
-          this.hub?.beat(event.beat, event.isDownbeat);
+          this.hub?.beat(event.isDownbeat);
           break;
         case "SPAWN":
-          this.effects.spawn(event.x, event.y, degreeColor(event.token.degree), 0.45);
+          this.effects.spawn(event.x, event.y, colorOf(event.token), 0.45);
           break;
         case "TRANSPOSE":
           this.effects.spawn(event.x, event.y, COLORS.transposerAccent, 0.6);
@@ -100,11 +104,23 @@ export class Stage {
           this.showOffset(event.x, event.y, event.side, event.ticks);
           break;
         case "COLLECT":
-          this.effects.spawn(event.x, event.y, degreeColor(event.token.degree), 1.1, 0.9);
+          this.effects.spawn(event.x, event.y, colorOf(event.token), 0.6, 0.4);
+          break;
+        case "PLAY":
+          this.effects.spawn(event.x, event.y, event.late ? COLORS.blocked : colorOf(event.token), 1.1, 0.9);
           this.hub?.pulse();
           break;
+        case "SCORE_MISS":
+          this.hub?.flashMiss();
+          break;
+        case "DROP":
+          this.effects.spawn(event.x, event.y, COLORS.gateAccent, 0.35, 0.25);
+          break;
+        case "HARMONIZE":
+          this.effects.spawn(event.x, event.y, COLORS.harmonizerAccent, 0.6, 0.4);
+          break;
         case "GOAL_PROGRESS":
-          this.hub?.setCounts(event.counts);
+          this.hub?.setProgress(event.progress);
           break;
         case "LEVEL_COMPLETE":
           this.hub?.nextLevel(event.nextLevelId);
@@ -164,8 +180,13 @@ export class Stage {
     const progress = Math.min(1, (performance.now() - this.lastTickAt) / (this.tickSeconds * 1000));
     this.hub?.update(dt);
     this.machines.update();
+    this.sourceLabels.update();
     this.tokens.update(this.layout, progress, dt);
     this.effects.update(dt, this.layout);
     this.labels.update(dt, this.layout);
   }
 }
+
+/** Couleur d'une particule : sa note, ou sa forme pour une percussion. */
+const colorOf = (token: MusicNoteToken): number => tokenColor(token.shape, token.degree, isPitched(token.shape));
+

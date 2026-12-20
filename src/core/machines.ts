@@ -1,9 +1,10 @@
 import { opposite, rotateClockwise, rotateCounterClockwise, type Direction } from "./grid";
+import { createGate, type GateMachine, type HarmonizerMachine } from "./music-machines";
 import { isChord } from "./notes";
 import type { MusicNoteToken, Octave, Shape } from "./types";
 
 /** Machines porteuses : elles transportent ou transforment une particule. */
-export type CarrierKind = "belt" | "transposer" | "splitter" | "merger" | "looper";
+export type CarrierKind = "belt" | "transposer" | "splitter" | "merger" | "looper" | "gate" | "harmonizer";
 
 /** Machines que le joueur peut poser et supprimer (les Collecteurs sont attachés au bloc central). */
 export type PlaceableKind = "source" | CarrierKind;
@@ -22,6 +23,8 @@ export interface SourceMachine {
   dir: Direction;
   /** Ticks entre deux émissions : la cadence, réglable par le joueur (SOURCE_CADENCES). */
   interval: number;
+  /** Décalage des émissions dans la cadence, en ticks (par croches, OFFSET_STEP). */
+  offset: number;
   readonly degree: number;
   readonly octaveOffset: Octave;
   /** Forme extraite du gisement sous la Source. */
@@ -103,10 +106,19 @@ export type Machine =
   | SplitterMachine
   | MergerMachine
   | LooperMachine
+  | GateMachine
+  | HarmonizerMachine
   | CollectorMachine;
 
 /** Machines posées par le joueur ; elles peuvent porter une particule (l'Accord, pour le Fusionneur). */
-export type CarrierMachine = BeltMachine | TransposerMachine | SplitterMachine | MergerMachine | LooperMachine;
+export type CarrierMachine =
+  | BeltMachine
+  | TransposerMachine
+  | SplitterMachine
+  | MergerMachine
+  | LooperMachine
+  | GateMachine
+  | HarmonizerMachine;
 
 export const isCarrier = (machine: Machine | null): machine is CarrierMachine =>
   machine !== null && machine.kind !== "source" && machine.kind !== "collector";
@@ -127,6 +139,8 @@ export function createCarrier(kind: CarrierKind, x: number, y: number, dir: Dire
       return { kind, x, y, dir, nextSide: "LEFT" };
     case "merger":
       return { kind, x, y, dir, waiting: bySide(null), lastArrival: bySide(null), expired: bySide(null) };
+    case "gate":
+      return createGate(x, y, dir);
     default:
       return { kind, x, y, dir };
   }
@@ -156,7 +170,7 @@ export function exitDirection(machine: CarrierMachine): Direction {
  * Une machine porteuse simple accepte-t-elle `token` qui arrive en se déplaçant vers `moveDir` ?
  * - Tapis : de tous les côtés sauf par sa sortie (pas de face-à-face).
  * - Transpositeur : uniquement par l'arrière, et jamais un Accord.
- * - Diviseur, Boucleur : uniquement par l'arrière (un Accord y est une particule ordinaire).
+ * - Diviseur, Boucleur, Porte, Harmoniseur : uniquement par l'arrière (un Accord y est une particule ordinaire).
  * - Collecteur : de tous les côtés.
  * Le Fusionneur a ses propres règles (voir resolve/merger.ts).
  */
@@ -168,6 +182,8 @@ export function accepts(machine: Machine | null, moveDir: Direction, token: Musi
       return machine.dir === moveDir && !isChord(token);
     case "splitter":
     case "looper":
+    case "gate":
+    case "harmonizer":
       return machine.dir === moveDir;
     case "collector":
       return true;

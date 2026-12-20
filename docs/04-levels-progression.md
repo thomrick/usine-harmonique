@@ -1,6 +1,6 @@
 # Progression des Niveaux — L'Usine Harmonique
 
-> **⏸ Anciens Niveaux 2 à 5 en pause (décembre 2026, décisions n° 23 et 34).** Le jeu est passé à un monde persistant de 100 × 100 cases avec gisements et bloc central (voir [`02-mvp-specs.md`](./02-mvp-specs.md)). Les niveaux jouables sont les quatre niveaux d'une même usine (« Premier Rythme », « Mélodie », « Contretemps », « Le Groove »), spécifiés dans `02-mvp-specs.md` §2bis à §2quater. Les niveaux ci-dessous décrivent l'ancien modèle (Sources et Collecteurs fixes, une attente par Collecteur, `beatPeriod`, `minEchoes`, `stableTicks`, `COLLECT_SUCCESS` / `COLLECT_FAIL`) : ils seront repris comme des demandes du bloc central. Les spécifications du Diviseur, du Fusionneur et du Boucleur restent valides et implémentées.
+> **⏸ Anciens Niveaux 2 à 5 en pause (décembre 2026, décisions n° 23, 34 et 49).** Le jeu a désormais un but : rejouer « Veilleuse », le thème du jeu, sur une carte de 48 × 48 cases à gisements de notes. Les neuf niveaux jouables, de « Le Charleston » à « Veilleuse », sont spécifiés dans [`02-mvp-specs.md`](./02-mvp-specs.md) §2 à §2quater. Les niveaux ci-dessous décrivent l'ancien modèle ; les spécifications du Diviseur, du Fusionneur et du Boucleur restent valides et implémentées.
 
 Après le Niveau 1 « Premier Accord » (voir [`02-mvp-specs.md`](./02-mvp-specs.md)), chaque niveau introduit **une nouvelle machine** qui enrichit à la fois le vocabulaire musical et les mécaniques d'automatisation. Le Niveau 5 sert d'examen et combine les 7 machines.
 
@@ -21,7 +21,7 @@ Chaque niveau rend disponibles toutes les machines posables déjà découvertes 
 
 **Aucun niveau n'est considéré comme terminé sans solution de référence vérifiée par Vitest.**
 
-- Chaque niveau possède un test `tests/core/levels/level-N.test.ts` qui pose la solution attendue (placements des machines), fait tourner la simulation et vérifie que la victoire est atteinte (et en combien de ticks).
+- Chaque niveau possède une solution de référence (`buildLevelN`, `tests/core/helpers.ts`), vérifiée par `tests/core/levels/levels.test.ts`, qui pose la solution attendue (placements des machines), fait tourner la simulation et vérifie que la victoire est atteinte (et en combien de ticks).
 - Quand le puzzle repose sur un timing précis, le test vérifie aussi un **contre-exemple** proche (ex : Niveau 3 avec deux branches de même longueur → `FUSE_FAIL`), pour garantir que le puzzle n'est pas trivial.
 - Toute modification d'une règle de simulation doit garder ces tests verts : ils protègent la jouabilité de la progression.
 
@@ -304,4 +304,13 @@ Le Diviseur et le Boucleur traitent un Accord comme une particule ordinaire.
 | 46 | Ids des niveaux. | Nouveaux ids (`rythme`, `melodie`, `contretemps`, `groove`) : une sauvegarde de l'ancienne progression reprend au Niveau 1, avec son usine (les machines sont gardées). Les parts sont sauvegardées (`counts`, champ optionnel). |
 | 47 | Le joueur n'arrive pas à avancer : la construction des niveaux est à reprendre. Point de départ : la musique du jeu. | Thème « Veilleuse » (synthwave 8 bits douce, 100 BPM, 16 mesures), écrit en partition de données dans `core`, dans la gamme du jeu. **Le but du jeu devient de construire une usine qui rejoue ce thème** ; les niveaux seront reconstruits à partir de lui. Les quatre niveaux actuels restent jouables en attendant. |
 | 48 | Où écouter le thème ? | Menu d'accueil au lancement : « Écouter le thème » / « Jouer ». L'usine ne démarre plus au premier geste n'importe où, mais sur « Jouer » (remplace la décision n° 32). |
+| 49 | Construire les niveaux qui mènent à « Veilleuse ». | Neuf niveaux, une voix (ou une précision) à la fois : charleston, croches, caisse claire, grosse caisse, basse, grille d'accords, puis la mélodie par hauteurs (Mi ; Sol et La ; Do et Ré). Le dernier niveau est exactement le thème A (mesures 5 à 8 : batterie, basse, mélodie), tiré de la partition du thème (`themeLoop`). |
+| 50 | Régler le timing par la longueur des tapis bloquait le joueur. | **Temps musical** : une note est jouée une mesure après son extraction, quel que soit le trajet (`latency: 16`). Le rythme se règle sur la Source : cadence (C : noire, croche, blanche, ronde) et décalage par croches (V). Le Fusionneur et ses réglages de longueur ne sont plus nécessaires. |
+| 51 | Comment juger « rejouer la musique » ? | Une **partition** par niveau, jugée à chaque tick (notes exactes, formes de la partition seulement), et **4 mesures justes d'affilée**. Remplace les parts et les motifs (`pattern`, supprimé) ; les parts restent pour les cartes de test. |
+| 52 | Le thème a cinq voix jouables, dont deux percussions de plus. | Deux formes : losange (caisse claire) et hexagone (grosse caisse). Chaque forme joue l'instrument du thème (`SHAPE_VOICES`), avec un registre : la mélodie en octave 5, la basse en octave 2. |
+| 53 | Produire des hauteurs précises sans Transpositeur en chaîne. | **Gisements de notes** : chaque gisement donne une note (Do, Ré, Mi, Sol, La pour la mélodie ; Do et Do aigu pour la basse). Carte 48 × 48 resserrée autour du bloc, par familles, 24 Collecteurs. |
+| 54 | La basse suit les accords. | **Harmoniseur** : transpose selon l'accord de la mesure de jeu (décalages tirés des fondamentales du thème). Deux Sources de Do suffisent pour toute la grille. |
+| 55 | Une mélodie n'a pas de cadence régulière. | **Porte** : séquenceur de 4 mesures, sur le temps musical. Aides : la dernière note vue, les cases attendues cerclées, « Recopier la partition ». |
+| 56 | Entendre ce qu'il faut construire. | Le bloc joue l'accompagnement (nappe, arpège) dès le Niveau 1 ; le **guide** chante doucement les notes manquantes. La partition est affichée en haut de l'écran. |
+| 57 | Les sauvegardes de l'ancienne carte. | Refusées (format v3) et mises de côté dans le `localStorage`, jamais écrasées ; la partie repart du Niveau 1. |
 

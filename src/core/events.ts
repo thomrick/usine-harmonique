@@ -1,3 +1,4 @@
+import type { ScoreNote } from "./config/score";
 import type { SplitSide } from "./machines";
 import type { MusicNoteToken } from "./types";
 
@@ -22,11 +23,35 @@ export type GameEvent =
       readonly side: SplitSide;
       readonly token: MusicNoteToken;
     }
-  /** Le Collecteur (x, y) absorbe `token` et le livre au bloc central ; il joue sa note. */
+  /** Le Collecteur (x, y) absorbe `token` et le livre au bloc central, qui le jouera à son temps musical. */
   | { readonly type: "COLLECT"; readonly x: number; readonly y: number; readonly token: MusicNoteToken }
+  /** Le bloc central joue `token`, livré par le Collecteur (x, y) ; `late` : après son temps musical. */
+  | {
+      readonly type: "PLAY";
+      readonly x: number;
+      readonly y: number;
+      readonly token: MusicNoteToken;
+      readonly late: boolean;
+    }
   /**
-   * La demande du niveau avance (ou repart de zéro, motif cassé) : `progress` livraisons comptées sur
-   * `target`, détaillées par part dans `counts` (même ordre que `quotas`).
+   * Le tick `tick` (case `step` de la boucle) ne joue pas la partition : notes `missing` absentes,
+   * notes `extra` en trop. La mesure en cours est fausse.
+   */
+  | {
+      readonly type: "SCORE_MISS";
+      readonly tick: number;
+      readonly step: number;
+      readonly missing: readonly ScoreNote[];
+      readonly extra: readonly ScoreNote[];
+    }
+  /** La Porte (x, y) est fermée au temps musical de `token` : la particule est jetée. */
+  | { readonly type: "DROP"; readonly x: number; readonly y: number; readonly token: MusicNoteToken }
+  /** L'Harmoniseur (x, y) a rangé la note dans l'accord de sa mesure ; `token` = la note harmonisée. */
+  | { readonly type: "HARMONIZE"; readonly x: number; readonly y: number; readonly token: MusicNoteToken }
+  /**
+   * La demande du niveau avance : `progress` livraisons comptées sur `target`, détaillées par part dans
+   * `counts` (même ordre que `quotas`) ; pour une partition, en fin de mesure, `progress` mesures justes
+   * d'affilée (0 : série cassée).
    */
   | {
       readonly type: "GOAL_PROGRESS";

@@ -40,3 +40,27 @@ export function drawLooper(g: Graphics, dir: Direction, c: Point, cell: number, 
   const side = directionOffset(echo);
   drawChevron(g, c.x + side.dx * cell * 0.32, c.y + side.dy * cell * 0.32, cell * 0.06, echo, COLORS.looperAccent, 0.55);
 }
+
+/** Porte : son programme en miniature (4 mesures × 8 croches), cases ouvertes allumées, et la sortie. */
+export function drawGate(g: Graphics, dir: Direction, steps: readonly boolean[], c: Point, cell: number, box: MachineBox): void {
+  g.roundRect(box.left, box.top, box.size, box.size, cell * 0.12).fill(COLORS.gate).stroke({ width: 2, color: COLORS.gateAccent });
+  const pitch = box.size * 0.09;
+  const dot = Math.max(1.2, cell * 0.022);
+  for (let bar = 0; bar < 4; bar++) {
+    for (let eighth = 0; eighth < 8; eighth++) {
+      const on = (steps[bar * 16 + eighth * 2] ?? false) || (steps[bar * 16 + eighth * 2 + 1] ?? false);
+      g.circle(c.x + (eighth - 3.5) * pitch, c.y + (bar - 1.5) * pitch, dot);
+      g.fill({ color: COLORS.gateAccent, alpha: on ? 1 : 0.2 });
+    }
+  }
+  const { dx, dy } = directionOffset(dir);
+  drawChevron(g, c.x + dx * cell * 0.38, c.y + dy * cell * 0.38, cell * 0.05, dir, COLORS.gateAccent);
+}
+
+/** Harmoniseur : trois notes empilées (un accord) et la sortie. */
+export function drawHarmonizer(g: Graphics, dir: Direction, c: Point, cell: number, box: MachineBox): void {
+  g.roundRect(box.left, box.top, box.size, box.size, cell * 0.12).fill(COLORS.harmonizer).stroke({ width: 2, color: COLORS.harmonizerAccent });
+  for (const k of [-1, 0, 1]) g.circle(c.x - k * cell * 0.05, c.y + k * cell * 0.11, cell * 0.06).fill(COLORS.harmonizerAccent);
+  const { dx, dy } = directionOffset(dir);
+  drawChevron(g, c.x + dx * cell * 0.32, c.y + dy * cell * 0.32, cell * 0.07, dir, COLORS.harmonizerAccent);
+}

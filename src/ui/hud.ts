@@ -1,6 +1,6 @@
 import type { GameEvent } from "../core";
 
-/** Demande d'un niveau, telle qu'affichée : « 20 × ● Do ». */
+/** Objectif d'un niveau, tel qu'affiché : les voix à faire jouer et les mesures justes à enchaîner. */
 export interface LevelGoal {
   readonly id: string;
   readonly label: string;
@@ -47,8 +47,8 @@ export class Hud {
     this.level = this.levels.find((l) => l.id === levelId) ?? null;
     const level = this.level;
     this.title.textContent = level ? level.label : "Tous les niveaux sont terminés";
-    this.goal.innerHTML = level ? `Livre ${level.shapeHtml} au bloc central` : "Écoute libre : l'usine continue de jouer.";
-    this.hint.textContent = level?.hint ?? "Les niveaux suivants arrivent bientôt.";
+    this.goal.innerHTML = level ? `Joue juste : ${level.shapeHtml}` : "Ton usine joue « Veilleuse », le thème du jeu. Bravo !";
+    this.hint.textContent = level?.hint ?? "Écoute libre : l'usine continue de jouer.";
     this.setCount(progress);
   }
 
@@ -80,7 +80,7 @@ export class Hud {
 
   private setCount(progress: number): void {
     const target = this.level?.target;
-    this.count.textContent = target === undefined ? "" : `${Math.min(progress, target)} / ${target}`;
+    this.count.textContent = target === undefined ? "" : `${Math.min(progress, target)} / ${target} mesures`;
     this.count.classList.toggle("done", target !== undefined && progress >= target);
   }
 }

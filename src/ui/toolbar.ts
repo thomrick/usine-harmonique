@@ -16,6 +16,8 @@ const TOOL_LABELS: Readonly<Record<Tool, string>> = {
   splitter: "Diviseur",
   merger: "Fusionneur",
   looper: "Boucleur",
+  gate: "Porte",
+  harmonizer: "Harmoniseur",
   delete: "Supprimer",
 };
 
@@ -42,7 +44,7 @@ export class Toolbar {
     help.className = "help";
     help.textContent =
       "Clic : poser / tourner · Glisser : tracer · Clic droit : supprimer · R : orientation · " +
-      "C sur une Source : cadence (● à chaque temps, ○ un temps sur deux) · " +
+      "Sur une Source — C : cadence, V : décalage d'une croche · E sur une Porte : la programmer · " +
       "Molette : zoom · WASD, flèches, Maj + glisser : se déplacer";
     host.append(bar, help);
 

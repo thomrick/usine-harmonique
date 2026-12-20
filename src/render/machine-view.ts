@@ -1,9 +1,9 @@
 import { Container, Graphics } from "pixi.js";
 import {
   hubSlotAt,
+  isPitched,
   machineAt,
   opposite,
-  SOURCE_INTERVAL,
   splitDirection,
   type CollectorMachine,
   type Machine,
@@ -12,8 +12,8 @@ import {
   type World,
 } from "../core";
 import { cellCenter, type Layout } from "./layout";
-import { drawLooper, drawMerger } from "./machine-shapes";
-import { COLORS, degreeColor } from "./palette";
+import { drawGate, drawHarmonizer, drawLooper, drawMerger } from "./machine-shapes";
+import { COLORS, tokenColor } from "./palette";
 import { directionOffset, drawChevron, shapePath } from "./shapes";
 
 /**
@@ -90,13 +90,17 @@ export class MachineView {
       case "looper":
         drawLooper(g, machine.dir, c, cell, { left, top, size });
         break;
+      case "gate":
+        drawGate(g, machine.dir, machine.steps, c, cell, { left, top, size });
+        break;
+      case "harmonizer":
+        drawHarmonizer(g, machine.dir, c, cell, { left, top, size });
+        break;
       case "source": {
-        const color = degreeColor(machine.degree);
+        // Sa note (ou sa percussion) ; le rythme est écrit sous la Source (source-labels.ts).
+        const color = tokenColor(machine.shape, machine.degree, isPitched(machine.shape));
         g.roundRect(left, top, size, size, cell * 0.2).fill(COLORS.source).stroke({ width: 3, color });
-        // Cadence comme en solfège : forme pleine = noire (à chaque temps), forme évidée = blanche (un temps sur deux).
-        const icon = shapePath(g, machine.shape, c.x, c.y, cell * 0.16);
-        if (machine.interval > SOURCE_INTERVAL) icon.stroke({ width: 2, color });
-        else icon.fill(color);
+        shapePath(g, machine.shape, c.x, c.y, cell * 0.16).fill(color);
         const { dx, dy } = directionOffset(machine.dir);
         drawChevron(g, c.x + dx * cell * 0.42, c.y + dy * cell * 0.42, cell * 0.07, machine.dir, color);
         break;

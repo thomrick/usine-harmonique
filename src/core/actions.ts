@@ -1,4 +1,4 @@
-import { nextCadence } from "./config/timing";
+import { GATE_STEPS, nextCadence, nextOffset } from "./config/timing";
 import { cellIndex, inBounds, rotateClockwise, type Direction } from "./grid";
 import { hubSlotAt, isHubCell } from "./hub";
 import { createCarrier, type Machine, type PlaceableKind } from "./machines";
@@ -15,6 +15,8 @@ export const KIND_LABEL: Readonly<Record<PlaceableKind, string>> = {
   splitter: "Diviseur",
   merger: "Fusionneur",
   looper: "Boucleur",
+  gate: "Porte",
+  harmonizer: "Harmoniseur",
 };
 
 /**
@@ -32,8 +34,10 @@ function checkSpot(world: World, kind: PlaceableKind, x: number, y: number): Res
 
 function createMachine(world: World, kind: PlaceableKind, x: number, y: number, dir: Direction): Machine {
   switch (kind) {
-    case "source":
-      return createSource({ x, y, dir, shape: depositAt(world, x, y) ?? "circle" });
+    case "source": {
+      const deposit = depositAt(world, x, y);
+      return createSource({ x, y, dir, shape: deposit?.shape ?? "circle", degree: deposit?.degree ?? 0, octaveOffset: deposit?.octaveOffset ?? 0 });
+    }
     default:
       return createCarrier(kind, x, y, dir);
   }
@@ -69,14 +73,37 @@ export function rotateMachine(world: World, x: number, y: number): Result<Direct
   return setMachineDirection(world, x, y, rotateClockwise(machine.dir));
 }
 
-/** Passe une Source à la cadence suivante (une particule à chaque temps ↔ un temps sur deux). */
+/** Passe une Source à la cadence suivante (noire, croche, blanche, ronde) ; un décalage trop grand revient à 0. */
 export function cycleSourceCadence(world: World, x: number, y: number): Result<number> {
   const machine = machineAt(world, x, y);
   if (!machine) return fail(`Aucune machine en (${x}, ${y})`);
   if (machine.kind !== "source") return fail("Seule une Source a une cadence");
   machine.interval = nextCadence(machine.interval);
+  if (machine.offset >= machine.interval) machine.offset = 0;
   world.version += 1;
   return ok(machine.interval);
+}
+
+/** Décale les émissions d'une Source d'une croche de plus dans sa cadence (en revenant à 0). */
+export function cycleSourceOffset(world: World, x: number, y: number): Result<number> {
+  const machine = machineAt(world, x, y);
+  if (!machine) return fail(`Aucune machine en (${x}, ${y})`);
+  if (machine.kind !== "source") return fail("Seule une Source se décale");
+  machine.offset = nextOffset(machine.offset, machine.interval);
+  world.version += 1;
+  return ok(machine.offset);
+}
+
+/** Ouvre ou ferme la case `step` (0 à 63) du séquenceur de la Porte en (x, y). */
+export function setGateStep(world: World, x: number, y: number, step: number, open: boolean): Result<boolean> {
+  const machine = machineAt(world, x, y);
+  if (machine?.kind !== "gate") return fail(`Aucune Porte en (${x}, ${y})`);
+  if (!Number.isInteger(step) || step < 0 || step >= GATE_STEPS) return fail(`Case ${step} hors du séquenceur`);
+  if (machine.steps[step] !== open) {
+    machine.steps[step] = open;
+    world.version += 1;
+  }
+  return ok(open);
 }
 
 /** Supprime une machine du joueur ; les particules qu'elle portait sont détruites et renvoyées. */

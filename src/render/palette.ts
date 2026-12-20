@@ -12,7 +12,13 @@ export const DEPOSIT_COLORS = {
   circle: 0x3b82f6,
   square: 0xf59e0b,
   triangle: 0xe879f9,
+  diamond: 0xf472b6,
+  hexagon: 0xa3e635,
 } as const;
+
+/** Couleur d'une particule : sa note pour une mélodie ou une basse, sa forme pour une percussion. */
+export const tokenColor = (shape: keyof typeof DEPOSIT_COLORS, degree: number, pitched: boolean): number =>
+  pitched ? degreeColor(degree) : DEPOSIT_COLORS[shape];
 
 export const COLORS = {
   background: 0x0f172a,
@@ -35,6 +41,10 @@ export const COLORS = {
   mergerAccent: 0xcbd5e1,
   looper: 0x3a2a12,
   looperAccent: 0xfbbf24,
+  gate: 0x2a2140,
+  gateAccent: 0xff7ac6,
+  harmonizer: 0x13293d,
+  harmonizerAccent: 0x8ad8ff,
   source: 0x1e293b,
   collector: 0x1e293b,
   text: 0xe2e8f0,

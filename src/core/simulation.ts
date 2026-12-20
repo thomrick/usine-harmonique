@@ -1,8 +1,10 @@
 import {
   cycleSourceCadence,
+  cycleSourceOffset,
   placeMachine,
   removeMachine,
   rotateMachine,
+  setGateStep,
   setMachineDirection,
 } from "./actions";
 import { clockEvents } from "./clock";
@@ -95,6 +97,16 @@ export class Simulation {
   /** Change la cadence de la Source en (x, y) ; renvoie son nouvel intervalle en ticks. */
   cycleCadence(x: number, y: number): Result<number> {
     return cycleSourceCadence(this.world, x, y);
+  }
+
+  /** Décale la Source en (x, y) d'une croche ; renvoie son nouveau décalage en ticks. */
+  cycleOffset(x: number, y: number): Result<number> {
+    return cycleSourceOffset(this.world, x, y);
+  }
+
+  /** Ouvre ou ferme une case du séquenceur de la Porte en (x, y). */
+  setGateStep(x: number, y: number, step: number, open: boolean): Result<boolean> {
+    return setGateStep(this.world, x, y, step, open);
   }
 
   remove(x: number, y: number): Result<{ readonly removedTokens: readonly MusicNoteToken[] }> {

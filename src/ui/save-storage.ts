@@ -2,6 +2,9 @@ import type { SaveData } from "../core";
 
 const KEY = "usine-harmonique:save";
 
+/** Une sauvegarde refusée (ancienne carte) y est mise de côté, sans jamais en écraser une plus ancienne. */
+const ARCHIVE_KEY = "usine-harmonique:save:archive";
+
 /**
  * Accès au localStorage pour la sauvegarde. Le stockage peut être indisponible
  * (navigation privée, quota plein) : les erreurs sont signalées, jamais levées.
@@ -23,6 +26,16 @@ export const saveStorage = {
       window.localStorage.setItem(KEY, JSON.stringify(data));
     } catch (error: unknown) {
       console.warn("Impossible de sauvegarder la partie", error);
+    }
+  },
+
+  /** Met de côté la sauvegarde actuelle, refusée, avant qu'une nouvelle partie ne la remplace. */
+  archive(): void {
+    try {
+      const raw = window.localStorage.getItem(KEY);
+      if (raw !== null && window.localStorage.getItem(ARCHIVE_KEY) === null) window.localStorage.setItem(ARCHIVE_KEY, raw);
+    } catch (error: unknown) {
+      console.warn("Impossible de mettre la sauvegarde de côté", error);
     }
   },
 

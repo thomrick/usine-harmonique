@@ -15,6 +15,10 @@ export interface PlacementActions {
   remove(x: number, y: number): Result<unknown>;
   /** Cadence suivante de la Source en (x, y). */
   cycleCadence(x: number, y: number): Result<unknown>;
+  /** Décalage suivant (une croche de plus) de la Source en (x, y). */
+  cycleOffset(x: number, y: number): Result<unknown>;
+  /** Ouvre l'éditeur de la Porte en (x, y). */
+  editGate(x: number, y: number): Result<unknown>;
   machineAt(x: number, y: number): { readonly kind: string; readonly dir?: Direction } | null;
 }
 
@@ -43,10 +47,16 @@ export class PlacementController {
     private readonly onPreview: (preview: PreviewInput | null) => void,
   ) {
     toolbar.onChange(() => this.emitPreview());
-    // C : cadence de la Source survolée (une particule à chaque temps ↔ un temps sur deux).
+    // Sur la machine survolée — C : cadence d'une Source ; V : son décalage ; E : programmer une Porte.
+    const keys: Readonly<Record<string, (x: number, y: number) => Result<unknown>>> = {
+      c: (x, y) => this.actions.cycleCadence(x, y),
+      v: (x, y) => this.actions.cycleOffset(x, y),
+      e: (x, y) => this.actions.editGate(x, y),
+    };
     window.addEventListener("keydown", (e) => {
-      if (e.target instanceof HTMLInputElement || e.repeat || (e.key !== "c" && e.key !== "C")) return;
-      if (this.hover) this.report(this.actions.cycleCadence(this.hover.x, this.hover.y));
+      const action = keys[e.key.toLowerCase()];
+      if (e.target instanceof HTMLInputElement || e.repeat || !action || !this.hover) return;
+      this.report(action(this.hover.x, this.hover.y));
     });
   }
 

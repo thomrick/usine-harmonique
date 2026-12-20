@@ -12,9 +12,12 @@ export class AudioSystem {
   private initializing: Promise<AudioEngine> | null = null;
   private readonly clock: MasterClock;
 
+  private guide = true;
+
   constructor(
     private readonly scale: ScaleDefinition,
     private readonly bpm: number,
+    private readonly tickSeconds: number,
     onTick: TickHandler,
   ) {
     this.clock = new MasterClock(onTick);
@@ -24,7 +27,8 @@ export class AudioSystem {
   initAudio(): Promise<AudioEngine> {
     this.initializing ??= (async () => {
       await Tone.start();
-      const engine = new AudioEngine(this.scale);
+      const engine = new AudioEngine(this.scale, this.tickSeconds);
+      engine.guide = this.guide;
       this.engine = engine;
       return engine;
     })();
@@ -37,9 +41,14 @@ export class AudioSystem {
     this.clock.start(this.bpm);
   }
 
+  play(events: readonly GameEvent[], time: number, tick: number): void {
+    this.engine?.play(events, time, tick);
+  }
 
-  play(events: readonly GameEvent[], time: number): void {
-    this.engine?.play(events, time);
+  /** Guide : joue doucement les notes de la partition qui manquent. */
+  setGuide(on: boolean): void {
+    this.guide = on;
+    if (this.engine) this.engine.guide = on;
   }
 
   atAudibleTime(callback: () => void, time: number): void {

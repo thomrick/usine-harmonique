@@ -35,7 +35,7 @@ describe("clockEvents", () => {
 });
 
 describe("tickDurationSeconds", () => {
-  it("vaut 0.125 s à 120 BPM (double-croche)", () => {
-    expect(tickDurationSeconds(DEFAULT_TIMING)).toBeCloseTo(0.125);
+  it("vaut 0.15 s à 100 BPM (double-croche)", () => {
+    expect(tickDurationSeconds(DEFAULT_TIMING)).toBeCloseTo(0.15);
   });
 });

@@ -8,7 +8,7 @@ export interface TimingConfig {
 export const DEFAULT_TIMING: TimingConfig = {
   ticksPerBeat: 4,
   beatsPerBar: 4,
-  bpm: 120,
+  bpm: 100,
 };
 
 /** Fenêtre (en ticks) pendant laquelle le Fusionneur attend la seconde particule. */
@@ -18,11 +18,20 @@ export const MERGER_TOLERANCE = 1;
 export const SOURCE_INTERVAL = 4;
 
 /**
- * Cadences qu'un joueur peut donner à une Source posée, dans l'ordre du cycle : une particule
- * à chaque temps (noire, 4 ticks) ou un temps sur deux (blanche, 8 ticks). Les Sources émettent
- * quand `tick % cadence === 0` : deux Sources de même cadence sont toujours en phase.
+ * Cadences qu'un joueur peut donner à une Source posée, dans l'ordre du cycle (C) : noire (4 ticks),
+ * croche (2), blanche (8), ronde (16). Une Source émet quand `(tick − décalage) % cadence === 0` :
+ * deux Sources de même cadence et de même décalage sont toujours en phase.
  */
-export const SOURCE_CADENCES: readonly number[] = [SOURCE_INTERVAL, 2 * SOURCE_INTERVAL];
+export const SOURCE_CADENCES: readonly number[] = [SOURCE_INTERVAL, 2, 8, 16];
+
+/** Pas du décalage d'une Source (V) : une croche. */
+export const OFFSET_STEP = 2;
+
+/** Décalage suivant d'une Source de cadence `interval`, par croches, en revenant à 0 après le dernier. */
+export const nextOffset = (offset: number, interval: number): number => (offset + OFFSET_STEP) % interval;
+
+/** Cases du séquenceur d'une Porte : 4 mesures de 16 doubles-croches. */
+export const GATE_STEPS = 64;
 
 /** Cadence suivante dans le cycle (une cadence inconnue repart de la première). */
 export function nextCadence(interval: number): number {

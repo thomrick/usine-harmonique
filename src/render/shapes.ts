@@ -43,6 +43,9 @@ export function shapePath(g: Graphics, shape: Shape, cx: number, cy: number, r: 
       return g.rect(cx - r * 0.85, cy - r * 0.85, r * 1.7, r * 1.7);
     case "triangle":
       return g.poly([cx, cy - r * 1.1, cx + r, cy + r * 0.75, cx - r, cy + r * 0.75]);
+    case "diamond":
+    case "hexagon":
+      return g.poly(shapeOutline(shape).flatMap(([px, py]) => [cx + px * r, cy + py * r]));
   }
 }
 
@@ -62,6 +65,10 @@ function shapeOutline(shape: Shape): Point[] {
       return [[-0.85, -0.85], [0.85, -0.85], [0.85, 0.85], [-0.85, 0.85]];
     case "triangle":
       return [[0, -1.1], [1, 0.75], [-1, 0.75]];
+    case "diamond":
+      return [[0, -1.15], [0.85, 0], [0, 1.15], [-0.85, 0]];
+    case "hexagon":
+      return Array.from({ length: 6 }, (_, i): Point => [Math.cos((i / 6) * Math.PI * 2), Math.sin((i / 6) * Math.PI * 2)]);
   }
 }
 

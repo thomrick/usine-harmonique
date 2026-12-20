@@ -5,6 +5,7 @@ import { matchesQuota } from "../notes";
 import type { MusicNoteToken } from "../types";
 import { currentLevel, type ItemSlot, type World } from "../world";
 import { countQuota, quotaOpen } from "./demand";
+import { playNote } from "./play";
 
 /** Une particule peut-elle quitter sa case à ce tick ? (voir docs §3.3) */
 export function isReady(slot: ItemSlot, machine: CarrierMachine, tick: number): boolean {
@@ -24,6 +25,7 @@ export function absorb(
   world: World,
   fromIndex: number,
   collector: CollectorMachine,
+  tick: number,
   events: GameEvent[],
 ): void {
   const slot = world.items[fromIndex];
@@ -36,24 +38,29 @@ export function absorb(
   if (isCarrier(carrier)) noteExit(carrier, token, events);
   events.push({ type: "MOVE", fromX: from.x, fromY: from.y, toX: x, toY: y, token });
 
-  deliverToHub(world, collector, token, events);
+  deliverToHub(world, collector, token, tick, events);
 }
 
 /**
  * La particule `token` entre dans le Collecteur et rejoint le bloc central (COLLECT).
- * Si elle remplit une part ouverte de la demande (bonne forme, bonne note), elle compte ; sinon
- * elle est livrée sans compter, sans pénalité. Pour un motif, la livraison est notée et jugée
- * en fin de tick, avec les autres livraisons du même tick (resolve/rhythm.ts).
+ * - Elle est jouée à son temps musical (`playAt`) : tout de suite si elle est à l'heure pile, en
+ *   retard ou sans temps musical, sinon elle attend dans la file du bloc (resolve/play.ts).
+ * - Demande par livraisons : si elle remplit une part ouverte (bonne forme, bonne note), elle compte ;
+ *   sinon elle est livrée sans compter, sans pénalité.
  */
-export function deliverToHub(world: World, collector: CollectorMachine, token: MusicNoteToken, events: GameEvent[]): void {
+export function deliverToHub(
+  world: World,
+  collector: CollectorMachine,
+  token: MusicNoteToken,
+  tick: number,
+  events: GameEvent[],
+): void {
   const { x, y } = collector;
   events.push({ type: "COLLECT", x, y, token });
+  if (token.playAt !== undefined && token.playAt > tick) world.hubQueue.push({ token, x, y });
+  else playNote(world, token, x, y, tick, events);
   const level = currentLevel(world);
-  if (!level) return;
-  if (level.pattern !== undefined) {
-    world.rhythm.delivered.push(token.shape);
-    return;
-  }
+  if (!level || level.score) return;
   const scaleLength = world.scale.intervals.length;
   const index = level.quotas.findIndex((quota, i) => quotaOpen(world, level, i) && matchesQuota(quota, token, scaleLength));
   if (index !== -1) countQuota(world, level, index, events);

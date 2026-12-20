@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createWorld, depositAt, hubSlotAt, hubSlots, isHubCell, isSlotOpen, LEVELS, WORLD_MAP, type HubSpec } from "../../src/core";
+import { createWorld, depositAt, hubSlotAt, hubSlots, isHubCell, isSlotOpen, LEVELS, SHAPES, WORLD_MAP, type HubSpec } from "../../src/core";
 
 const HUB: HubSpec = { x: 46, y: 46, size: 8, openSlotsPerSide: 4 };
 
@@ -30,25 +30,31 @@ describe("Bloc central", () => {
 describe("Carte du jeu", () => {
   const world = createWorld(WORLD_MAP, LEVELS);
 
-  it("fait 100 × 100 cases ; seuls les 16 Collecteurs des emplacements ouverts sont en place", () => {
-    expect([world.width, world.height]).toEqual([100, 100]);
+  const GAME_HUB: HubSpec = { x: 20, y: 20, size: 8, openSlotsPerSide: 6 };
+
+  it("fait 48 × 48 cases ; seuls les 24 Collecteurs des emplacements ouverts sont en place", () => {
+    expect([world.width, world.height]).toEqual([48, 48]);
     const machines = world.machines.filter((m) => m !== null);
-    expect(machines).toHaveLength(16);
-    expect(machines.every((m) => m.kind === "collector" && hubSlotAt(HUB, m.x, m.y) !== null)).toBe(true);
-    for (const { x, y, slot } of hubSlots(HUB)) {
-      expect(world.machines[y * 100 + x]?.kind ?? null).toBe(isSlotOpen(HUB, 4, slot) ? "collector" : null);
+    expect(machines).toHaveLength(24);
+    for (const { x, y, slot } of hubSlots(GAME_HUB)) {
+      expect(world.machines[y * 48 + x]?.kind ?? null).toBe(isSlotOpen(GAME_HUB, 6, slot) ? "collector" : null);
     }
   });
 
-  it("joue à 120 BPM", () => {
-    expect(WORLD_MAP.bpm).toBe(120);
+  it("joue au tempo du thème, 100 BPM, avec une mesure de latence", () => {
+    expect(WORLD_MAP.bpm).toBe(100);
+    expect(world.latency).toBe(16);
   });
 
-  it("a des gisements de chaque forme près du bloc central, jamais sur le bloc ni ses emplacements", () => {
-    expect(depositAt(world, 38, 49)).toBe("circle");
-    expect(depositAt(world, 50, 38)).toBe("square");
-    expect(depositAt(world, 62, 50)).toBe("triangle");
-    for (const { x, y } of hubSlots(HUB)) expect(depositAt(world, x, y)).toBeNull();
-    expect(depositAt(world, 50, 50)).toBeNull();
+  it("a des gisements de notes de chaque forme autour du bloc, jamais sur le bloc ni ses emplacements", () => {
+    expect(depositAt(world, 36, 21)).toEqual({ shape: "triangle", degree: 0, octaveOffset: 0 });
+    expect(depositAt(world, 36, 25)?.shape).toBe("diamond");
+    expect(depositAt(world, 36, 29)?.shape).toBe("hexagon");
+    expect(depositAt(world, 22, 36)).toEqual({ shape: "square", degree: 0, octaveOffset: 0 });
+    expect(depositAt(world, 26, 36)).toEqual({ shape: "square", degree: 0, octaveOffset: 1 });
+    expect([21, 25, 29].map((y) => depositAt(world, 11, y)?.degree)).toEqual([0, 1, 2]);
+    expect([22, 26].map((x) => depositAt(world, x, 11)?.degree)).toEqual([3, 4]);
+    expect(new Set(world.deposits.map((d) => d?.shape).filter(Boolean))).toEqual(new Set(SHAPES));
+    for (const { x, y } of hubSlots(GAME_HUB)) expect(depositAt(world, x, y)).toBeNull();
   });
 });

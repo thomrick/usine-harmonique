@@ -2,52 +2,60 @@
 
 ## 1. Le Monde : une carte persistante (inspirée de Shapez)
 
-- **Grille fixe de 100 × 100 cases**, que le joueur explore en zoomant (molette ou pincement) et en se déplaçant (WASD, flèches, clic molette ou Maj + glisser).
-- **Gisements de formes :** des disques de cases portant une forme (cercle, carré ou triangle). Un gisement de chaque forme est proche du bloc central ; d'autres sont dispersés sur la carte. Configuration : `WORLD_MAP` dans `src/core/config/map.ts`.
-- **Bloc central** (8 × 8 cases, au centre de la carte) : il reçoit tout ce que livrent les Collecteurs et affiche la demande du niveau en cours. Chaque côté offre **8 emplacements de Collecteur** ; au début du jeu, seuls les **4 emplacements centraux de chaque côté** sont ouverts (`openSlotsPerSide: 4`). **Un Collecteur est déjà attaché à chaque emplacement ouvert** (16 au départ) ; le joueur ne pose, ne déplace ni ne supprime de Collecteur. Les emplacements verrouillés restent vides et interdits à toute machine.
-- **Monde persistant :** un niveau est une **demande** du bloc central. Quand elle est remplie, le niveau suivant commence aussitôt, dans le même monde : les machines posées restent.
-- **L'usine tourne en permanence :** aucun bouton de lecture, de pause ou d'arrêt. Le jeu s'ouvre sur un **menu d'accueil** où l'on peut écouter le thème du jeu (voir [`03-audio-engine.md`](./03-audio-engine.md) §6) ; l'horloge de l'usine démarre au clic sur « Jouer » (le geste qu'exige l'audio du navigateur). On construit et modifie l'usine pendant qu'elle tourne.
-- **Tempo :** 120 BPM par défaut (`WORLD_MAP.bpm`).
-- **Sauvegarde automatique** dans le `localStorage` (clé `usine-harmonique:save`) : toutes les 2 secondes si la partie a changé, et quand la page est masquée ou fermée. Elle garde les machines posées (type, position, orientation), les niveaux terminés et le niveau en cours (par leur id), la progression avec le détail par part (`counts`), la cadence des Sources et les emplacements ouverts. Au chargement, on reprend au premier niveau non terminé : un niveau ajouté après la fin d'une partie lui est donc proposé. Elle ne garde ni les particules en circulation (l'usine les régénère), ni les Collecteurs (déduits des emplacements ouverts). Format versionné (`SAVE_VERSION`, actuellement 2 ; une sauvegarde v1 est migrée), vérifié au chargement par `core` (`src/core/save.ts`) : une sauvegarde invalide est ignorée, une machine qui n'a plus sa place est écartée. Le bouton « Nouvelle partie » (deux clics pour confirmer) efface la sauvegarde et repart d'un monde vide.
-- **Forme = instrument** (voir [`01-music-system.md`](./01-music-system.md)) : cercle = guitare (mélodie), carré = basse (rythmique), triangle = charleston.
+- **But du jeu :** construire une usine qui rejoue **« Veilleuse »**, le thème du jeu (voir [`03-audio-engine.md`](./03-audio-engine.md) §6). Chaque niveau ajoute une voix du thème, jusqu'au morceau complet.
+- **Grille fixe de 48 × 48 cases**, que le joueur explore en zoomant (molette ou pincement) et en se déplaçant (WASD, flèches, clic molette ou Maj + glisser).
+- **Gisements de notes :** des carrés de 3 × 3 cases qui donnent une forme **et une note**, nommés sur la carte. Ils entourent le bloc, par famille : batterie à l'est (Charleston ▲, Caisse claire ◆, Grosse caisse ⬢), basse au sud (Do, Do aigu ■), mélodie à l'ouest (Do, Ré, Mi ●) et au nord (Sol, La ●). Tous sont à moins de 16 tapis d'un Collecteur. Configuration : `WORLD_MAP` dans `src/core/config/map.ts`.
+- **Bloc central** (8 × 8 cases, au centre) : il reçoit ce que livrent les Collecteurs et **joue chaque note à son temps musical** (§2bis). Chaque côté offre 8 emplacements de Collecteur ; les **6 emplacements centraux de chaque côté** sont ouverts et équipés d'un Collecteur (24). Le joueur ne pose, ne déplace ni ne supprime de Collecteur.
+- **Monde persistant :** quand la partition d'un niveau est jouée juste, le niveau suivant commence aussitôt, dans le même monde : les machines posées restent.
+- **L'usine tourne en permanence :** ni lecture, ni pause. Le jeu s'ouvre sur un **menu d'accueil** où l'on peut écouter le thème ; l'horloge de l'usine démarre au clic sur « Jouer ».
+- **Tempo :** 100 BPM, celui du thème (`WORLD_MAP.bpm`).
+- **Accompagnement et guide :** le bloc joue lui-même la nappe et l'arpège du thème, calés sur la boucle des niveaux ; le **guide** (bouton du HUD, activé par défaut) chante doucement les notes de la partition que l'usine ne joue pas encore.
+- **Sauvegarde automatique** dans le `localStorage` (clé `usine-harmonique:save`) : toutes les 2 secondes si la partie a changé, et quand la page est masquée ou fermée. Elle garde les machines posées, les réglages des Sources (cadence, décalage), les programmes des Portes, les niveaux terminés et le niveau en cours (par leur id), les emplacements ouverts. Une série de mesures justes repart de zéro au chargement. Format versionné (`SAVE_VERSION` = 3, `src/core/save.ts`) : les sauvegardes v1 et v2, faites sur l'ancienne carte, sont refusées ; l'interface les met de côté (clé `usine-harmonique:save:archive`) avant qu'une nouvelle partie ne les remplace. Le bouton « Nouvelle partie » efface la sauvegarde.
+- **Forme = instrument** (`SHAPE_VOICES`, `src/core/config/voices.ts`) : cercle = mélodie (onde carrée, registre de Do5), carré = basse (onde triangle, registre de Do2), triangle = charleston, losange = caisse claire, hexagone = grosse caisse (percussions : leur hauteur n'est pas jouée).
 
-## 2. Les Machines du Niveau 1
+## 2. Les Machines
 
-Toutes les machines occupent 1 × 1 case. Le joueur pose et supprime les Sources et les Tapis ; les Collecteurs sont fournis par le bloc central.
+Toutes les machines occupent 1 × 1 case. Le joueur pose et supprime Sources, Tapis, Harmoniseurs et Portes ; les Collecteurs sont fournis par le bloc central. Touches sur la machine survolée : **C** cadence, **V** décalage (Source), **E** programmer (Porte).
 
-| Machine | Pose | Rôle (core) | Son (audio) |
-| --- | --- | --- | --- |
-| **La Source** | Uniquement sur un gisement ; orientable. | Extrait la forme du gisement et émet une particule **Do** (`degree: 0`, la note de base) toutes les 4 ticks (une noire, `SOURCE_INTERVAL`) sur la case devant elle. Si cette case est occupée, elle garde la particule (voir [§3.2](#32-comportement-de-la-source-bloquée)). | Silencieuse. |
-| **Le Tapis Roulant** | Partout sauf sur le bloc central (gisements compris). | Déplace une particule d'une case par tick (1 double-croche). Une seule particule à la fois ; si la case suivante est bloquée, elle reste sur place (`BLOCKED`). | Silencieux. |
-| **Le Collecteur** | Déjà attaché à chaque emplacement **ouvert** du bloc central ; fixe, sans orientation. | Absorbe les particules qui entrent par n'importe quel côté et les livre au bloc central (`COLLECT`). Celles qui répondent à la demande font avancer le niveau (`GOAL_PROGRESS`, voir §2bis) ; les autres sont livrées sans compter, **sans pénalité** (sauf dans un motif, où un temps faux remet les parts à zéro). | Seule machine sonore : joue chaque particule reçue avec l'instrument de sa forme, sans effet. |
+| Machine | Pose | Rôle (core) |
+| --- | --- | --- |
+| **La Source** | Uniquement sur un gisement ; orientable. | Extrait la forme et la note du gisement. Émet quand `(tick − décalage) % cadence === 0` (§2ter). Chaque particule reçoit son **temps musical** à l'extraction : `playAt = tick + latence` (une mesure). Sortie occupée : elle garde la particule (§3.2). Une étiquette sous la Source indique sa note et son rythme (« Mi · croches », « 2 4 », « 3+ »). |
+| **Le Tapis Roulant** | Partout sauf sur le bloc central. | Une case par tick (1 double-croche). Accepte une particule de tous les côtés sauf par sa sortie : deux lignes peuvent se rejoindre. |
+| **L'Harmoniseur** (Niveau 6) | Entrée par l'arrière, sortie à l'avant. | Transpose la note selon l'accord de la mesure où elle sera jouée (grille du thème : Do, La m, Mi m, Sol — décalages 0, −1, +2, −2 degrés) : un Do devient la fondamentale de l'accord. Événement `HARMONIZE`. |
+| **La Porte** (Niveau 7) | Entrée par l'arrière, sortie à l'avant. | Séquenceur de 4 mesures × 16 doubles-croches : une particule passe si la case de son temps musical (`playAt % 64`) est ouverte, sinon elle est jetée (`DROP`). Elle retient la dernière note vue, pour l'éditeur : les cases où la partition attend cette note y sont cerclées, et « Recopier la partition » les ouvre. |
+| **Le Collecteur** | Déjà attaché à chaque emplacement ouvert ; fixe. | Absorbe les particules (de tous les côtés) et les livre au bloc (`COLLECT`), qui les joue à leur temps musical (`PLAY`). |
 
-Le Transpositeur, le Diviseur, le Fusionneur et le Boucleur restent implémentés et testés (voir §3.3 et [`04-levels-progression.md`](./04-levels-progression.md)), mais aucun niveau ne les propose pour l'instant.
+Le Transpositeur, le Diviseur, le Fusionneur et le Boucleur restent implémentés et testés (§3.3, [`04-levels-progression.md`](./04-levels-progression.md)), mais aucun niveau ne les propose.
 
-## 2bis. Les demandes du bloc central
+## 2bis. Temps musical et partition
 
-Un niveau (`LevelDefinition`, `src/core/config/levels.ts`) demande une ou plusieurs **parts** (`quotas`) ; il est terminé quand toutes sont remplies. Les quatre niveaux construisent une seule usine, qui reste utile d'un niveau à l'autre.
+- **Le bloc joue chaque note une mesure après son extraction** (`latency: 16`), quel que soit le trajet : la longueur des tapis ne compte pas, le rythme se règle sur les Sources (et les Portes). Une note livrée en avance attend dans la file du bloc (`hubQueue`, `src/core/resolve/play.ts`) ; une note en retard (trajet de plus de 16 cases, bouchon) est jouée à son arrivée, marquée `late`, et sonne faux. Sans latence (cartes de test), une note est jouée dès sa livraison.
+- **Partition d'un niveau** (`score`, `src/core/config/score.ts`) : une boucle de 1 ou 4 mesures calée sur le tick 0, une voix par forme, écrite comme le thème (une hauteur par départ de note ; les durées ne sont pas jugées). Seules les formes de la partition sont jugées.
+- **Jugement** (`src/core/resolve/score.ts`), à chaque tick : les notes jouées doivent être exactement les notes attendues (forme et hauteur ; la hauteur d'une percussion n'est pas jugée). Une différence émet `SCORE_MISS` (notes manquantes et en trop) et rend la mesure fausse. En fin de mesure, `GOAL_PROGRESS` donne la série de mesures justes d'affilée (0 si la mesure était fausse) ; à **4 mesures justes d'affilée**, le niveau est terminé.
+- **Affichage :** la partition du niveau en haut de l'écran (une ligne par voix, couleur des notes, tête de lecture, liseré rouge sous les cases mal jouées) ; le bloc montre le nom du niveau et 4 cases qui s'allument avec la série, et rougit à chaque erreur.
+- Les demandes par livraisons (`quotas`, `src/core/resolve/demand.ts`) ne servent plus qu'aux cartes de test.
 
-- **Part d'une forme** (`shapes: ["triangle"]`, `count: 10`) : chaque particule de cette forme livrée compte, une à une, jusqu'au compte. Les notes ne comptent pas dans les niveaux actuels (une part peut encore exiger une note : `expectedNote`, `expectedChord`, `acceptedNotes`).
-- **Part d'une combinaison** (`shapes: ["triangle", "circle"]`) : plusieurs formes qui arrivent au bloc **au même tick**. Elle n'existe que dans un niveau à **motif**.
-- **Motif** (`pattern`), calé sur la mesure : sur le temps n de la partie (compté depuis le temps 1 ; un temps = une noire = 4 ticks), le bloc doit recevoir, en un seul tick, exactement les formes de `pattern[n % pattern.length]`. Les formes absentes du motif sont ignorées (elles jouent toujours). Un temps juste compte pour la part de sa combinaison, s'il y en a une ; un temps faux, manqué ou livré en deux ticks **remet toutes les parts à zéro** (`GOAL_PROGRESS` à 0) ; s'il livre le bon pas, il compte. Jugement en fin de tick : `src/core/resolve/rhythm.ts` ; comptage : `src/core/resolve/demand.ts`.
-- **Affichage :** le bloc montre une colonne par part (forme ou combinaison, compteur) et, pour un motif, ses pas en petit, celui du temps en cours en pleine lumière ; le panneau indique les temps de chaque forme.
+## 2ter. Cadence et décalage d'une Source
 
-## 2ter. Cadence d'une Source
-
-Une Source émet quand `tick % cadence === 0`. Le joueur règle la cadence d'une Source posée avec la touche **C** (sur la Source survolée) : **noire**, une particule à chaque temps (4 ticks, par défaut), ou **blanche**, un temps sur deux (8 ticks). Deux Sources de même cadence sont toujours en phase : on décale leurs arrivées par la longueur des tapis. Comme en solfège, l'icône de la Source est pleine à la noire et évidée à la blanche. La cadence est sauvegardée (champ `interval` optionnel d'une Source). Action core : `Simulation.cycleCadence(x, y)` ; refusée sur une case vide ou une autre machine.
+**C** fait passer la cadence par noire (4 ticks, par défaut), croche (2), blanche (8), ronde (16). **V** décale les émissions d'une croche (2 ticks) de plus dans la cadence, en revenant à 0 ; un décalage plus grand que la nouvelle cadence revient à 0. La latence valant une mesure, une Source réglée sur « 2 4 » est entendue sur les temps 2 et 4. Actions core : `Simulation.cycleCadence`, `cycleOffset`, `setGateStep`.
 
 ## 2quater. Les niveaux
 
-Chaque solution de référence (`tests/core/levels/level-N.test.ts`) part de l'usine laissée par les précédentes et n'y ajoute que le nécessaire, sans aucun `BLOCKED`.
+Chaque niveau ajoute une voix (ou une précision) au thème, et part de l'usine du précédent. Les solutions de référence sont dans `tests/core/helpers.ts` (`buildLevel1` … `buildLevel9`) et vérifiées par `tests/core/levels/levels.test.ts` : sans rien ajouter, le niveau ne se termine pas ; avec sa solution, il se termine en au plus 6 mesures.
 
-| Niveau | Demande | Ce qu'il apprend | Solution de référence |
+| Niveau | Partition | Ce qu'il apprend | Solution de référence |
 | --- | --- | --- | --- |
-| 1 « Premier Rythme » (`rythme`) | 10 triangles | Extraire et relier : Source sur un gisement, tapis jusqu'à un Collecteur. | Source sur les triangles en (60, 50), 5 tapis jusqu'au Collecteur (54, 50). Terminé 41 ticks après la pose. |
-| 2 « Mélodie » (`melodie`) | 10 triangles et 10 cercles | Plusieurs lignes en même temps ; la ligne du Niveau 1 remplit déjà sa part. | Source sur les cercles en (39, 49), 5 tapis jusqu'au Collecteur (45, 49), comme les triangles. Terminé 43 ticks après la pose. |
-| 3 « Contretemps » (`contretemps`) | 10 triangle + cercle ; motif : triangle sur tous les temps, cercle avec lui sur les temps 2 et 4 | Arriver ensemble (lignes de même longueur) et un temps sur deux (cadence). | Une seule action : la Source des cercles passe à la blanche (C). Sa ligne a déjà la longueur de celle des triangles ; elle tombe sur les temps 2 et 4. Terminé 79 ticks après. |
-| 4 « Le Groove » (`groove`) | 10 triangle + carré et 10 triangle + cercle ; motif : triangle sur tous les temps, carré sur les temps 1 et 3, cercle sur les temps 2 et 4 | Choisir le temps d'une ligne à la blanche : 4 tapis de plus la décalent d'un temps. | Source sur les carrés en (50, 35), à la blanche, 9 tapis jusqu'au Collecteur (50, 45) : un temps de plus que les autres lignes, donc les temps 1 et 3. Terminé 83 ticks après la pose. |
+| 1 « Le Charleston » | ▲ sur les 4 temps | Extraire et relier ; la longueur ne compte pas. | Source (35, 21) vers la gauche, 6 tapis jusqu'au Collecteur (28, 21). |
+| 2 « Croches » | ▲ en croches | Cadence (C). | C sur la Source : croches. |
+| 3 « Caisse Claire » | + ◆ sur 2 et 4 | Décalage (V). | Source (35, 25), blanche décalée d'un temps. |
+| 4 « Grosse Caisse » | + ⬢ sur 1, 3 et 3+ | Deux Sources pour une voix ; lignes qui se rejoignent. | Blanche en (35, 29) et ronde décalée de 5 croches en (35, 28), sur un même tapis vers (28, 26). |
+| 5 « La Basse » | + ■ Do / Do aigu en croches | Notes des gisements. | Deux Sources à la noire, l'aiguë décalée d'une croche, vers (22, 28) et (25, 28). |
+| 6 « La Grille » (4 mesures) | Basse du thème (Do, La, Mi, Sol) | Harmoniseur. | Un Harmoniseur sur chaque ligne de basse. |
+| 7 « La Porte » | + les Mi de la mélodie | Porte. | Source de Mi à la croche, Porte recopiée de la partition, vers (19, 26). |
+| 8 « Notes Hautes » | + les Sol et le La | Plusieurs lignes de mélodie. | Sol et La, chacun par sa Porte, vers (22, 19) et (25, 19). |
+| 9 « Veilleuse » | Thème A complet (mesures 5-8) | Le morceau. | Do et Ré, chacun par sa Porte, vers (19, 21) et (19, 25). |
 
-Contre-exemples testés : au Niveau 1, cercles et carrés ne comptent pas, un triangle compte quelle que soit sa note ; au Niveau 3, des cercles à chaque temps ou sur les temps 1 et 3 ne comptent pas, les carrés sont ignorés ; au Niveau 4, sans ligne de carrés, la part triangle + carré reste vide. Après le Niveau 4, l'usine passe en **écoute libre** : les livraisons continuent et jouent, sans demande.
+Après « Veilleuse », l'usine passe en **écoute libre** : elle joue le thème avec l'accompagnement du bloc, sans jugement.
 
 ## 3. Spécifications de Simulation (`src/core/`) pour éviter les bugs
 

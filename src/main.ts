@@ -1,14 +1,29 @@
 import { AudioSystem } from "./audio/audio-system";
 import { ThemePlayer } from "./audio/theme-player";
-import { levelTarget, machineAt, Simulation, THEME, tickDurationSeconds, type LevelDefinition, type Shape } from "./core";
-import { noteColor } from "./render/palette";
+import {
+  fail,
+  isPitched,
+  machineAt,
+  noteLabel,
+  ok,
+  SHAPE_VOICES,
+  Simulation,
+  stepsOf,
+  THEME,
+  tickDurationSeconds,
+  type Shape,
+} from "./core";
+import { DEPOSIT_COLORS, noteColor } from "./render/palette";
 import { Stage } from "./render/stage";
+import { GateEditor, type GateView } from "./ui/gate-editor";
 import { mountHomeMenu } from "./ui/home-menu";
-import { Hud, type LevelGoal } from "./ui/hud";
+import { Hud } from "./ui/hud";
+import { goalOf, scoreRows } from "./ui/level-views";
 import { mountNewGameButton } from "./ui/new-game";
 import { PlacementController } from "./ui/placement";
 import { saveStorage } from "./ui/save-storage";
-import { mountTempo } from "./ui/tempo";
+import { ScorePanel } from "./ui/score-panel";
+import { mountGuideToggle, mountTempo } from "./ui/tempo";
 import { Toolbar } from "./ui/toolbar";
 
 function requireElement(id: string): HTMLElement {
@@ -19,7 +34,6 @@ function requireElement(id: string): HTMLElement {
 
 const toCssColor = (color: number): string => `#${color.toString(16).padStart(6, "0")}`;
 
-const SHAPE_GLYPHS: Readonly<Record<Shape, string>> = { circle: "●", square: "■", triangle: "▲" };
 
 /** Intervalle de la sauvegarde automatique (seulement si la partie a changé). */
 const AUTOSAVE_MS = 2000;
@@ -29,7 +43,10 @@ function restoreSavedGame(simulation: Simulation): void {
   const saved = saveStorage.read();
   if (saved === null) return;
   const result = simulation.load(saved);
-  if (!result.ok) console.warn(`${result.reason} : nouvelle partie`);
+  if (!result.ok) {
+    console.warn(`${result.reason} : nouvelle partie (l'ancienne sauvegarde est gardée de côté)`);
+    saveStorage.archive();
+  }
   else if (result.value.skipped > 0) console.warn(`${result.value.skipped} machine(s) de la sauvegarde n'ont plus leur place`);
 }
 
@@ -67,48 +84,53 @@ async function boot(): Promise<void> {
   const scale = world.scale;
 
   const stage = new Stage(world, tickDurationSeconds(simulation.timing));
+
   await stage.init(requireElement("stage"));
 
-  const glyph = (shape: Shape) =>
-    `<span class="note" style="--note:${toCssColor(noteColor(0, scale.intervals.length))}">${SHAPE_GLYPHS[shape]}</span>`;
-  const demandHtml = (level: LevelDefinition): string => {
-    const quotas = level.quotas.map((quota) => `${quota.count} ${quota.shapes.map(glyph).join(" + ")}`).join(" et ");
-    if (level.pattern === undefined) return quotas;
-    // Temps de la mesure (1 à 4) où joue chaque forme du motif, calé sur la mesure.
-    const { pattern } = level;
-    const beatsOf = (shape: Shape) => [1, 2, 3, 4].filter((b) => (pattern[(b - 1) % pattern.length] ?? []).includes(shape));
-    const shapes = [...new Set(pattern.flat())].map((shape) => {
-      const beats = beatsOf(shape);
-      return `${glyph(shape)} ${beats.length === 4 ? "sur tous les temps" : `temps ${beats.join(" et ")}`}`;
-    });
-    return `${quotas} (${shapes.join(", ")})`;
-  };
-  const goalOf = (level: LevelDefinition, i: number): LevelGoal => ({
-    id: level.id,
-    label: `Niveau ${i + 1} : ${level.name}`,
-    shapeHtml: demandHtml(level),
-    target: levelTarget(level),
-    ...(level.hint ? { hint: level.hint } : {}),
-  });
+  /** Couleur d'une note : sa hauteur pour une mélodie ou une basse, sa forme pour une percussion. */
+  const css = (shape: Shape, index: number | null): string =>
+    toCssColor(index !== null && isPitched(shape) ? noteColor(index, scale.intervals.length) : DEPOSIT_COLORS[shape]);
+  const score = new ScorePanel(document.body);
+  score.show(scoreRows(simulation.level, scale, css));
 
   const toolbar = new Toolbar(requireElement("toolbar"), simulation.level?.tools ?? []);
-  const hud = new Hud(requireElement("hud-right"), world.levels.map(goalOf), (levelId) => {
-    const level = world.levels.find((l) => l.id === levelId);
+  const hud = new Hud(requireElement("hud-right"), world.levels.map((level, i) => goalOf(level, i, css)), (levelId) => {
+    const level = world.levels.find((l) => l.id === levelId) ?? null;
     if (level) toolbar.setTools(level.tools);
+    score.show(scoreRows(level, scale, css));
   });
   hud.show(simulation.level?.id ?? null, world.progress);
 
-  const audio = new AudioSystem(scale, simulation.timing.bpm, (tick, time) => {
+  // Éditeur de Porte : son programme, la note qui y passe, et où la partition l'attend.
+  const readGate = (x: number, y: number): GateView | null => {
+    const gate = machineAt(world, x, y);
+    if (gate?.kind !== "gate") return null;
+    const seen = gate.lastNote;
+    const note = seen && (seen.index === null ? SHAPE_VOICES[seen.shape].label : noteLabel(seen.shape, seen.index, scale));
+    const levelScore = simulation.level?.score;
+    const hint = seen && levelScore ? stepsOf(levelScore, scale, seen) : [];
+    return { steps: gate.steps, note, hint };
+  };
+  const gateEditor = new GateEditor(document.body, {
+    read: readGate,
+    setStep: (x, y, step, open) => simulation.setGateStep(x, y, step, open),
+  });
+
+  const tickSeconds = tickDurationSeconds(simulation.timing);
+  const audio = new AudioSystem(scale, simulation.timing.bpm, tickSeconds, (tick, time) => {
     const events = simulation.step(tick);
-    audio.play(events, time);
+    audio.play(events, time, tick);
     audio.atAudibleTime(() => {
       stage.handle(events);
       hud.handle(events);
+      score.handle(tick, events);
+      gateEditor.refresh();
     }, time);
   });
 
   // L'usine tourne en permanence ; l'audio du navigateur attend seulement le premier geste.
   mountTempo(requireElement("hud-left"), simulation.timing.bpm);
+  mountGuideToggle(requireElement("hud-left"), (on) => audio.setGuide(on));
   mountNewGameButton(requireElement("hud-left"), () => {
     stopAutosave();
     saveStorage.clear();
@@ -130,6 +152,12 @@ async function boot(): Promise<void> {
       rotate: (x, y) => simulation.rotate(x, y),
       setDirection: (x, y, dir) => simulation.setDirection(x, y, dir),
       cycleCadence: (x, y) => simulation.cycleCadence(x, y),
+      cycleOffset: (x, y) => simulation.cycleOffset(x, y),
+      editGate: (x, y) => {
+        if (machineAt(world, x, y)?.kind !== "gate") return fail("E : survole une Porte pour la programmer");
+        gateEditor.open(x, y);
+        return ok(true);
+      },
       remove: (x, y) => {
         const result = simulation.remove(x, y);
         if (result.ok) for (const token of result.value.removedTokens) stage.removeToken(token.id);
