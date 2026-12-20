@@ -66,13 +66,13 @@ La musique du jeu, écoutable dans le menu d'accueil, et à terme **ce que l'usi
 | Voix | Instrument | Forme du jeu |
 | --- | --- | --- |
 | `lead` (mélodie) | Onde carrée (pulse 30 %), léger écho en croche pointée | Cercle ● |
-| `arp` (arpège) | Onde carrée fine (pulse 12,5 %), en doubles-croches | Accompagnement du bloc |
-| `pad` (nappe) | Onde triangle, attaque lente | Accompagnement du bloc |
+| `arp` (arpège) | Onde carrée fine (pulse 12,5 %), en doubles-croches | — (menu seulement) |
+| `pad` (nappe) | Onde triangle, attaque lente | — (menu seulement) |
 | `bass` (basse) | Onde triangle, octaves en croches | Carré ■ |
 | `kick` | MembraneSynth | Hexagone ⬢ |
 | `snare` | Bruit blanc court | Losange ◆ |
 | `hat` (charleston) | Bruit blanc filtré (passe-haut 7 kHz), très court | Triangle ▲ |
 
 - **Lecture** (`src/audio/theme-player.ts`) : une `Tone.Part` en boucle par piste sur le Transport, à 100 BPM. À l'arrêt, parts et instruments sont libérés et le Transport vidé (`cancel`) et remis à zéro, pour laisser la place à l'horloge de l'usine (120 BPM).
-- **Dans l'usine** (`src/audio/audio-engine.ts`) : les mêmes instruments. Le bloc joue chaque note à son temps musical (`PLAY`), une croche, avec la voix de sa forme (une même note d'une même voix une seule fois par tick). Il joue aussi la nappe et l'arpège des mesures 5 à 8 du thème, calés sur la boucle de 4 mesures de l'usine. **Guide** : un second jeu d'instruments, 14 dB plus bas, joue les notes manquantes de chaque `SCORE_MISS` ; on le coupe avec le bouton du HUD.
+- **Dans l'usine** (`src/audio/audio-engine.ts`) : les mêmes instruments. Le bloc joue chaque note à son temps musical (`PLAY`), une croche, avec la voix de sa forme (une même note d'une même voix une seule fois par tick). Rien d'autre ne joue : c'est l'usine qui fait la musique. **Guide**, coupé par défaut et activé par le bouton du HUD : un second jeu d'instruments, 14 dB plus bas, joue les notes manquantes de chaque `SCORE_MISS`.
 

@@ -311,6 +311,6 @@ Le Diviseur et le Boucleur traitent un Accord comme une particule ordinaire.
 | 53 | Produire des hauteurs précises sans Transpositeur en chaîne. | **Gisements de notes** : chaque gisement donne une note (Do, Ré, Mi, Sol, La pour la mélodie ; Do et Do aigu pour la basse). Carte 48 × 48 resserrée autour du bloc, par familles, 24 Collecteurs. |
 | 54 | La basse suit les accords. | **Harmoniseur** : transpose selon l'accord de la mesure de jeu (décalages tirés des fondamentales du thème). Deux Sources de Do suffisent pour toute la grille. |
 | 55 | Une mélodie n'a pas de cadence régulière. | **Porte** : séquenceur de 4 mesures, sur le temps musical. Aides : la dernière note vue, les cases attendues cerclées, « Recopier la partition ». |
-| 56 | Entendre ce qu'il faut construire. | Le bloc joue l'accompagnement (nappe, arpège) dès le Niveau 1 ; le **guide** chante doucement les notes manquantes. La partition est affichée en haut de l'écran. |
+| 56 | Entendre ce qu'il faut construire. | La partition est affichée en haut de l'écran ; le **guide**, à la demande, chante doucement les notes manquantes. |
 | 57 | Les sauvegardes de l'ancienne carte. | Refusées (format v3) et mises de côté dans le `localStorage`, jamais écrasées ; la partie repart du Niveau 1. |
-
+| 58 | Le bloc jouait la nappe et l'arpège du thème pendant la construction (n° 56). | Retiré : la musique du jeu ne joue pas pendant qu'on construit, c'est l'usine qui la joue. Le guide, qui joue aussi des notes du thème, est coupé par défaut. |

@@ -9,7 +9,7 @@ export function mountTempo(host: HTMLElement, bpm: number): void {
 /** Bouton du guide : le bloc central joue doucement les notes de la partition qui manquent. */
 export function mountGuideToggle(host: HTMLElement, onChange: (on: boolean) => void): void {
   const button = document.createElement("button");
-  let on = true;
+  let on = false;
   const refresh = (): void => {
     button.textContent = on ? "♪ Guide : activé" : "♪ Guide : coupé";
     button.title = "Le bloc central chante doucement les notes de la partition que l'usine ne joue pas encore";

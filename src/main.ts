@@ -119,7 +119,7 @@ async function boot(): Promise<void> {
   const tickSeconds = tickDurationSeconds(simulation.timing);
   const audio = new AudioSystem(scale, simulation.timing.bpm, tickSeconds, (tick, time) => {
     const events = simulation.step(tick);
-    audio.play(events, time, tick);
+    audio.play(events, time);
     audio.atAudibleTime(() => {
       stage.handle(events);
       hud.handle(events);

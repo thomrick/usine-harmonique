@@ -9,7 +9,7 @@
 - **Monde persistant :** quand la partition d'un niveau est jouée juste, le niveau suivant commence aussitôt, dans le même monde : les machines posées restent.
 - **L'usine tourne en permanence :** ni lecture, ni pause. Le jeu s'ouvre sur un **menu d'accueil** où l'on peut écouter le thème ; l'horloge de l'usine démarre au clic sur « Jouer ».
 - **Tempo :** 100 BPM, celui du thème (`WORLD_MAP.bpm`).
-- **Accompagnement et guide :** le bloc joue lui-même la nappe et l'arpège du thème, calés sur la boucle des niveaux ; le **guide** (bouton du HUD, activé par défaut) chante doucement les notes de la partition que l'usine ne joue pas encore.
+- **Seule l'usine joue la musique :** le bloc ne joue que les notes que l'usine lui livre, aucun accompagnement. Le **guide** (bouton du HUD, coupé par défaut) chante doucement, à la demande, les notes de la partition que l'usine ne joue pas encore.
 - **Sauvegarde automatique** dans le `localStorage` (clé `usine-harmonique:save`) : toutes les 2 secondes si la partie a changé, et quand la page est masquée ou fermée. Elle garde les machines posées, les réglages des Sources (cadence, décalage), les programmes des Portes, les niveaux terminés et le niveau en cours (par leur id), les emplacements ouverts. Une série de mesures justes repart de zéro au chargement. Format versionné (`SAVE_VERSION` = 3, `src/core/save.ts`) : les sauvegardes v1 et v2, faites sur l'ancienne carte, sont refusées ; l'interface les met de côté (clé `usine-harmonique:save:archive`) avant qu'une nouvelle partie ne les remplace. Le bouton « Nouvelle partie » efface la sauvegarde.
 - **Forme = instrument** (`SHAPE_VOICES`, `src/core/config/voices.ts`) : cercle = mélodie (onde carrée, registre de Do5), carré = basse (onde triangle, registre de Do2), triangle = charleston, losange = caisse claire, hexagone = grosse caisse (percussions : leur hauteur n'est pas jouée).
 
@@ -55,7 +55,7 @@ Chaque niveau ajoute une voix (ou une précision) au thème, et part de l'usine 
 | 8 « Notes Hautes » | + les Sol et le La | Plusieurs lignes de mélodie. | Sol et La, chacun par sa Porte, vers (22, 19) et (25, 19). |
 | 9 « Veilleuse » | Thème A complet (mesures 5-8) | Le morceau. | Do et Ré, chacun par sa Porte, vers (19, 21) et (19, 25). |
 
-Après « Veilleuse », l'usine passe en **écoute libre** : elle joue le thème avec l'accompagnement du bloc, sans jugement.
+Après « Veilleuse », l'usine passe en **écoute libre** : elle joue le thème, sans jugement.
 
 ## 3. Spécifications de Simulation (`src/core/`) pour éviter les bugs
 

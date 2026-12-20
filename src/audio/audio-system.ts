@@ -12,7 +12,7 @@ export class AudioSystem {
   private initializing: Promise<AudioEngine> | null = null;
   private readonly clock: MasterClock;
 
-  private guide = true;
+  private guide = false;
 
   constructor(
     private readonly scale: ScaleDefinition,
@@ -41,8 +41,8 @@ export class AudioSystem {
     this.clock.start(this.bpm);
   }
 
-  play(events: readonly GameEvent[], time: number, tick: number): void {
-    this.engine?.play(events, time, tick);
+  play(events: readonly GameEvent[], time: number): void {
+    this.engine?.play(events, time);
   }
 
   /** Guide : joue doucement les notes de la partition qui manquent. */
