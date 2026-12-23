@@ -1,3 +1,6 @@
+import { localized, t } from "../i18n";
+import { mountLanguageSelect } from "./language";
+
 /** Actions du menu d'accueil, branchées par main.ts sur le lecteur du thème et sur l'usine. */
 export interface HomeMenuActions {
   /** Titre du thème, affiché sous le bouton. */
@@ -23,18 +26,30 @@ export function mountHomeMenu(host: HTMLElement, actions: HomeMenuActions): void
     <div class="home-card">
       <p class="home-kicker">♪ ♫ ♪</p>
       <h2>L'Usine Harmonique</h2>
-      <p class="home-tagline">Construis une usine qui rejoue la musique du jeu.</p>
+      <p class="home-tagline"></p>
       <div class="home-actions">
-        <button class="play primary" type="button">Jouer</button>
+        <button class="play primary" type="button"></button>
       </div>
-      <p class="home-track">Thème : « ${actions.themeTitle} »</p>
-      <p class="home-unlock">♪ Clique n'importe où pour entendre la musique</p>
+      <p class="home-track"></p>
+      <p class="home-unlock"></p>
       <div class="home-eq" aria-hidden="true">${"<span></span>".repeat(12)}</div>
     </div>`;
   host.append(menu);
 
+  const card = menu.querySelector<HTMLElement>(".home-card");
   const play = menu.querySelector<HTMLButtonElement>(".play");
-  if (!play) throw new Error("Menu d'accueil incomplet");
+  if (!card || !play) throw new Error("Menu d'accueil incomplet");
+  mountLanguageSelect(card);
+  const write = (selector: string, text: string): void => {
+    const el = menu.querySelector(selector);
+    if (el) el.textContent = text;
+  };
+  const stopTranslating = localized(() => {
+    write(".home-tagline", t().description);
+    write(".play", t().home.play);
+    write(".home-track", t().home.track(actions.themeTitle));
+    write(".home-unlock", t().home.unlock);
+  });
 
   const listen = (): void => {
     actions.listen().catch((error: unknown) => console.error("Impossible de jouer le thème", error));
@@ -57,6 +72,7 @@ export function mountHomeMenu(host: HTMLElement, actions: HomeMenuActions): void
   play.addEventListener("click", () => {
     actions.stopListening();
     window.removeEventListener("keydown", unlock);
+    stopTranslating();
     menu.remove();
     actions.play().catch((error: unknown) => console.error("Impossible de démarrer l'usine", error));
   });

@@ -16,7 +16,7 @@ import {
 export const ALL_TOOLS: readonly PlaceableKind[] = ["source", "belt", "transposer", "splitter", "merger", "looper", "gate", "harmonizer"];
 
 /** Options d'une demande de test à une seule part : forme, nombre, note attendue (Do par défaut). */
-export type TestLevelOptions = Partial<Pick<LevelDefinition, "id" | "name" | "tools">> & {
+export type TestLevelOptions = Partial<Pick<LevelDefinition, "id" | "tools">> & {
   readonly shape?: Shape;
   readonly target?: number;
   readonly expectedNote?: number;
@@ -26,9 +26,9 @@ export type TestLevelOptions = Partial<Pick<LevelDefinition, "id" | "name" | "to
 
 /** Demande de test : des cercles Do, cible hors d'atteinte (le niveau ne se termine pas). */
 export function testLevel(options: TestLevelOptions = {}): LevelDefinition {
-  const { id = "test", name = "Test", tools = ALL_TOOLS, target = 1000, shape = "circle", ...note } = options;
+  const { id = "test", tools = ALL_TOOLS, target = 1000, shape = "circle", ...note } = options;
   const expectation = (Object.keys(note).length > 0 ? note : { expectedNote: 0 }) as NoteExpectation;
-  return { id, name, tools, quotas: [{ shapes: [shape], count: target, ...expectation }] };
+  return { id, tools, quotas: [{ shapes: [shape], count: target, ...expectation }] };
 }
 
 export interface SetupOptions extends Partial<Omit<MapDefinition, "scale" | "bpm">> {

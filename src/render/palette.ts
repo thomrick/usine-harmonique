@@ -52,3 +52,6 @@ export const COLORS = {
   blocked: 0xf97316,
   preview: 0xffffff,
 } as const;
+
+/** Couleur PixiJS en couleur CSS. */
+export const toCssColor = (color: number): string => `#${color.toString(16).padStart(6, "0")}`;

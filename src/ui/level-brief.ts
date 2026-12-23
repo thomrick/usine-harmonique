@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import type { LevelGoal } from "./hud";
 
 /**
@@ -9,6 +10,7 @@ export class LevelBrief {
   private readonly title = document.createElement("h2");
   private readonly goal = document.createElement("p");
   private readonly hint = document.createElement("p");
+  private readonly go = document.createElement("button");
   private readonly credits = document.createElement("button");
 
   /** `onCredits` : revoir les crédits, proposé une fois tous les niveaux terminés. */
@@ -21,20 +23,17 @@ export class LevelBrief {
     card.setAttribute("aria-modal", "true");
     this.goal.className = "brief-goal";
     this.hint.className = "brief-hint";
-    const go = document.createElement("button");
-    go.type = "button";
-    go.className = "primary";
-    go.textContent = "C'est parti !";
-    go.addEventListener("click", () => this.close());
+    this.go.type = "button";
+    this.go.className = "primary";
+    this.go.addEventListener("click", () => this.close());
     this.credits.type = "button";
-    this.credits.textContent = "Crédits";
     this.credits.addEventListener("click", () => {
       this.close();
       onCredits();
     });
     const actions = document.createElement("div");
     actions.className = "brief-actions";
-    actions.append(this.credits, go);
+    actions.append(this.credits, this.go);
     card.append(this.title, this.goal, this.hint, actions);
     this.overlay.append(card);
     // Toucher à côté de la fenêtre la ferme aussi.
@@ -47,11 +46,14 @@ export class LevelBrief {
 
   /** Ouvre les indications du niveau (null : tous les niveaux sont terminés). */
   open(level: LevelGoal | null): void {
-    this.title.textContent = level ? level.label : "Tous les niveaux sont terminés";
+    const { hud, brief } = t();
+    this.go.textContent = brief.go;
+    this.credits.textContent = brief.credits;
+    this.title.textContent = level ? level.label : hud.allDone;
     this.goal.innerHTML = level
-      ? `Fais jouer ${level.shapeHtml} exactement comme la partition, ${level.target} mesures de suite.`
-      : "Ton usine joue « Veilleuse », le thème du jeu. Bravo !";
-    this.hint.textContent = level?.hint ?? "Écoute libre : l'usine continue de jouer.";
+      ? brief.goal(level.shapeHtml, level.target)
+      : hud.themePlaying;
+    this.hint.textContent = level ? level.hint : brief.freePlay;
     this.credits.hidden = level !== null;
     this.overlay.hidden = false;
   }

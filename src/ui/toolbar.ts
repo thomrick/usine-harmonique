@@ -1,4 +1,5 @@
 import { rotateClockwise, type Direction, type PlaceableKind } from "../core";
+import { localized, t } from "../i18n";
 
 /** « select » (Régler, au doigt) : choisir une machine pour la régler, sans rien poser. */
 export type Tool = PlaceableKind | "delete" | "select";
@@ -10,18 +11,11 @@ export interface ToolState {
 
 const ARROWS: Readonly<Record<Direction, string>> = { UP: "↑", RIGHT: "→", DOWN: "↓", LEFT: "←" };
 
-const TOOL_LABELS: Readonly<Record<Tool, string>> = {
-  source: "Source",
-  belt: "Tapis",
-  transposer: "Transpositeur +1",
-  splitter: "Diviseur",
-  merger: "Fusionneur",
-  looper: "Boucleur",
-  gate: "Porte",
-  harmonizer: "Harmoniseur",
-  delete: "Supprimer",
-  select: "Régler",
-};
+function toolLabel(tool: Tool): string {
+  const { tools, machines } = t();
+  if (tool === "delete" || tool === "select") return tools[tool];
+  return tool === "transposer" ? `${machines.transposer} +1` : machines[tool];
+}
 
 /** Barre d'outils : choix de l'outil (1, 2, 3…) et de l'orientation de pose (R). */
 export class Toolbar {
@@ -29,6 +23,7 @@ export class Toolbar {
   private readonly buttons = new Map<Tool, HTMLButtonElement>();
   private readonly bar = document.createElement("div");
   private readonly dirButton = document.createElement("button");
+  private tools: readonly PlaceableKind[];
   private all: Tool[] = [];
   private readonly listeners: ((state: ToolState) => void)[] = [];
 
@@ -37,7 +32,6 @@ export class Toolbar {
     const bar = this.bar;
     bar.className = "toolbar";
     this.dirButton.className = "dir";
-    this.dirButton.title = "Orientation de pose (R)";
     this.dirButton.addEventListener("click", () => {
       this.dirButton.blur();
       this.rotate();
@@ -45,11 +39,6 @@ export class Toolbar {
 
     const help = document.createElement("p");
     help.className = "help";
-    help.textContent = touch
-      ? "Toucher : poser / tourner · Glisser : tracer · Deux doigts : déplacer, pincer pour zoomer · Régler : choisir une machine (cadence, Porte…)"
-      : "Clic : poser / tourner · Glisser : tracer · Clic droit : supprimer · R : orientation · " +
-      "Sur une Source — C : cadence, V : décalage d'une croche · E sur une Porte : la programmer · " +
-      "Molette : zoom · WASD, flèches, Maj + glisser : se déplacer";
     host.append(bar, help);
 
     window.addEventListener("keydown", (e) => {
@@ -59,17 +48,23 @@ export class Toolbar {
       if (tool) this.setTool(tool);
       if (e.key === "r" || e.key === "R") this.rotate();
     });
-    this.setTools(tools);
+    this.tools = tools;
+    localized(() => {
+      this.dirButton.title = t().tools.direction;
+      help.textContent = touch ? t().tools.helpTouch : t().tools.helpMouse;
+      this.setTools(this.tools);
+    });
   }
 
   /** Remplace les outils proposés (changement de niveau). */
   setTools(tools: readonly PlaceableKind[]): void {
+    this.tools = tools;
     this.all = [...tools, "delete", ...(this.touch ? (["select"] as const) : [])];
     this.buttons.clear();
     this.bar.replaceChildren();
     this.all.forEach((tool, i) => {
       const button = document.createElement("button");
-      button.innerHTML = `<kbd>${i + 1}</kbd> ${TOOL_LABELS[tool]}`;
+      button.innerHTML = `<kbd>${i + 1}</kbd> ${toolLabel(tool)}`;
       button.addEventListener("click", () => {
         button.blur();
         this.setTool(tool);

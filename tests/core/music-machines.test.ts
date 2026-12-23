@@ -65,8 +65,8 @@ describe("Porte", () => {
   it("refuse une case hors du séquenceur ou une machine qui n'est pas une Porte", () => {
     const sim = lineSim();
     mustPlace(sim, "gate", 3, 0);
-    expect(sim.setGateStep(3, 0, 64, true)).toEqual({ ok: false, reason: "Case 64 hors du séquenceur" });
-    expect(sim.setGateStep(2, 1, 0, true)).toEqual({ ok: false, reason: "Aucune Porte en (2, 1)" });
+    expect(sim.setGateStep(3, 0, 64, true)).toEqual({ ok: false, reason: "step-out-of-range", params: { step: 64 } });
+    expect(sim.setGateStep(2, 1, 0, true)).toEqual({ ok: false, reason: "no-gate", params: { x: 2, y: 1 } });
   });
 });
 
@@ -92,7 +92,6 @@ describe("Harmoniseur", () => {
 describe("Jugement d'une partition", () => {
   const level: LevelDefinition = {
     id: "noires",
-    name: "Noires",
     quotas: [],
     score: { bars: 1, tracks: [track("circle", ["C5 . . . C5 . . . C5 . . . C5 . . ."])], goalBars: 2 },
     tools: ["belt", "gate", "harmonizer"],

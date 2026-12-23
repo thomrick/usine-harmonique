@@ -1,3 +1,5 @@
+import { localized, t } from "../i18n";
+
 /** Affiche le tempo de l'usine dans le HUD. */
 export function mountTempo(host: HTMLElement, bpm: number): void {
   const label = document.createElement("span");
@@ -11,8 +13,8 @@ export function mountGuideToggle(host: HTMLElement, onChange: (on: boolean) => v
   const button = document.createElement("button");
   let on = false;
   const refresh = (): void => {
-    button.textContent = on ? "♪ Guide : activé" : "♪ Guide : coupé";
-    button.title = "Le bloc central chante doucement les notes de la partition que l'usine ne joue pas encore";
+    button.textContent = on ? t().hud.guideOn : t().hud.guideOff;
+    button.title = t().hud.guideTitle;
     button.classList.toggle("active", on);
   };
   button.addEventListener("click", () => {
@@ -21,6 +23,6 @@ export function mountGuideToggle(host: HTMLElement, onChange: (on: boolean) => v
     onChange(on);
     refresh();
   });
-  refresh();
+  localized(refresh);
   host.append(button);
 }

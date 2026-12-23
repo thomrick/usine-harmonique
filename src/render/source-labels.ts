@@ -1,17 +1,18 @@
 import { Container, Text } from "pixi.js";
-import { isPitched, noteIndex, noteLabel, STEPS_PER_BAR, type SourceMachine, type World } from "../core";
+import { isPitched, noteIndex, STEPS_PER_BAR, type SourceMachine, type World } from "../core";
+import { noteText, onLocaleChange, t } from "../i18n";
 import { cellCenter, type Layout } from "./layout";
 import { tokenColor } from "./palette";
 
 /** Rythme d'une Source en mots : « croches », « noires », « contretemps », ou les temps joués (« 2 4 », « 3+ »). */
 export function rhythmLabel(interval: number, offset: number): string {
-  if (interval === 2) return "croches";
-  if (interval === 4) return offset === 0 ? "noires" : "contretemps";
+  if (interval === 2) return t().rhythm.eighths;
+  if (interval === 4) return offset === 0 ? t().rhythm.quarters : t().rhythm.offbeats;
   const ticks = Array.from({ length: STEPS_PER_BAR }, (_, t) => t).filter((t) => (t - offset) % interval === 0);
   return ticks.map((t) => `${Math.floor(t / 4) + 1}${t % 4 === 2 ? "+" : ""}`).join(" ");
 }
 
-/** Étiquette sous chaque Source : sa note et son rythme (« Mi · croches »). Recréées quand le monde change. */
+/** Étiquette sous chaque Source : sa note et son rythme (« Mi · croches »). Recréées quand le monde ou la langue change. */
 export class SourceLabels {
   readonly view = new Container();
   private readonly pool: Text[] = [];
@@ -20,7 +21,9 @@ export class SourceLabels {
   constructor(
     private readonly world: World,
     private readonly layout: Layout,
-  ) {}
+  ) {
+    onLocaleChange(() => (this.renderedVersion = -1));
+  }
 
   update(): void {
     if (this.renderedVersion === this.world.version) return;
@@ -36,7 +39,7 @@ export class SourceLabels {
   private place(text: Text, source: SourceMachine): void {
     const { scale } = this.world;
     const pitched = isPitched(source.shape);
-    const note = noteLabel(source.shape, noteIndex(source.degree, source.octaveOffset, scale.intervals.length), scale);
+    const note = pitched ? noteText(source.shape, noteIndex(source.degree, source.octaveOffset, scale.intervals.length), scale) : null;
     text.text = [note, rhythmLabel(source.interval, source.offset)].filter(Boolean).join(" · ");
     text.style.fill = tokenColor(source.shape, source.degree, pitched);
     const c = cellCenter(this.layout, source.x, source.y);

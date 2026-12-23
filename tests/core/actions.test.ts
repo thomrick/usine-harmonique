@@ -15,15 +15,15 @@ describe("Actions joueur", () => {
   it("refuse une case occupée, hors grille, le bloc central ou un outil indisponible", () => {
     const sim = game();
     sim.place("belt", 10, 10, "RIGHT");
-    expect(sim.place("belt", 10, 10, "UP")).toEqual({ ok: false, reason: "Case (10, 10) déjà occupée" });
+    expect(sim.place("belt", 10, 10, "UP")).toEqual({ ok: false, reason: "cell-occupied", params: { x: 10, y: 10 } });
     expect(sim.place("belt", 48, 0, "UP").ok).toBe(false);
-    expect(sim.place("belt", 24, 24, "UP")).toEqual({ ok: false, reason: "Le bloc central est réservé" });
-    expect(sim.place("transposer", 2, 1, "UP")).toEqual({ ok: false, reason: "Transpositeur indisponible dans ce niveau" });
+    expect(sim.place("belt", 24, 24, "UP")).toEqual({ ok: false, reason: "hub-reserved" });
+    expect(sim.place("transposer", 2, 1, "UP")).toEqual({ ok: false, reason: "machine-unavailable", params: { kind: "transposer" } });
   });
 
   it("pose une Source uniquement sur un gisement ; elle en extrait la forme et la note", () => {
     const sim = game();
-    expect(sim.place("source", 10, 40, "RIGHT")).toEqual({ ok: false, reason: "Une Source se pose sur un gisement de formes" });
+    expect(sim.place("source", 10, 40, "RIGHT")).toEqual({ ok: false, reason: "source-needs-deposit" });
     expect(sim.place("source", 12, 29, "RIGHT").ok).toBe(true);
     expect(machineAt(sim.world, 12, 29)).toMatchObject({ kind: "source", shape: "circle", degree: 2, octaveOffset: 0, interval: 4, offset: 0 });
     expect(sim.place("source", 26, 35, "UP").ok).toBe(true);
@@ -44,12 +44,12 @@ describe("Actions joueur", () => {
     sim.cycleCadence(12, 29);
     sim.cycleCadence(12, 29);
     expect(machineAt(sim.world, 12, 29)).toMatchObject({ interval: 4, offset: 0 });
-    expect(sim.cycleOffset(30, 30)).toEqual({ ok: false, reason: "Aucune machine en (30, 30)" });
+    expect(sim.cycleOffset(30, 30)).toEqual({ ok: false, reason: "no-machine", params: { x: 30, y: 30 } });
   });
 
   it("les Collecteurs sont déjà attachés au bloc central : ni posés, ni tournés, ni supprimés", () => {
     const sim = game();
-    const fixed = { ok: false, reason: "Les Collecteurs sont attachés au bloc central" };
+    const fixed = { ok: false, reason: "collector-fixed" };
     expect(machineAt(sim.world, 19, 22)).toEqual({ kind: "collector", x: 19, y: 22 });
     expect(sim.place("belt", 19, 22, "RIGHT")).toEqual(fixed);
     expect(sim.rotate(19, 22)).toEqual(fixed);
@@ -60,7 +60,7 @@ describe("Actions joueur", () => {
   it("garde libres les emplacements verrouillés du bloc", () => {
     const sim = game();
     expect(machineAt(sim.world, 19, 20)).toBeNull();
-    expect(sim.place("belt", 19, 20, "RIGHT")).toEqual({ ok: false, reason: "Emplacement de Collecteur verrouillé" });
+    expect(sim.place("belt", 19, 20, "RIGHT")).toEqual({ ok: false, reason: "collector-slot-locked" });
   });
 
   it("tourne, oriente et supprime toutes les machines du joueur, Sources comprises", () => {
@@ -69,7 +69,7 @@ describe("Actions joueur", () => {
     expect(sim.rotate(12, 29)).toEqual({ ok: true, value: "DOWN" });
     expect(sim.setDirection(12, 29, "UP")).toEqual({ ok: true, value: "UP" });
     expect(sim.remove(12, 29).ok).toBe(true);
-    expect(sim.remove(5, 5)).toEqual({ ok: false, reason: "Aucune machine en (5, 5)" });
+    expect(sim.remove(5, 5)).toEqual({ ok: false, reason: "no-machine", params: { x: 5, y: 5 } });
   });
 
   it("détruit et renvoie la particule portée par une machine supprimée", () => {

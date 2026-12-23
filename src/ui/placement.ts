@@ -1,4 +1,4 @@
-import { directionBetween, type Direction, type PlaceableKind, type Result, type Vec2 } from "../core";
+import { directionBetween, type Direction, type Failure, type PlaceableKind, type Result, type Vec2 } from "../core";
 import type { Toolbar, Tool } from "./toolbar";
 
 export interface PointerInput {
@@ -46,7 +46,7 @@ export class PlacementController {
   constructor(
     private readonly toolbar: Toolbar,
     private readonly actions: PlacementActions,
-    private readonly onError: (reason: string) => void,
+    private readonly onError: (failure: Failure) => void,
     private readonly onPreview: (preview: PreviewInput | null) => void,
   ) {
     toolbar.onChange(() => {
@@ -146,12 +146,12 @@ export class PlacementController {
 
   private replace(kind: PlaceableKind, cell: Vec2, dir: Direction): void {
     const removed = this.actions.remove(cell.x, cell.y);
-    if (!removed.ok) return this.onError(removed.reason);
+    if (!removed.ok) return this.onError(removed);
     this.report(this.actions.place(kind, cell.x, cell.y, dir));
   }
 
   private report(result: Result<unknown>): void {
-    if (!result.ok) this.onError(result.reason);
+    if (!result.ok) this.onError(result);
   }
 
   private emitPreview(): void {

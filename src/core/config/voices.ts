@@ -5,18 +5,17 @@ import type { ScaleDefinition } from "./scales";
 /** Instrument d'une forme : la voix du thème qu'elle joue, et le registre de ses notes. */
 export interface ShapeVoice {
   readonly voice: SongVoice;
-  readonly label: string;
   /** Note jouée par l'index absolu 0 (la tonique) ; null : percussion, la hauteur n'est pas jouée. */
   readonly register: string | null;
 }
 
 /** Chaque forme joue une voix du thème « Veilleuse » (src/core/config/theme.ts). */
 export const SHAPE_VOICES: Readonly<Record<Shape, ShapeVoice>> = {
-  circle: { voice: "lead", label: "Mélodie", register: "C5" },
-  square: { voice: "bass", label: "Basse", register: "C2" },
-  triangle: { voice: "hat", label: "Charleston", register: null },
-  diamond: { voice: "snare", label: "Caisse claire", register: null },
-  hexagon: { voice: "kick", label: "Grosse caisse", register: null },
+  circle: { voice: "lead", register: "C5" },
+  square: { voice: "bass", register: "C2" },
+  triangle: { voice: "hat", register: null },
+  diamond: { voice: "snare", register: null },
+  hexagon: { voice: "kick", register: null },
 };
 
 export const isPitched = (shape: Shape): boolean => SHAPE_VOICES[shape].register !== null;
@@ -50,13 +49,4 @@ export function shapeIndex(shape: Shape, note: string, scale: ScaleDefinition): 
   const degree = scale.intervals.indexOf(semitones - octave * 12);
   if (degree === -1) throw new Error(`« ${note} » n'est pas dans la gamme ${scale.name}`);
   return degree + octave * scale.intervals.length;
-}
-
-/** Nom français d'une note (« Mi », « Do grave », « Do aigu ») ; null pour une percussion. */
-export function noteLabel(shape: Shape, index: number, scale: ScaleDefinition): string | null {
-  if (!isPitched(shape)) return null;
-  const size = scale.intervals.length;
-  const name = scale.noteNames[((index % size) + size) % size] ?? "?";
-  const octave = Math.floor(index / size);
-  return octave < 0 ? `${name} grave` : octave > 0 ? `${name} aigu` : name;
 }

@@ -13,13 +13,14 @@ Le joueur construit une chaîne de production sur une grille 2D (tapis roulants,
 - **Tests** : Vitest (obligatoire pour la logique de simulation).
 
 ## 3. Architecture & Règles Strictes de Découplage
-Le projet est divisé en quatre couches hermétiques sous `src/`. **Toute violation de dépendance est interdite.**
+Le projet est divisé en cinq couches hermétiques sous `src/`. **Toute violation de dépendance est interdite.**
 
 ```text
 src/
 ├── core/       # Simulation pure (Grille, Ticks, Tapis, Machines, Recettes, État)
 ├── audio/      # Moteur Tone.js (Horloge maître, Synthés, Gammes, Effets)
 ├── render/     # Affichage PixiJS (Grille, Sprites, Interpolation, Ondes/Particules)
+├── i18n/       # Textes affichés (français, anglais), détection et changement de langue
 ├── ui/         # Interface utilisateur (Barre d'outils, Contrôles BPM, Objectifs)
 └── main.ts     # Point d'entrée qui connecte les couches via le bus d'événements
 ```
@@ -30,10 +31,12 @@ src/
 3. **Communication par Événements Typés** : `core` expose une méthode `step(tick: number): GameEvent[]` (ou un EventEmitter strictement typé). `audio/` et `render/` écoutent ces événements (`ITEM_MOVED`, `MACHINE_TRIGGERED`, `ITEM_BLOCKED`, `GOAL_REACHED`) pour réagir.
 4. **Interpolation Visuelle** : `render/` lit l'état courant de `core/` et utilise la progression entre deux ticks (`progress: 0..1`) pour animer fluidement les déplacements sur les tapis à 60+ FPS.
 
+5. **Textes et langues** : tout texte affiché au joueur vient de `src/i18n/` (jamais écrit en dur dans `ui/` ou `render/`), qui n'importe que `core` et ne touche pas au `DOM`. `core` ne connaît aucune langue : une action refusée renvoie un code (`FailReason`), et le nom et la consigne d'un niveau sont dans `src/i18n/fr.ts` et `en.ts`, sous son identifiant. La langue change en cours de partie : un texte persistant s'écrit avec `localized(() => …)` ou se rafraîchit avec `onLocaleChange`.
+
 ## 4. Conventions de Code & Bonnes Pratiques
 - **Petits fichiers modulaires** : Privilégier des fonctions pures, des types explicites et des fichiers courts (< 200 lignes).
 - **Données vs Comportement** : Les définitions des machines, gammes musicales et niveaux doivent être stockées sous forme de configurations typées (ex: `src/core/config/`), faciles à ajuster.
-- **Gestion des erreurs** : Pas d'exceptions silencieuses. Si une action joueur est invalide (ex: poser une machine sur une case occupée), retourner un résultat typé `{ ok: false, reason: string }`.
+- **Gestion des erreurs** : Pas d'exceptions silencieuses. Si une action joueur est invalide (ex: poser une machine sur une case occupée), retourner un résultat typé `{ ok: false, reason: FailReason, params? }`.
 
 ## 5. Workflow de Développement & Tests
 À chaque nouvelle fonctionnalité ou modification de règles :

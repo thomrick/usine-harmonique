@@ -7,6 +7,8 @@ button {
   background: #1e293b; color: inherit; cursor: pointer; display: inline-flex; gap: 8px; align-items: center;
 }
 button:hover:not(:disabled) { background: #334155; }
+.language { font: inherit; font-size: 14px; padding: 6px 8px; border-radius: 8px; border: 1px solid #334155; background: #1e293b; color: inherit; cursor: pointer; }
+.home .language { margin-top: 16px; border-color: #ff7ac655; background: #2b1650; }
 button:disabled { opacity: 0.4; cursor: default; }
 button.active { border-color: #7dd3fc; background: #1e3a5f; }
 kbd { font: 11px ui-monospace, monospace; padding: 1px 5px; border-radius: 4px; background: #0f172a; color: #94a3b8; }
@@ -125,6 +127,8 @@ html, body { overscroll-behavior: none; touch-action: none; -webkit-user-select:
 /* Écrans bas (téléphone en paysage) : interface compacte pour laisser la place à la carte. */
 @media (max-height: 500px) {
   button { padding: 4px 10px; font-size: 13px; }
+  .language { padding: 3px 6px; font-size: 13px; }
+  .home .language { margin-top: 8px; }
   #hud { padding: 6px 10px; }
   #hud h1 { display: none; }
   #hud-left { gap: 8px; }

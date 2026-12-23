@@ -1,5 +1,6 @@
 import { Container, Graphics, Text } from "pixi.js";
 import { hubSlots, isSlotOpen, levelTarget, type HubSpec, type LevelDefinition, type World } from "../core";
+import { levelText, onLocaleChange, t } from "../i18n";
 import type { Layout } from "./layout";
 import { COLORS } from "./palette";
 
@@ -37,6 +38,7 @@ export class HubView {
     this.progress = world.progress;
     this.drawBase();
     this.refresh();
+    onLocaleChange(() => this.refresh());
   }
 
   /** Progression du niveau (GOAL_PROGRESS). */
@@ -100,12 +102,12 @@ export class HubView {
     this.count.position.set(cx, cy + cell * 1.4);
     if (!level) {
       this.title.text = "Veilleuse";
-      this.count.text = "♪ Écoute libre";
+      this.count.text = `♪ ${t().freePlay}`;
       return;
     }
     const target = levelTarget(level);
-    this.title.text = level.name;
-    this.count.text = level.score ? `${Math.min(this.progress, target)} / ${target} mesures` : `${this.progress} / ${target}`;
+    this.title.text = levelText(level.id).name;
+    this.count.text = level.score ? t().bars(Math.min(this.progress, target), target) : `${this.progress} / ${target}`;
     if (!level.score) return;
     // Une case par mesure juste à enchaîner.
     const box = cell * 0.9;

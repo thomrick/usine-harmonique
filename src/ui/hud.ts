@@ -1,4 +1,5 @@
 import type { GameEvent } from "../core";
+import { localized, onLocaleChange, t } from "../i18n";
 import { Credits } from "./credits";
 import { LevelBrief } from "./level-brief";
 
@@ -8,7 +9,7 @@ export interface LevelGoal {
   readonly label: string;
   readonly shapeHtml: string;
   readonly target: number;
-  readonly hint?: string;
+  readonly hint: string;
 }
 
 /**
@@ -27,10 +28,12 @@ export class Hud {
   private statusTimer: number | undefined;
   private bannerTimer: number | undefined;
   private level: LevelGoal | null = null;
+  private progress = 0;
 
   constructor(
     host: HTMLElement,
-    private readonly levels: readonly LevelGoal[],
+    /** Objectifs des niveaux, dans la langue courante. */
+    private readonly levels: () => readonly LevelGoal[],
     private readonly onLevelChange: (levelId: string | null) => void,
   ) {
     const panel = document.createElement("div");
@@ -44,7 +47,7 @@ export class Hud {
     const help = document.createElement("button");
     help.type = "button";
     help.className = "brief-open";
-    help.textContent = "ⓘ Indications";
+    localized(() => (help.textContent = t().hud.help));
     help.addEventListener("click", () => {
       help.blur();
       this.openBrief();
@@ -54,14 +57,15 @@ export class Hud {
     this.banner.className = "banner";
     this.status.className = "status";
     host.append(panel, this.banner, this.status);
+    onLocaleChange(() => this.show(this.level?.id ?? null, this.progress));
   }
 
   /** Affiche le niveau `levelId` (null : tous les niveaux terminés) avec sa progression. */
   show(levelId: string | null, progress: number): void {
-    this.level = this.levels.find((l) => l.id === levelId) ?? null;
+    this.level = this.levels().find((l) => l.id === levelId) ?? null;
     const level = this.level;
-    this.title.textContent = level ? level.label : "Tous les niveaux sont terminés";
-    this.goal.innerHTML = level ? `Joue juste : ${level.shapeHtml}` : "Ton usine joue « Veilleuse », le thème du jeu. Bravo !";
+    this.title.textContent = level ? level.label : t().hud.allDone;
+    this.goal.innerHTML = level ? t().hud.goal(level.shapeHtml) : t().hud.themePlaying;
     this.setCount(progress);
   }
 
@@ -75,8 +79,8 @@ export class Hud {
     for (const event of events) {
       if (event.type === "GOAL_PROGRESS") this.setCount(event.progress);
       if (event.type !== "LEVEL_COMPLETE") continue;
-      const done = this.levels.find((l) => l.id === event.levelId);
-      this.announce(`${done?.label ?? "Niveau"} réussi !`);
+      const done = this.levels().find((l) => l.id === event.levelId);
+      if (done) this.announce(t().hud.levelDone(done.label));
       this.show(event.nextLevelId ?? null, 0);
       this.onLevelChange(event.nextLevelId ?? null);
       // Dernier niveau réussi : le jeu est terminé, place aux crédits.
@@ -100,8 +104,9 @@ export class Hud {
   }
 
   private setCount(progress: number): void {
+    this.progress = progress;
     const target = this.level?.target;
-    this.count.textContent = target === undefined ? "" : `${Math.min(progress, target)} / ${target} mesures`;
+    this.count.textContent = target === undefined ? "" : t().bars(Math.min(progress, target), target);
     this.count.classList.toggle("done", target !== undefined && progress >= target);
   }
 }

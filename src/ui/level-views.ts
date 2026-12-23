@@ -1,12 +1,11 @@
 import {
   loopTicks,
-  noteLabel,
-  SHAPE_VOICES,
   shapeIndex,
   type LevelDefinition,
   type ScaleDefinition,
   type Shape,
 } from "../core";
+import { levelText, noteText, t } from "../i18n";
 import type { LevelGoal } from "./hud";
 import type { ScoreCell, ScoreRow } from "./score-panel";
 
@@ -26,22 +25,22 @@ export function scoreRows(level: LevelDefinition | null, scale: ScaleDefinition,
     const cells: (ScoreCell | null)[] = Array.from({ length: loopTicks(score) }, () => null);
     for (const note of notes) {
       const index = shapeIndex(shape, note.note, scale);
-      const label = index === null ? SHAPE_VOICES[shape].label : (noteLabel(shape, index, scale) ?? note.note);
-      cells[note.step % cells.length] = { color: css(shape, index), label };
+      cells[note.step % cells.length] = { color: css(shape, index), label: noteText(shape, index, scale) };
     }
-    return { glyph: glyph(shape, css), name: SHAPE_VOICES[shape].label, cells };
+    return { glyph: glyph(shape, css), name: t().voices[shape], cells };
   });
 }
 
 /** Objectif d'un niveau, tel qu'affiché par le HUD. */
 export function goalOf(level: LevelDefinition, i: number, css: NoteCss): LevelGoal {
   const shapes = [...new Set(level.score?.tracks.map((t) => t.shape) ?? [])];
-  const voices = shapes.map((shape) => `${glyph(shape, css)} ${SHAPE_VOICES[shape].label.toLowerCase()}`).join(", ");
+  const voices = shapes.map((shape) => `${glyph(shape, css)} ${t().voices[shape].toLowerCase()}`).join(", ");
+  const { name, hint } = levelText(level.id);
   return {
     id: level.id,
-    label: `Niveau ${i + 1} : ${level.name}`,
+    label: t().hud.level(i + 1, name),
     shapeHtml: voices,
     target: level.score?.goalBars ?? 0,
-    ...(level.hint ? { hint: level.hint } : {}),
+    hint,
   };
 }

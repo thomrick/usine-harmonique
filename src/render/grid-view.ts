@@ -1,5 +1,6 @@
 import { Container, Graphics, Text } from "pixi.js";
-import { isPitched, noteLabel, noteIndex, SHAPE_VOICES, type Deposit, type World } from "../core";
+import { isPitched, noteIndex, type Deposit, type World } from "../core";
+import { localized, noteText } from "../i18n";
 import type { Layout } from "./layout";
 import { COLORS, DEPOSIT_COLORS, tokenColor } from "./palette";
 import { shapePath } from "./shapes";
@@ -45,8 +46,8 @@ export class GridView {
 
   private label(deposit: Deposit, world: World, x: number, y: number, color: number): void {
     const size = world.scale.intervals.length;
-    const name = noteLabel(deposit.shape, noteIndex(deposit.degree, deposit.octaveOffset, size), world.scale) ?? SHAPE_VOICES[deposit.shape].label;
-    const text = new Text({ text: name, style: { fill: color, fontSize: 16, fontFamily: "system-ui", fontWeight: "700" } });
+    const text = new Text({ text: "", style: { fill: color, fontSize: 16, fontFamily: "system-ui", fontWeight: "700" } });
+    localized(() => (text.text = noteText(deposit.shape, noteIndex(deposit.degree, deposit.octaveOffset, size), world.scale)));
     text.anchor.set(0.5, 1);
     text.resolution = 2;
     text.position.set(x, y);

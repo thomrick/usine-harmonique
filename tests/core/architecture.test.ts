@@ -15,7 +15,7 @@ function listTsFiles(dir: string): string[] {
 const FORBIDDEN: readonly RegExp[] = [
   /from\s+["']pixi\.js["']/,
   /from\s+["']tone["']/,
-  /from\s+["']\.\.\/(audio|render|ui)\b/,
+  /from\s+["']\.\.\/(audio|render|ui|i18n)\b/,
   /\b(window|document|requestAnimationFrame)\b/,
 ];
 

@@ -162,17 +162,17 @@ function parseMachine(value: unknown): SavedMachine | null {
 
 /** Vérifie la structure d'une sauvegarde lue depuis le stockage. */
 export function parseSave(data: unknown): Result<SaveData> {
-  if (!isRecord(data)) return fail("Sauvegarde illisible");
-  if (data.version === 1 || data.version === 2) return fail("Sauvegarde de l'ancienne carte");
-  if (data.version !== SAVE_VERSION) return fail(`Version de sauvegarde inconnue : ${String(data.version)}`);
+  if (!isRecord(data)) return fail("save-unreadable");
+  if (data.version === 1 || data.version === 2) return fail("save-old-map");
+  if (data.version !== SAVE_VERSION) return fail("save-version", { detail: String(data.version) });
   const { levelId, progress, counts, openSlotsPerSide, machines, completed } = data;
-  if (levelId !== null && typeof levelId !== "string") return fail("Sauvegarde invalide : niveau");
-  if (!Array.isArray(completed) || !completed.every((id) => typeof id === "string")) return fail("Sauvegarde invalide : niveaux terminés");
-  if (!isCount(progress) || !isCount(openSlotsPerSide)) return fail("Sauvegarde invalide : progression");
-  if (counts !== undefined && (!Array.isArray(counts) || !counts.every(isCount))) return fail("Sauvegarde invalide : parts");
-  if (!Array.isArray(machines)) return fail("Sauvegarde invalide : machines");
+  if (levelId !== null && typeof levelId !== "string") return fail("save-invalid", { detail: "levelId" });
+  if (!Array.isArray(completed) || !completed.every((id) => typeof id === "string")) return fail("save-invalid", { detail: "completed" });
+  if (!isCount(progress) || !isCount(openSlotsPerSide)) return fail("save-invalid", { detail: "progress" });
+  if (counts !== undefined && (!Array.isArray(counts) || !counts.every(isCount))) return fail("save-invalid", { detail: "counts" });
+  if (!Array.isArray(machines)) return fail("save-invalid", { detail: "machines" });
   const parsed = machines.map(parseMachine);
-  if (parsed.some((m) => m === null)) return fail("Sauvegarde invalide : machine");
+  if (parsed.some((m) => m === null)) return fail("save-invalid", { detail: "machine" });
   return ok({
     version: SAVE_VERSION,
     completed: completed as string[],

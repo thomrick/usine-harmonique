@@ -4,20 +4,20 @@ import {
   fail,
   isPitched,
   machineAt,
-  noteLabel,
   ok,
-  SHAPE_VOICES,
   Simulation,
   stepsOf,
   THEME,
   tickDurationSeconds,
   type Shape,
 } from "./core";
-import { DEPOSIT_COLORS, noteColor } from "./render/palette";
+import { failText, localized, noteText } from "./i18n";
+import { DEPOSIT_COLORS, noteColor, toCssColor } from "./render/palette";
 import { Stage } from "./render/stage";
 import { GateEditor, type GateView } from "./ui/gate-editor";
 import { mountHomeMenu } from "./ui/home-menu";
 import { Hud } from "./ui/hud";
+import { initLanguage, mountLanguageSelect } from "./ui/language";
 import { goalOf, scoreRows } from "./ui/level-views";
 import { mountNewGameButton } from "./ui/new-game";
 import { PlacementController } from "./ui/placement";
@@ -34,9 +34,6 @@ function requireElement(id: string): HTMLElement {
   return el;
 }
 
-const toCssColor = (color: number): string => `#${color.toString(16).padStart(6, "0")}`;
-
-
 /** Intervalle de la sauvegarde automatique (seulement si la partie a changé). */
 const AUTOSAVE_MS = 2000;
 
@@ -46,7 +43,7 @@ function restoreSavedGame(simulation: Simulation): void {
   if (saved === null) return;
   const result = simulation.load(saved);
   if (!result.ok) {
-    console.warn(`${result.reason} : nouvelle partie (l'ancienne sauvegarde est gardée de côté)`);
+    console.warn(`${failText(result)} : nouvelle partie (l'ancienne sauvegarde est gardée de côté)`);
     saveStorage.archive();
   }
   else if (result.value.skipped > 0) console.warn(`${result.value.skipped} machine(s) de la sauvegarde n'ont plus leur place`);
@@ -93,13 +90,14 @@ async function boot(): Promise<void> {
   const css = (shape: Shape, index: number | null): string =>
     toCssColor(index !== null && isPitched(shape) ? noteColor(index, scale.intervals.length) : DEPOSIT_COLORS[shape]);
   const score = new ScorePanel(document.body);
-  score.show(scoreRows(simulation.level, scale, css));
+  const showScore = (level = simulation.level): void => score.show(scoreRows(level, scale, css));
+  localized(() => showScore());
 
   const toolbar = new Toolbar(requireElement("toolbar"), simulation.level?.tools ?? [], isTouchDevice());
-  const hud = new Hud(requireElement("hud-right"), world.levels.map((level, i) => goalOf(level, i, css)), (levelId) => {
+  const hud = new Hud(requireElement("hud-right"), () => world.levels.map((level, i) => goalOf(level, i, css)), (levelId) => {
     const level = world.levels.find((l) => l.id === levelId) ?? null;
     if (level) toolbar.setTools(level.tools);
-    score.show(scoreRows(level, scale, css));
+    showScore(level);
   });
   hud.show(simulation.level?.id ?? null, world.progress);
 
@@ -108,7 +106,7 @@ async function boot(): Promise<void> {
     const gate = machineAt(world, x, y);
     if (gate?.kind !== "gate") return null;
     const seen = gate.lastNote;
-    const note = seen && (seen.index === null ? SHAPE_VOICES[seen.shape].label : noteLabel(seen.shape, seen.index, scale));
+    const note = seen && noteText(seen.shape, seen.index, scale);
     const levelScore = simulation.level?.score;
     const hint = seen && levelScore ? stepsOf(levelScore, scale, seen) : [];
     return { steps: gate.steps, note, hint };
@@ -138,6 +136,7 @@ async function boot(): Promise<void> {
     saveStorage.clear();
     window.location.reload();
   });
+  mountLanguageSelect(requireElement("hud-left"), true);
   // Menu d'accueil : on y écoute le thème ; l'usine démarre en le quittant (« Jouer »).
   const theme = new ThemePlayer(THEME);
   mountHomeMenu(document.body, {
@@ -158,7 +157,7 @@ async function boot(): Promise<void> {
     cycleCadence: (x: number, y: number) => simulation.cycleCadence(x, y),
     cycleOffset: (x: number, y: number) => simulation.cycleOffset(x, y),
     editGate: (x: number, y: number) => {
-      if (machineAt(world, x, y)?.kind !== "gate") return fail("E : survole une Porte pour la programmer");
+      if (machineAt(world, x, y)?.kind !== "gate") return fail("gate-hover");
       gateEditor.open(x, y);
       return ok(true);
     },
@@ -179,7 +178,7 @@ async function boot(): Promise<void> {
         return machine && { kind: machine.kind, ...(machine.kind === "collector" ? {} : { dir: machine.dir }) };
       },
     },
-    (reason) => hud.showError(reason),
+    (failure) => hud.showError(failText(failure)),
     (preview) => stage.setPreview(preview),
   );
   stage.onPointer((input) => placement.pointer(input));
@@ -190,10 +189,11 @@ async function boot(): Promise<void> {
     ...machineHandlers,
     machineAt: (x, y) => machineAt(world, x, y),
     close: () => placement.select(null),
-    onError: (reason) => hud.showError(reason),
+    onError: (failure) => hud.showError(failText(failure)),
   });
   placement.onSelect((cell) => machineActions.show(cell));
 }
 
 registerServiceWorker();
+initLanguage();
 boot().catch((error: unknown) => console.error(error));

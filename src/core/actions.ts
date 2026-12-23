@@ -6,29 +6,16 @@ import { fail, ok, type Result } from "./result";
 import type { MusicNoteToken } from "./types";
 import { availableTools, createSource, depositAt, machineAt, type World } from "./world";
 
-const COLLECTOR_FIXED = "Les Collecteurs sont attachés au bloc central";
-
-export const KIND_LABEL: Readonly<Record<PlaceableKind, string>> = {
-  source: "Source",
-  belt: "Tapis",
-  transposer: "Transpositeur",
-  splitter: "Diviseur",
-  merger: "Fusionneur",
-  looper: "Boucleur",
-  gate: "Porte",
-  harmonizer: "Harmoniseur",
-};
-
 /**
  * Case interdite au joueur : le bloc central et ses emplacements de Collecteur
  * (les verrouillés restent libres pour les Collecteurs à venir) ; une Source exige un gisement.
  */
 function checkSpot(world: World, kind: PlaceableKind, x: number, y: number): Result<true> {
-  if (world.hub && isHubCell(world.hub, x, y)) return fail("Le bloc central est réservé");
+  if (world.hub && isHubCell(world.hub, x, y)) return fail("hub-reserved");
   if (world.hub && hubSlotAt(world.hub, x, y)) {
-    return fail(machineAt(world, x, y) ? COLLECTOR_FIXED : "Emplacement de Collecteur verrouillé");
+    return fail(machineAt(world, x, y) ? "collector-fixed" : "collector-slot-locked");
   }
-  if (kind === "source" && !depositAt(world, x, y)) return fail("Une Source se pose sur un gisement de formes");
+  if (kind === "source" && !depositAt(world, x, y)) return fail("source-needs-deposit");
   return ok(true);
 }
 
@@ -44,11 +31,11 @@ function createMachine(world: World, kind: PlaceableKind, x: number, y: number, 
 }
 
 export function placeMachine(world: World, kind: PlaceableKind, x: number, y: number, dir: Direction): Result<Machine> {
-  if (!inBounds(world, x, y)) return fail(`Case (${x}, ${y}) hors de la grille`);
-  if (!availableTools(world).includes(kind)) return fail(`${KIND_LABEL[kind]} indisponible dans ce niveau`);
+  if (!inBounds(world, x, y)) return fail("out-of-grid", { x, y });
+  if (!availableTools(world).includes(kind)) return fail("machine-unavailable", { kind });
   const spot = checkSpot(world, kind, x, y);
   if (!spot.ok) return spot;
-  if (machineAt(world, x, y)) return fail(`Case (${x}, ${y}) déjà occupée`);
+  if (machineAt(world, x, y)) return fail("cell-occupied", { x, y });
   const machine = createMachine(world, kind, x, y, dir);
   world.machines[cellIndex(world, x, y)] = machine;
   world.version += 1;
@@ -57,8 +44,8 @@ export function placeMachine(world: World, kind: PlaceableKind, x: number, y: nu
 
 export function setMachineDirection(world: World, x: number, y: number, dir: Direction): Result<Direction> {
   const machine = machineAt(world, x, y);
-  if (!machine) return fail(`Aucune machine en (${x}, ${y})`);
-  if (machine.kind === "collector") return fail(COLLECTOR_FIXED);
+  if (!machine) return fail("no-machine", { x, y });
+  if (machine.kind === "collector") return fail("collector-fixed");
   if (machine.dir !== dir) {
     machine.dir = dir;
     world.version += 1;
@@ -68,16 +55,16 @@ export function setMachineDirection(world: World, x: number, y: number, dir: Dir
 
 export function rotateMachine(world: World, x: number, y: number): Result<Direction> {
   const machine = machineAt(world, x, y);
-  if (!machine) return fail(`Aucune machine en (${x}, ${y})`);
-  if (machine.kind === "collector") return fail(COLLECTOR_FIXED);
+  if (!machine) return fail("no-machine", { x, y });
+  if (machine.kind === "collector") return fail("collector-fixed");
   return setMachineDirection(world, x, y, rotateClockwise(machine.dir));
 }
 
 /** Passe une Source à la cadence suivante (noire, croche, blanche, ronde) ; un décalage trop grand revient à 0. */
 export function cycleSourceCadence(world: World, x: number, y: number): Result<number> {
   const machine = machineAt(world, x, y);
-  if (!machine) return fail(`Aucune machine en (${x}, ${y})`);
-  if (machine.kind !== "source") return fail("Seule une Source a une cadence");
+  if (!machine) return fail("no-machine", { x, y });
+  if (machine.kind !== "source") return fail("cadence-source-only");
   machine.interval = nextCadence(machine.interval);
   if (machine.offset >= machine.interval) machine.offset = 0;
   world.version += 1;
@@ -87,8 +74,8 @@ export function cycleSourceCadence(world: World, x: number, y: number): Result<n
 /** Décale les émissions d'une Source d'une croche de plus dans sa cadence (en revenant à 0). */
 export function cycleSourceOffset(world: World, x: number, y: number): Result<number> {
   const machine = machineAt(world, x, y);
-  if (!machine) return fail(`Aucune machine en (${x}, ${y})`);
-  if (machine.kind !== "source") return fail("Seule une Source se décale");
+  if (!machine) return fail("no-machine", { x, y });
+  if (machine.kind !== "source") return fail("offset-source-only");
   machine.offset = nextOffset(machine.offset, machine.interval);
   world.version += 1;
   return ok(machine.offset);
@@ -97,8 +84,8 @@ export function cycleSourceOffset(world: World, x: number, y: number): Result<nu
 /** Ouvre ou ferme la case `step` (0 à 63) du séquenceur de la Porte en (x, y). */
 export function setGateStep(world: World, x: number, y: number, step: number, open: boolean): Result<boolean> {
   const machine = machineAt(world, x, y);
-  if (machine?.kind !== "gate") return fail(`Aucune Porte en (${x}, ${y})`);
-  if (!Number.isInteger(step) || step < 0 || step >= GATE_STEPS) return fail(`Case ${step} hors du séquenceur`);
+  if (machine?.kind !== "gate") return fail("no-gate", { x, y });
+  if (!Number.isInteger(step) || step < 0 || step >= GATE_STEPS) return fail("step-out-of-range", { step });
   if (machine.steps[step] !== open) {
     machine.steps[step] = open;
     world.version += 1;
@@ -113,8 +100,8 @@ export function removeMachine(
   y: number,
 ): Result<{ readonly removedTokens: readonly MusicNoteToken[] }> {
   const machine = machineAt(world, x, y);
-  if (!machine) return fail(`Aucune machine en (${x}, ${y})`);
-  if (machine.kind === "collector") return fail(COLLECTOR_FIXED);
+  if (!machine) return fail("no-machine", { x, y });
+  if (machine.kind === "collector") return fail("collector-fixed");
   const index = cellIndex(world, x, y);
   const waiting = machine.kind === "merger" ? [machine.waiting.LEFT?.token, machine.waiting.RIGHT?.token] : [];
   const removedTokens = [world.items[index]?.token, ...waiting].filter(

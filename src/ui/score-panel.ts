@@ -1,4 +1,5 @@
 import type { GameEvent } from "../core";
+import { t } from "../i18n";
 
 /** Une case de la partition affichée : couleur de la note (null : silence) et son nom. */
 export interface ScoreCell {
@@ -55,7 +56,7 @@ export class ScorePanel {
     );
     const spacer = document.createElement("span");
     spacer.className = "score-label";
-    spacer.textContent = "fausses";
+    spacer.textContent = t().hud.misses;
     this.misses.replaceChildren(spacer, ...Array.from({ length: this.length }, (_, i) => this.cell(null, i)));
   }
 

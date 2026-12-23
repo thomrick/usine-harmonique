@@ -9,6 +9,9 @@ export type CarrierKind = "belt" | "transposer" | "splitter" | "merger" | "loope
 /** Machines que le joueur peut poser et supprimer (les Collecteurs sont attachés au bloc central). */
 export type PlaceableKind = "source" | CarrierKind;
 
+/** Toutes les machines, Collecteurs compris. */
+export type MachineKind = PlaceableKind | "collector";
+
 /** Côté d'une machine, relatif à son orientation (sorties du Diviseur, entrées du Fusionneur). */
 export type SplitSide = "LEFT" | "RIGHT";
 

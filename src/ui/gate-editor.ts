@@ -1,4 +1,5 @@
 import type { Result } from "../core";
+import { localized, t } from "../i18n";
 
 /** Ce que l'éditeur montre d'une Porte. */
 export interface GateView {
@@ -45,19 +46,18 @@ export class GateEditor {
         const step = bar * STEPS + i;
         const cell = document.createElement("button");
         cell.className = `gate-cell${i % 4 === 0 ? " beat" : ""}`;
-        cell.title = `Mesure ${bar + 1}, temps ${Math.floor(i / 4) + 1}${i % 4 === 2 ? " et" : i % 4 === 0 ? "" : " (double-croche)"}`;
+        localized(() => (cell.title = t().gate.step(bar + 1, Math.floor(i / 4) + 1, i % 4)));
         cell.addEventListener("click", () => this.toggle(step));
         this.cells.push(cell);
         this.grid.append(cell);
       }
     }
-    const clear = this.button("Tout fermer", () => this.fill(() => false));
-    this.copy.textContent = "Recopier la partition";
+    const clear = this.button(() => t().gate.clear, () => this.fill(() => false));
     this.copy.addEventListener("click", () => {
       const hint = new Set(this.view()?.hint ?? []);
       this.fill((step) => hint.has(step));
     });
-    const close = this.button("Fermer", () => this.close());
+    const close = this.button(() => t().gate.close, () => this.close());
     const actionsRow = document.createElement("div");
     actionsRow.className = "gate-actions";
     actionsRow.append(this.copy, clear, close);
@@ -83,14 +83,14 @@ export class GateEditor {
   refresh(): void {
     const view = this.view();
     if (!view) return this.close();
-    this.title.textContent = view.note ? `Porte — laisse passer les ${view.note} sur les cases ouvertes` : "Porte — aucune note ne l'a encore traversée";
+    this.title.textContent = view.note ? t().gate.title(view.note) : t().gate.empty;
     const hint = new Set(view.hint);
     this.cells.forEach((cell, step) => {
       cell.classList.toggle("on", view.steps[step] ?? false);
       cell.classList.toggle("hint", hint.has(step));
     });
     this.copy.disabled = view.hint.length === 0;
-    this.copy.textContent = view.note && view.hint.length > 0 ? `Recopier la partition (${view.note})` : "Recopier la partition";
+    this.copy.textContent = view.note && view.hint.length > 0 ? t().gate.copyNote(view.note) : t().gate.copy;
   }
 
   private view(): GateView | null {
@@ -110,9 +110,9 @@ export class GateEditor {
     this.refresh();
   }
 
-  private button(label: string, onClick: () => void): HTMLButtonElement {
+  private button(label: () => string, onClick: () => void): HTMLButtonElement {
     const button = document.createElement("button");
-    button.textContent = label;
+    localized(() => (button.textContent = label()));
     button.addEventListener("click", onClick);
     return button;
   }
