@@ -10,6 +10,7 @@ button:hover:not(:disabled) { background: #334155; }
 .language { font: inherit; font-size: 14px; padding: 6px 8px; border-radius: 8px; border: 1px solid #334155; background: #1e293b; color: inherit; cursor: pointer; }
 .home .language { margin-top: 16px; border-color: #ff7ac655; background: #2b1650; }
 button:disabled { opacity: 0.4; cursor: default; }
+button[hidden] { display: none; }
 button.active { border-color: #7dd3fc; background: #1e3a5f; }
 kbd { font: 11px ui-monospace, monospace; padding: 1px 5px; border-radius: 4px; background: #0f172a; color: #94a3b8; }
 
