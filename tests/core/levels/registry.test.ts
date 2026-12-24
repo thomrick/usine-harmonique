@@ -3,7 +3,7 @@ import { BAR_SLOTS, findLevel, LEVELS, SLOT_TICKS, THEME } from "../../../src/co
 
 describe("Liste des niveaux", () => {
   it("compte quatre niveaux aux ids uniques, retrouvables par leur id", () => {
-    expect(LEVELS.map((l) => l.id)).toEqual(["notes-charleston", "mesures-charleston", "croches-charleston", "portee-charleston-basse"]);
+    expect(LEVELS.map((l) => l.id)).toEqual(["notes-charleston", "mesures-charleston", "croches-charleston", "portee-charleston-caisse"]);
     expect(findLevel("mesures-charleston")).toBe(LEVELS[1]);
     expect(findLevel("inconnu")).toBeUndefined();
   });

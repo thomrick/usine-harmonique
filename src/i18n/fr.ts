@@ -44,9 +44,9 @@ const levels: Readonly<Record<string, LevelText>> = {
     name: "Croches",
     hint: "Remplis la Mesure : un triangle prêt dans chacun des 8 emplacements de l'Imprimeur à l'arrivée de la Mesure. Ses deux longs côtés acceptent les Notes. Une Mesure s'imprime en une seule fois : après un passage, même sans Notes, elle n'entre plus dans un Imprimeur.",
   },
-  "portee-charleston-basse": {
+  "portee-charleston-caisse": {
     name: "La Portée",
-    hint: "Une Portée réunit deux Mesures jouées en même temps. Imprime une Mesure de basse (carrés, sur 1, 3, 5 et 7) dans un second Imprimeur, puis fais entrer tes deux Mesures par les deux côtés opposés d'un Assembleur : la Portée sort par l'avant. Livrée seule, une Mesure remet le compte à zéro.",
+    hint: "Une Portée réunit deux Mesures jouées en même temps. Imprime une Mesure de caisse claire (losanges, aux emplacements 3 et 7) dans un second Imprimeur, puis fais-la entrer avec ta Mesure de charleston par les deux côtés opposés d'un Assembleur : la Portée sort par l'avant. Livrée seule, une Mesure remet le compte à zéro.",
   },
 };
 

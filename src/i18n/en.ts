@@ -28,9 +28,9 @@ const levels: Messages["levels"] = {
     name: "Eighth Notes",
     hint: "Fill the Bar: one triangle ready in each of the Printer's 8 slots when the Bar arrives. Both long sides accept Notes. A Bar is printed only once: after one pass, even without Notes, no Printer will take it.",
   },
-  "portee-charleston-basse": {
+  "portee-charleston-caisse": {
     name: "The Stave",
-    hint: "A Stave holds two Bars played at the same time. Print a bass Bar (squares, on 1, 3, 5 and 7) in a second Printer, then feed your two Bars into opposite sides of an Assembler: the Stave comes out of the front. A Bar delivered on its own resets the count.",
+    hint: "A Stave holds two Bars played at the same time. Print a snare Bar (diamonds, in slots 3 and 7) in a second Printer, then feed it and your hi-hat Bar into opposite sides of an Assembler: the Stave comes out of the front. A Bar delivered on its own resets the count.",
   },
 };
 

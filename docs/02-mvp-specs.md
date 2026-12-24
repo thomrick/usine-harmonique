@@ -5,8 +5,8 @@
 ## 1. Le Monde
 
 - **Grille de 200 × 200 cases**, persistante d'un niveau à l'autre, avec le **bloc central** (8 × 8) au milieu : c'est l'unique **Récepteur**, avec **6 entrées** fixes par côté (les emplacements des coins sont verrouillés) (`src/core/config/world-map.ts`).
-- **Gisements répartis au hasard** : environ 90 taches irrégulières, espacées d'au moins 13 cases. La répartition est entièrement fixée par une **graine**, tirée à chaque nouvelle partie et gardée dans la sauvegarde. Seule garantie : un gisement de triangles et un gisement de Mesures à 14–18 cases du bloc, dans deux directions différentes.
-- **Ressources** : triangles (charleston), Mesures, cercles (mélodie) et carrés (basse), ces deux derniers avec une note. Pas de gisement de losanges ni d'hexagones : une future machine changera l'instrument percussif des triangles.
+- **Gisements répartis au hasard** : environ 90 taches irrégulières, espacées d'au moins 13 cases. La répartition est entièrement fixée par une **graine**, tirée à chaque nouvelle partie et gardée dans la sauvegarde. Garanties : dans quatre directions différentes, un gisement de triangles et un de Mesures à 14–18 cases du bloc, un de caisse claire et un de grosse caisse à 18–22 cases. Mélodie et basse n'apparaissent qu'à partir de 45 cases.
+- **Ressources** : Mesures, triangles (charleston), losanges (caisse claire), hexagones (grosse caisse), et, avec une note, cercles (mélodie) et carrés (basse). Chaque forme a sa couleur de gisement (`DEPOSIT_COLORS`).
 - **Aucun réglage de vitesse ni de hauteur** : on construit et on assemble. Tempo fixe, 100 BPM ; 1 tick = 1 double-croche.
 - **Sauvegarde automatique** (`SAVE_VERSION` = 5, clé `usine-harmonique:save:mesures`). Les parties des anciennes cartes gardent leur propre clé, intacte. Particules, Notes en machine et file ne sont pas sauvegardées.
 
@@ -64,7 +64,7 @@ Une demande compte des livraisons ; ce qui ne correspond pas est joué sans comp
 | 1 « Le Charleston » | 16 Notes ▲ livrées directement | Source, Tapis |
 | 2 « La Mesure » | 8 Mesures avec ▲ exactement aux cases 1, 3, 5 et 7 (chaque temps) | + Imprimeur |
 | 3 « Croches » | 8 Mesures avec ▲ dans les 8 cases, imprimées en une fois (le charleston du thème) | les mêmes |
-| 4 « La Portée » | 8 Portées : le charleston du niveau 3 et une basse ■ aux cases 1, 3, 5 et 7 (n'importe quelle note, dans n'importe quel ordre) | + Assembleur |
+| 4 « La Portée » | 8 Portées : le charleston du niveau 3 et une caisse claire ◆ aux cases 3 et 7 (temps 2 et 4), l'une sur l'autre dans n'importe quel ordre | + Assembleur |
 
 Le Diviseur viendra dans un prochain niveau, pour factoriser l'usine ; d'ici là, le joueur exploite plusieurs Sources et gisements.
 

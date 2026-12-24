@@ -42,7 +42,7 @@ export interface LevelDefinition {
 export const levelTarget = (level: LevelDefinition): number => level.quotas.reduce((sum, quota) => sum + quota.count, 0);
 
 const HAT = "triangle";
-const BASS = "square";
+const SNARE = "diamond";
 
 /** Charleston du thème : une croche dans chaque case. */
 const HAT_EIGHTHS = [HAT, HAT, HAT, HAT, HAT, HAT, HAT, HAT] as const;
@@ -66,9 +66,9 @@ export const LEVELS: readonly LevelDefinition[] = [
     tools: ["source", "belt", "printer"],
   },
   {
-    id: "portee-charleston-basse",
-    // Le charleston du niveau 3, et une basse sur chaque temps (n'importe quelle note).
-    quotas: [{ kind: "stave", bars: [HAT_EIGHTHS, [BASS, null, BASS, null, BASS, null, BASS, null]], count: 8 }],
+    id: "portee-charleston-caisse",
+    // Le charleston du niveau 3, et la caisse claire du thème : temps 2 et 4, cases 3 et 7.
+    quotas: [{ kind: "stave", bars: [HAT_EIGHTHS, [null, null, SNARE, null, null, null, SNARE, null]], count: 8 }],
     tools: ["source", "belt", "printer", "assembler"],
   },
 ];

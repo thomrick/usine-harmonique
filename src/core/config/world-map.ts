@@ -14,17 +14,25 @@ const LAYOUT = {
   count: 90,
   /** Écart minimal entre deux gisements : de quoi faire passer des tapis. */
   spacing: 13,
-  /** Distance au bloc des deux gisements de départ : visibles dès l'ouverture, avec la place de construire. */
+  /** Distance au bloc des triangles et des Mesures de départ : visibles dès l'ouverture, avec la place de construire. */
   startMin: 14,
   startMax: 18,
+  /** Caisse claire et grosse caisse, qui servent plus tard, sont juste derrière. */
+  drumMin: 18,
+  drumMax: 22,
   /** Les autres gisements sont plus loin. */
   farMin: 26,
+  /** Mélodie et basse ne commencent qu'ici : près du bloc, tout est percussion ou Mesure. */
+  pitchedMin: 45,
   /** Marge au bord de la carte. */
   margin: 6,
 } as const;
 
-/** Fréquence relative de chaque ressource, hors gisements de départ. */
-const WEIGHTS: readonly (readonly [Resource, number])[] = [["triangle", 3], ["bar", 3], ["circle", 3], ["square", 2]];
+type Weights = readonly (readonly [Resource, number])[];
+
+/** Fréquence relative de chaque ressource, hors gisements de départ : près du bloc, puis au-delà de `pitchedMin`. */
+const NEAR_WEIGHTS: Weights = [["triangle", 3], ["bar", 3], ["diamond", 2], ["hexagon", 2]];
+const FAR_WEIGHTS: Weights = [...NEAR_WEIGHTS, ["circle", 3], ["square", 3]];
 
 /** Un gisement au contour irrégulier : un disque et deux ou trois lobes, à moins de 4 cases du centre. */
 function createDeposit(random: Random, x: number, y: number, shape: Resource): DepositSpec {
@@ -38,26 +46,35 @@ function createDeposit(random: Random, x: number, y: number, shape: Resource): D
 }
 
 /**
- * Répartition aléatoire des gisements, entièrement fixée par `seed`. Seule garantie : un gisement de
- * triangles et un gisement de Mesures près du bloc, dans deux directions différentes.
+ * Répartition aléatoire des gisements, entièrement fixée par `seed`. Garanties : autour du bloc, dans quatre
+ * directions différentes, un gisement de triangles, un de Mesures, un de caisse claire et un de grosse
+ * caisse ; aucun gisement de mélodie ni de basse avant `pitchedMin`.
  */
 export function generateDeposits(seed: number): readonly DepositSpec[] {
   const random = createRandom(seed);
   const center = WORLD_HUB.x + WORLD_HUB.size / 2;
   const deposits: DepositSpec[] = [];
-  const angle = random.next() * 2 * Math.PI;
-  const turn = (0.35 + 0.3 * random.next()) * 2 * Math.PI;
-  for (const [shape, a] of [["triangle", angle], ["bar", angle + turn]] as const) {
-    const distance = LAYOUT.startMin + random.next() * (LAYOUT.startMax - LAYOUT.startMin);
+  const around = (shape: Resource, turns: number, min: number, max: number): void => {
+    const distance = min + random.next() * (max - min);
+    const a = turns * 2 * Math.PI;
     deposits.push(createDeposit(random, Math.round(center + Math.cos(a) * distance), Math.round(center + Math.sin(a) * distance), shape));
-  }
+  };
+  // Directions en tours : les deux percussions se placent au milieu des arcs laissés entre triangles et Mesures.
+  const start = random.next();
+  const gap = 0.35 + 0.3 * random.next();
+  around("triangle", start, LAYOUT.startMin, LAYOUT.startMax);
+  around("bar", start + gap, LAYOUT.startMin, LAYOUT.startMax);
+  const [first, second] = random.next() < 0.5 ? (["diamond", "hexagon"] as const) : (["hexagon", "diamond"] as const);
+  around(first, start + gap / 2, LAYOUT.drumMin, LAYOUT.drumMax);
+  around(second, start + (1 + gap) / 2, LAYOUT.drumMin, LAYOUT.drumMax);
   // Nombre d'essais borné : une carte trop pleine a simplement moins de gisements.
   for (let tries = 0; tries < 4000 && deposits.length < LAYOUT.count; tries++) {
     const x = random.int(LAYOUT.margin, WORLD_SIZE - 1 - LAYOUT.margin);
     const y = random.int(LAYOUT.margin, WORLD_SIZE - 1 - LAYOUT.margin);
-    if (Math.hypot(x - center, y - center) < LAYOUT.farMin) continue;
+    const distance = Math.hypot(x - center, y - center);
+    if (distance < LAYOUT.farMin) continue;
     if (deposits.some((d) => Math.hypot(d.x - x, d.y - y) < LAYOUT.spacing)) continue;
-    deposits.push(createDeposit(random, x, y, random.pick(WEIGHTS)));
+    deposits.push(createDeposit(random, x, y, random.pick(distance < LAYOUT.pitchedMin ? NEAR_WEIGHTS : FAR_WEIGHTS)));
   }
   return deposits;
 }

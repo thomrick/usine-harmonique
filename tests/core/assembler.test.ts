@@ -129,10 +129,10 @@ describe("Demande de Portées", () => {
   const accepts = (...bars: BarToken[]): boolean => quota !== undefined && matchesQuota(quota, { id: "s", bars }, 5);
 
   it("accepte ses deux Mesures dans n'importe quel ordre, et rien d'autre", () => {
-    expect(accepts(bar("triangle", ...all), bar("square", 0, 2, 4, 6))).toBe(true);
-    expect(accepts(bar("square", 0, 2, 4, 6), bar("triangle", ...all))).toBe(true);
+    expect(accepts(bar("triangle", ...all), bar("diamond", 2, 6))).toBe(true);
+    expect(accepts(bar("diamond", 2, 6), bar("triangle", ...all))).toBe(true);
     expect(accepts(bar("triangle", ...all), bar("triangle", ...all))).toBe(false);
-    expect(accepts(bar("triangle", ...all), bar("square", 0, 2, 4))).toBe(false);
+    expect(accepts(bar("triangle", ...all), bar("diamond", 2))).toBe(false);
     expect(quota && matchesQuota(quota, bar("triangle", ...all), 5)).toBe(false);
   });
 });

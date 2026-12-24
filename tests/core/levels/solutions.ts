@@ -38,16 +38,16 @@ export function buildLevel1(sim: Simulation): void {
 }
 
 /**
- * Niveau 2 : la ligne du Niveau 1, qui casserait la série de Mesures, est coupée. Un Imprimeur vers la gauche, de (106, 91) à (99, 91). Les triangles arrivent par le haut :
- * ceux de l'est (121..126, 86..91) sur les emplacements 1 et 3, ceux du nord sur les emplacements 5 et 7.
+ * Niveau 2 : la ligne du Niveau 1, qui casserait la série de Mesures, est coupée. Un Imprimeur vers la
+ * gauche, de (106, 91) à (99, 91), reçoit par le haut les triangles du nord, emplacements 1, 3, 5 et 7.
  * Les Mesures entrent par la droite et sortent vers l'entrée (98, 95).
  */
 export function buildLevel2(sim: Simulation): void {
   must(sim.remove(97, 86));
   mustPlace(sim, "printer", 106, 91, "LEFT");
   layBelts(sim, [at(98, 91), at(98, 94)], "DOWN");
-  noteLine(sim, at(121, 90), "LEFT", [at(120, 90), at(106, 90)]);
-  noteLine(sim, at(122, 88), "LEFT", [at(121, 88), at(104, 88), at(104, 90)]);
+  noteLine(sim, at(93, 82), "UP", [at(93, 81), at(93, 78), at(106, 78), at(106, 90)]);
+  noteLine(sim, at(95, 81), "UP", [at(95, 80), at(104, 80), at(104, 90)]);
   noteLine(sim, at(98, 82), "RIGHT", [at(99, 82), at(102, 82), at(102, 90)]);
   noteLine(sim, at(99, 84), "RIGHT", [at(100, 84), at(100, 90)]);
   mustPlace(sim, "source", 115, 104, "UP");
@@ -56,26 +56,28 @@ export function buildLevel2(sim: Simulation): void {
 
 /** Niveau 3 : les emplacements 2, 4, 6 et 8 du même Imprimeur, par des lignes glissées entre les précédentes. */
 export function buildLevel3(sim: Simulation): void {
-  noteLine(sim, at(121, 89), "LEFT", [at(120, 89), at(105, 89), at(105, 90)]);
-  noteLine(sim, at(122, 87), "LEFT", [at(121, 87), at(103, 87), at(103, 90)]);
+  noteLine(sim, at(94, 81), "UP", [at(94, 80), at(94, 79), at(105, 79), at(105, 90)]);
+  noteLine(sim, at(96, 81), "RIGHT", [at(97, 81), at(103, 81), at(103, 90)]);
   noteLine(sim, at(99, 83), "RIGHT", [at(100, 83), at(101, 83), at(101, 90)]);
   noteLine(sim, at(99, 85), "DOWN", [at(99, 86), at(99, 90)]);
 }
 
 /**
- * Niveau 4 : à l'ouest, un second Imprimeur, vers la droite, de (82, 99) à (89, 99), pour la basse : carrés
- * (71..76, 90..95) sur les emplacements 1, 3, 5 et 7, Mesures du gisement (68..73, 103..109). L'Assembleur
- * (97, 93), vers le bas, reçoit la basse par la gauche et le charleston, détourné, par la droite ; la Portée
- * prend la fin de la ligne du Niveau 1.
+ * Niveau 4 : un second Imprimeur à l'ouest du bloc, vers le haut, de (92, 102) à (92, 95), pour la caisse
+ * claire. Les losanges de l'est (115..121, 85..90) contournent les triangles par le nord, jusqu'aux
+ * emplacements 3 et 7 ; les Mesures passent sous le bloc. L'Assembleur (97, 93), vers le bas, reçoit la
+ * caisse claire par la gauche et le charleston, détourné, par la droite ; la Portée prend la fin de la
+ * ligne du Niveau 1.
  */
 export function buildLevel4(sim: Simulation): void {
-  mustPlace(sim, "printer", 82, 99, "RIGHT");
-  for (const [x, y, slotX] of [[75, 91, 88], [75, 92, 86], [76, 93, 84], [76, 94, 82]] as const) {
-    noteLine(sim, at(x, y), "RIGHT", [at(x + 1, y), at(slotX, y), at(slotX, 98)]);
-  }
-  mustPlace(sim, "source", 73, 104, "RIGHT");
-  layBelts(sim, [at(74, 104), at(74, 99), at(81, 99)], "RIGHT");
-  layBelts(sim, [at(90, 99), at(92, 99), at(92, 93), at(96, 93)], "RIGHT");
+  mustPlace(sim, "printer", 92, 102, "UP");
+  mustPlace(sim, "source", 119, 85, "UP");
+  layBelts(sim, [at(119, 84), at(119, 76), at(90, 76), at(90, 100), at(91, 100)], "RIGHT");
+  mustPlace(sim, "source", 118, 85, "UP");
+  layBelts(sim, [at(118, 84), at(118, 77), at(91, 77), at(91, 96)], "RIGHT");
+  mustPlace(sim, "source", 111, 106, "LEFT");
+  layBelts(sim, [at(110, 106), at(92, 106), at(92, 103)], "UP");
+  layBelts(sim, [at(92, 94), at(92, 93), at(96, 93)], "RIGHT");
   must(sim.remove(97, 93));
   mustPlace(sim, "assembler", 97, 93, "DOWN");
   must(sim.setDirection(98, 93, "LEFT"));

@@ -339,3 +339,5 @@ Le Diviseur et le Boucleur traitent un Accord comme une particule ordinaire.
 | 81 | Une Mesure mal imprimée ne cassait pas la série (n° 80). | C'est aussi un motif raté : **toute livraison hors motif** remet le compte à zéro. |
 | 82 | Jouer deux Mesures ensemble alors que le bloc n'en lit qu'une à la fois. | La **Portée**, faite par une nouvelle machine, l'**Assembleur** : deux entrées de Mesures sur des côtés opposés, une sortie. Il attend sans limite de temps. |
 | 83 | Contenu du niveau 4. | Le charleston en croches et une basse sur les temps : deux voix différentes, pour entendre la superposition, et l'usine du niveau 3 resservie telle quelle. |
+| 84 | Le niveau 4 introduisait la basse trop tôt (n° 83). | Rester aux **percussions** : le charleston et la caisse claire du thème (temps 2 et 4). |
+| 85 | Losanges et hexagones retirés (n° 72). | De nouveau en gisements, avec leurs couleurs d'origine. Les quatre premières ressources (triangles, Mesures, caisse claire, grosse caisse) sont garanties près du bloc ; mélodie et basse commencent à 45 cases. À ajuster en jouant. |
