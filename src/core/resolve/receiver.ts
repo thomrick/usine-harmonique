@@ -4,7 +4,7 @@ import type { Vec2 } from "../grid";
 import { matchesQuota } from "../notes";
 import { isBar, type ItemToken } from "../types";
 import { currentLevel, type World } from "../world";
-import { countQuota, quotaOpen } from "./demand";
+import { breakSeries, countQuota, demandsSeries, quotaOpen } from "./demand";
 
 /** Le Récepteur peut-il absorber `token` ? Toujours une Note ; une Mesure, s'il reste de la place dans sa file. */
 export const receiverAccepts = (world: World, token: ItemToken): boolean =>
@@ -14,6 +14,7 @@ export const receiverAccepts = (world: World, token: ItemToken): boolean =>
  * Le Récepteur absorbe `token` par l'entrée (x, y) (COLLECT). Une Note est jouée aussitôt (PLAY) ; une
  * Mesure rejoint la file, d'où `receiverStep` la tire dans le même tick si rien n'est en cours de jeu.
  * Si elle remplit une part ouverte de la demande, la livraison compte ; sinon elle est jouée sans compter.
+ * Quand le niveau ne demande que des Mesures, une Note seule casse leur série.
  */
 export function receive(world: World, { x, y }: Vec2, token: ItemToken, events: GameEvent[]): void {
   events.push({ type: "COLLECT", x, y, token });
@@ -21,6 +22,7 @@ export function receive(world: World, { x, y }: Vec2, token: ItemToken, events: 
   else events.push({ type: "PLAY", x, y, token });
   const level = currentLevel(world);
   if (!level) return;
+  if (!isBar(token) && demandsSeries(level)) return breakSeries(world, level, { x, y }, token, events);
   const scaleLength = world.scale.intervals.length;
   const index = level.quotas.findIndex((quota, i) => quotaOpen(world, level, i) && matchesQuota(quota, token, scaleLength));
   if (index !== -1) countQuota(world, level, index, events);

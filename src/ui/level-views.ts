@@ -7,7 +7,8 @@ const SHAPE_GLYPHS: Readonly<Record<Shape, string>> = { circle: "●", square: "
 /** Couleur CSS d'une forme. */
 export type ShapeCss = (shape: Shape) => string;
 
-const glyph = (shape: Shape, css: ShapeCss): string => `<span class="note" style="--note:${css(shape)}">${SHAPE_GLYPHS[shape]}</span>`;
+/** Symbole coloré d'une forme. */
+export const glyph = (shape: Shape, css: ShapeCss): string => `<span class="note" style="--note:${css(shape)}">${SHAPE_GLYPHS[shape]}</span>`;
 
 /** Une Mesure attendue : sa bande de 8 cases, Notes à leur place. */
 const barStrip = (slots: readonly (Shape | null)[], css: ShapeCss): string =>

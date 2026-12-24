@@ -32,7 +32,7 @@ Transpositeur, Diviseur, Fusionneur et Boucleur restent implémentés et testés
 - **Mesure reçue** → elle est imprimée aussitôt avec les Notes disponibles, une par emplacement (`PRINT`). Un emplacement vide laisse un silence : la machine n'attend pas.
 - **Note reçue** → elle occupe son emplacement (`STOCK`), **une seule à la fois** : les suivantes attendent sur le tapis.
 - **Sortie bloquée** → la machine ne contient qu'une Mesure ; la suivante attend sur le tapis d'entrée.
-- Une Mesure **s'imprime en une seule fois** : dès qu'elle porte une Note, aucun Imprimeur ne l'accepte plus (elle reste bloquée devant). Compléter une Mesure sera le rôle d'une future machine. Une Mesure ressortie vierge, elle, peut encore être imprimée.
+- **Une Mesure passée dans un Imprimeur est « Imprimée »** (`printed`), qu'elle ait reçu des Notes ou non : aucun Imprimeur ne l'accepte plus, elle reste bloquée devant. Ses deux barres prennent la couleur de l'Imprimeur. Compléter une Mesure sera le rôle d'une future machine.
 - Il pivote autour de sa case arrière, si la place est libre.
 
 ### Le Récepteur (`src/core/resolve/receiver.ts`)
@@ -42,11 +42,12 @@ Transpositeur, Diviseur, Fusionneur et Boucleur restent implémentés et testés
 - **Mesure reçue pendant une autre** → elle attend, puis s'enchaîne sans trou. File de **4** ; au-delà, les Mesures attendent sur le tapis.
 - **Une seule lecture** pour tout le bloc : deux Mesures ne se superposent jamais. Arrivées au même tick, elles s'empilent par priorité d'entrée : **gauche** (de bas en haut), **haut** (de gauche à droite), **droite** (de haut en bas), **bas** (de droite à gauche), soit le tour du bloc dans le sens des aiguilles d'une montre (`hubSlots`). De même pour la dernière place de la file.
 - Une Note reçue pendant une Mesure est jouée aussitôt, par-dessus.
+- En haut de l'écran, le **séquenceur** (`src/ui/sequence.ts`, `sequencer-panel.ts`) montre une mesure de ce qui est joué : une ligne par voix entendue, une case par double-croche. Notes de la Mesure pleines, Notes seules en contour, liseré rouge sous celles qui cassent la série.
 - Au centre du bloc : la Mesure en cours avec son curseur, et les Mesures en attente au-dessous.
 
 ## 4. Les niveaux
 
-Une demande compte des livraisons ; ce qui ne correspond pas est joué sans compter. Solutions de référence : `tests/core/levels/solutions.ts`, sur la carte de la graine 3.
+Une demande compte des livraisons ; ce qui ne correspond pas est joué sans compter. **Série de Mesures** : quand un niveau ne demande que des Mesures, une Note seule reçue par le bloc remet le compte à zéro (`SERIES_BREAK`) ; la ligne du Niveau 1 est donc à couper. Solutions de référence : `tests/core/levels/solutions.ts`, sur la carte de la graine 3.
 
 | Niveau | Demande | Outils |
 | --- | --- | --- |
@@ -85,6 +86,7 @@ Types : `src/core/events.ts`.
 | `BAR_START` / `BAR_END` | Début et fin de lecture d'une Mesure. | Entrée du Récepteur. |
 | `STOCK` | Une Note occupe un emplacement d'Imprimeur. | Case de l'emplacement. |
 | `PRINT` | L'Imprimeur imprime une Mesure ; `token` = la Mesure imprimée. | Case arrière de l'Imprimeur. |
+| `SERIES_BREAK` | Une Note seule casse la série de Mesures demandée ; `lost` = Mesures perdues. | Entrée du Récepteur. |
 | `GOAL_PROGRESS` | Une livraison remplit une part de la demande (juste après son `COLLECT`). `progress` = total compté sur `target` ; `counts` = détail par part. | — |
 | `LEVEL_COMPLETE` | La demande est remplie, une seule fois. Le niveau `nextLevelId` commence aussitôt (absent : écoute libre). | — |
 | `BLOCKED` | Une particule n'a pas pu avancer ce tick (sur un tapis, un transpositeur **ou une Source**, voir §5.2). | Case de la machine qui retient la particule. |

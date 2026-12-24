@@ -43,11 +43,11 @@ export class ReceiverView {
     const g = this.view.clear();
     if (this.playing) {
       const [width, y] = [cell * 5, cy + cell * 0.9];
-      drawBar(g, this.playing.slots, cx, y, width, cell * 1.1);
+      drawBar(g, this.playing.slots, cx, y, width, cell * 1.1, 1, this.playing.printed);
       const slot = Math.min(BAR_SLOTS - 1, Math.floor(this.elapsed / SLOT_TICKS));
       const cursor = cx - width / 2 + ((slot + 0.5) * width) / BAR_SLOTS;
       g.rect(cursor - 2, y - cell * 0.8, 4, cell * 1.6).fill(COLORS.cursor);
     }
-    this.waiting.forEach((bar, i) => drawBar(g, bar.slots, cx + (i - (this.waiting.length - 1) / 2) * cell * 1.4, cy + cell * 2.3, cell * 1.1, cell * 0.4));
+    this.waiting.forEach((bar, i) => drawBar(g, bar.slots, cx + (i - (this.waiting.length - 1) / 2) * cell * 1.4, cy + cell * 2.3, cell * 1.1, cell * 0.4, 1, bar.printed));
   }
 }

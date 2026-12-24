@@ -1,5 +1,7 @@
 import { levelTarget, type LevelDefinition } from "../config/levels";
 import type { GameEvent } from "../events";
+import type { Vec2 } from "../grid";
+import type { MusicNoteToken } from "../types";
 import { currentLevel, type World } from "../world";
 
 /** Parts vides pour un niveau (aucun niveau : aucune part). */
@@ -30,6 +32,18 @@ export function countQuota(world: World, level: LevelDefinition, index: number, 
   events.push(progressEvent(world, level));
   if (level.quotas.some((_, i) => quotaOpen(world, level, i))) return;
   completeLevel(world, level, events);
+}
+
+/** Le niveau ne demande-t-il que des Mesures ? Elles doivent alors se suivre, sans Note seule entre elles. */
+export const demandsSeries = (level: LevelDefinition): boolean => level.quotas.every((quota) => quota.kind === "bar");
+
+/** Une Note seule s'insère dans la série de Mesures demandée (SERIES_BREAK) : le compte repart de zéro. */
+export function breakSeries(world: World, level: LevelDefinition, { x, y }: Vec2, token: MusicNoteToken, events: GameEvent[]): void {
+  const lost = world.progress;
+  events.push({ type: "SERIES_BREAK", x, y, token, lost });
+  if (lost === 0) return;
+  resetDemand(world);
+  events.push(progressEvent(world, level));
 }
 
 /** Le niveau est terminé (LEVEL_COMPLETE) : le suivant commence aussitôt, dans le même monde. */

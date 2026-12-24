@@ -29,12 +29,14 @@ export const BAR_SLOTS = 8;
 
 /**
  * Mesure : une bande de papier de 8 cases (une par croche), vierge à l'extraction, que l'Imprimeur
- * remplit de Notes et que le Récepteur joue de la première case à la dernière.
+ * imprime une seule fois et que le Récepteur joue de la première case à la dernière.
  */
 export interface BarToken {
   id: string;
   /** Notes imprimées, une par case (null : silence). */
   readonly slots: readonly (MusicNoteToken | null)[];
+  /** Passée dans un Imprimeur, avec ou sans Notes : aucun autre ne l'accepte plus. */
+  readonly printed: boolean;
   echo?: number;
 }
 

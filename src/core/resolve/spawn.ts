@@ -8,7 +8,7 @@ import { planFeed, type MoveContext } from "./deliver";
 /** Particule extraite : une Note, ou une Mesure vierge. */
 function createToken(world: World, { shape, degree, octaveOffset }: SourceMachine): ItemToken {
   const id = createTokenId(world);
-  if (shape === "bar") return { id, slots: Array.from({ length: BAR_SLOTS }, () => null) };
+  if (shape === "bar") return { id, slots: Array.from({ length: BAR_SLOTS }, () => null), printed: false };
   return { id, degree, octaveOffset, shape };
 }
 

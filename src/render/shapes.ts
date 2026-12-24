@@ -58,8 +58,9 @@ export function drawTokenShape(g: Graphics, shape: Shape): void {
 /**
  * Mesure centrée en (cx, cy) : une bande de papier fermée par deux barres de mesure, avec ses 8 cases ;
  * une case imprimée prend la couleur de sa Note. `slots` vide : le motif seul (gisement, Source).
+ * Imprimée, elle a ses barres à la couleur de l'Imprimeur.
  */
-export function drawBar(g: Graphics, slots: readonly (MusicNoteToken | null)[], cx: number, cy: number, width: number, height: number, alpha = 1): void {
+export function drawBar(g: Graphics, slots: readonly (MusicNoteToken | null)[], cx: number, cy: number, width: number, height: number, alpha = 1, printed = false): void {
   const [left, top] = [cx - width / 2, cy - height / 2];
   const pitch = width / 8;
   g.rect(left, top, width, height).fill({ color: COLORS.bar, alpha });
@@ -69,7 +70,7 @@ export function drawBar(g: Graphics, slots: readonly (MusicNoteToken | null)[], 
     g.rect(left + pitch * (i + 0.14), top + inset, pitch * 0.72, height - 2 * inset).fill({ color, alpha });
   });
   for (const x of [left - pitch * 0.35, left + width - pitch * 0.15]) {
-    g.rect(x, top - height * 0.18, pitch * 0.5, height * 1.36).fill({ color: COLORS.bar, alpha });
+    g.rect(x, top - height * 0.18, pitch * 0.5, height * 1.36).fill({ color: printed ? COLORS.printerAccent : COLORS.bar, alpha });
   }
 }
 

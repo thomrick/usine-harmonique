@@ -333,3 +333,6 @@ Le Diviseur et le Boucleur traitent un Accord comme une particule ordinaire.
 | 75 | Obtenir le charleston en croches du thème. | Niveau 3 : les 8 cases remplies. Le Diviseur attendra un prochain niveau, pour factoriser l'usine. |
 | 76 | Le bloc à 4 entrées (n° 73) manquait d'élégance. | Retour au bloc de 8 × 8 et à ses 6 entrées par côté, avec toujours une seule lecture. Priorité : le tour du bloc dans le sens des aiguilles d'une montre, depuis le bas du côté gauche. |
 | 77 | Un second Imprimeur pouvait compléter une Mesure. | Une Mesure imprimée n'entre plus dans un Imprimeur : la compléter sera l'objet d'une nouvelle machine. Le niveau 3 se résout avec 8 lignes de Notes sur un seul Imprimeur. |
+| 78 | Une Mesure ressortie vierge pouvait être imprimée plus loin. | État **Imprimée** porté par la Mesure dès son passage, avec ou sans Notes, et visible à ses barres colorées. |
+| 79 | Mieux voir ce qui est joué. | Retour d'un **séquenceur** en haut de l'écran, en plus de la miniature du bloc. Il montre ce qui est joué, sans partition à suivre. |
+| 80 | La ligne de Notes du niveau 1 pouvait rester branchée pendant les niveaux de Mesures. | Une **Note seule casse la série** : le compte de Mesures repart de zéro. Une Mesure mal imprimée ne compte pas, mais ne casse rien. |

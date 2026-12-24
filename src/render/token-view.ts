@@ -115,6 +115,7 @@ export class TokenView {
       case "SPLIT":
       case "FUSE_OFFSET":
       case "GOAL_PROGRESS":
+      case "SERIES_BREAK":
       case "LEVEL_COMPLETE":
         break;
     }
@@ -177,7 +178,7 @@ export class TokenView {
 function paint(g: Graphics, token: ItemToken, scaleLength: number): void {
   g.tint = 0xffffff;
   if (isBar(token)) {
-    drawBar(g.clear(), token.slots, 0, 0, 3.9, 1.9);
+    drawBar(g.clear(), token.slots, 0, 0, 3.9, 1.9, 1, token.printed);
   } else if (token.chordDegrees) {
     drawChordShape(g, token.shape, token.chordDegrees.map((n) => noteColor(n, scaleLength)));
   } else {

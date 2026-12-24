@@ -1,5 +1,5 @@
 import { gameSetup, Simulation, type Direction, type Vec2 } from "../../../src/core";
-import { mustPlace } from "../helpers";
+import { must, mustPlace } from "../helpers";
 
 /**
  * Solutions de référence des niveaux (docs/02-mvp-specs.md §4), sur la carte de la graine `SEED` :
@@ -38,11 +38,12 @@ export function buildLevel1(sim: Simulation): void {
 }
 
 /**
- * Niveau 2 : un Imprimeur vers la gauche, de (106, 91) à (99, 91). Les triangles arrivent par le haut :
+ * Niveau 2 : la ligne du Niveau 1, qui casserait la série de Mesures, est coupée. Un Imprimeur vers la gauche, de (106, 91) à (99, 91). Les triangles arrivent par le haut :
  * ceux de l'est (121..126, 86..91) sur les emplacements 1 et 3, ceux du nord sur les emplacements 5 et 7.
  * Les Mesures entrent par la droite et sortent vers l'entrée (98, 95).
  */
 export function buildLevel2(sim: Simulation): void {
+  must(sim.remove(97, 86));
   mustPlace(sim, "printer", 106, 91, "LEFT");
   layBelts(sim, [at(98, 91), at(98, 94)], "DOWN");
   noteLine(sim, at(121, 90), "LEFT", [at(120, 90), at(106, 90)]);

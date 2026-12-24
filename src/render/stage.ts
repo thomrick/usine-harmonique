@@ -117,6 +117,9 @@ export class Stage {
         case "GOAL_PROGRESS":
           this.hub?.setProgress(event.progress);
           break;
+        case "SERIES_BREAK":
+          this.effects.spawn(event.x, event.y, COLORS.fail, 1.3, 0.6);
+          break;
         case "LEVEL_COMPLETE":
           this.hub?.nextLevel(event.nextLevelId);
           break;

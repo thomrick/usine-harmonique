@@ -78,6 +78,7 @@ export class Hud {
   handle(events: readonly GameEvent[]): void {
     for (const event of events) {
       if (event.type === "GOAL_PROGRESS") this.setCount(event.progress);
+      if (event.type === "SERIES_BREAK" && event.lost > 0) this.showError(t().hud.seriesBroken);
       if (event.type !== "LEVEL_COMPLETE") continue;
       const done = this.levels().find((l) => l.id === event.levelId);
       if (done) this.announce(t().hud.levelDone(done.label));

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { BAR_TICKS, LEVELS, type Simulation } from "../../../src/core";
-import { ofType, run } from "../helpers";
+import { mustPlace, ofType, run } from "../helpers";
 import { atLevel, buildLevel2, buildLevel3, BUILDERS } from "./solutions";
 
 /** Ticks avant la fin du niveau en cours (null : pas terminé en `limit` ticks). */
@@ -32,8 +32,6 @@ describe.each(LEVELS.map((level, i) => [i + 1, level.id] as const))("Niveau %i (
 describe("Niveau 2 : l'usine de référence", () => {
   it("joue un charleston sur chaque temps, sans trou entre les Mesures", () => {
     const sim = atLevel(2);
-    // Sans la ligne du Niveau 1, qui joue ses Notes directement.
-    sim.remove(97, 86);
     buildLevel2(sim);
     run(sim, 64);
     const ticks = run(sim, 64).map((events) => ofType(events, "PLAY").length);
@@ -51,10 +49,31 @@ describe("Niveau 2 : l'usine de référence", () => {
   });
 });
 
+describe("Série de Mesures", () => {
+  it.each([2, 3])("Niveau %i : la ligne de Notes du Niveau 1, laissée en place, empêche de finir", (n) => {
+    const sim = atLevel(n);
+    BUILDERS[n - 1]?.(sim);
+    mustPlace(sim, "source", 97, 86, "DOWN");
+    expect(ticksUntilDone(sim)).toBeNull();
+    expect(sim.world.progress).toBeLessThanOrEqual(1);
+  });
+
+  it("une Note seule remet le compte à zéro ; la ligne coupée, le niveau se termine", () => {
+    const sim = atLevel(2);
+    buildLevel2(sim);
+    while (sim.world.progress < 3) sim.step(sim.tick + 1);
+    mustPlace(sim, "source", 97, 86, "DOWN");
+    const events = run(sim, 14).flat();
+    expect(ofType(events, "SERIES_BREAK")[0]?.lost).toBeGreaterThanOrEqual(3);
+    expect(ofType(events, "GOAL_PROGRESS").some((e) => e.progress === 0)).toBe(true);
+    sim.remove(97, 86);
+    expect(ticksUntilDone(sim)).not.toBeNull();
+  });
+});
+
 describe("Niveau 3 : l'usine de référence", () => {
   it("joue le charleston du thème, en croches", () => {
     const sim = atLevel(3);
-    sim.remove(97, 86);
     buildLevel3(sim);
     run(sim, 6 * BAR_TICKS);
     const ticks = run(sim, 64).map((events) => ofType(events, "PLAY").length);

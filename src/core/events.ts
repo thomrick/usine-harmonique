@@ -45,6 +45,11 @@ export type GameEvent =
       readonly target: number;
       readonly counts: readonly number[];
     }
+  /**
+   * Une Note seule, reçue en (x, y), s'insère dans la série de Mesures demandée : les `lost` Mesures déjà
+   * comptées sont perdues (suivi de GOAL_PROGRESS à 0 s'il y en avait).
+   */
+  | { readonly type: "SERIES_BREAK"; readonly x: number; readonly y: number; readonly token: MusicNoteToken; readonly lost: number }
   /** Deux particules fusionnent en un Accord (`token`) dans le Fusionneur (x, y). */
   | {
       readonly type: "FUSE";

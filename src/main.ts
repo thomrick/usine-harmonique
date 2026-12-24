@@ -12,6 +12,7 @@ import { mountNewGameButton } from "./ui/new-game";
 import { PlacementController } from "./ui/placement";
 import { enterLandscape, isTouchDevice, registerServiceWorker } from "./ui/pwa";
 import { MachineActions } from "./ui/machine-actions";
+import { SequencerPanel } from "./ui/sequencer-panel";
 import { saveStorage } from "./ui/save-storage";
 import { mountTempo } from "./ui/tempo";
 import { Toolbar } from "./ui/toolbar";
@@ -86,6 +87,8 @@ async function boot(): Promise<void> {
   });
   hud.show(simulation.level?.id ?? null, world.progress);
 
+  const sequencer = new SequencerPanel(document.body, ["triangle"], css);
+
   const tickSeconds = tickDurationSeconds(simulation.timing);
   const audio = new AudioSystem(world.scale, simulation.timing.bpm, tickSeconds, (tick, time) => {
     const events = simulation.step(tick);
@@ -93,6 +96,7 @@ async function boot(): Promise<void> {
     audio.atAudibleTime(() => {
       stage.handle(events);
       hud.handle(events);
+      sequencer.handle(events);
     }, time);
   });
 
