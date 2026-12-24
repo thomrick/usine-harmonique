@@ -28,7 +28,7 @@ src/
 ### Règles d'importation :
 1. **`src/core/` est 100 % pur TypeScript** : Il ne doit JAMAIS importer `pixi.js`, `tone`, ni manipuler le `DOM` (`window`, `document`). Il doit pouvoir s'exécuter dans Node.js via Vitest sans mock graphique ou audio.
 2. **Horloge Déterministe** : La simulation avance par *ticks* discrets (ex: 16 ticks = 1 mesure de 4 temps, soit 1 tick = 1 double-croche). `core` ne dépend jamais de `requestAnimationFrame` ni du framerate de l'écran.
-3. **Communication par Événements Typés** : `core` expose une méthode `step(tick: number): GameEvent[]` (ou un EventEmitter strictement typé). `audio/` et `render/` écoutent ces événements (`ITEM_MOVED`, `MACHINE_TRIGGERED`, `ITEM_BLOCKED`, `GOAL_REACHED`) pour réagir.
+3. **Communication par Événements Typés** : `core` expose une méthode `step(tick: number): GameEvent[]` (ou un EventEmitter strictement typé). `audio/` et `render/` écoutent ces événements (`MOVE`, `PRINT`, `PLAY`, `BLOCKED`, `LEVEL_COMPLETE`) pour réagir.
 4. **Interpolation Visuelle** : `render/` lit l'état courant de `core/` et utilise la progression entre deux ticks (`progress: 0..1`) pour animer fluidement les déplacements sur les tapis à 60+ FPS.
 
 5. **Textes et langues** : tout texte affiché au joueur vient de `src/i18n/` (jamais écrit en dur dans `ui/` ou `render/`), qui n'importe que `core` et ne touche pas au `DOM`. `core` ne connaît aucune langue : une action refusée renvoie un code (`FailReason`), et le nom et la consigne d'un niveau sont dans `src/i18n/fr.ts` et `en.ts`, sous son identifiant. La langue change en cours de partie : un texte persistant s'écrit avec `localized(() => …)` ou se rafraîchit avec `onLocaleChange`.
@@ -58,6 +58,6 @@ src/
 ## 7. Documentation de Référence (Game Design & Specs)
 Avant d'implémenter une mécanique, consulte systématiquement la documentation du projet :
 - `docs/01-music-system.md` : Règles harmoniques, structure `MusicNoteToken`, gammes et mapping audio/visuel.
-- `docs/02-mvp-specs.md` : Spécifications des 4 machines de base, ordre de résolution d'un tick et définition du Niveau 1.
+- `docs/02-mvp-specs.md` : **État actuel du jeu** : carte aléatoire, Notes et Mesures, Imprimeur, Récepteur, Niveaux 1 et 2, ordre de résolution d'un tick.
 - `docs/03-audio-engine.md` : Architecture Tone.js, gestion de la polyphonie, bus master et règles anti-saturation.
-- `docs/04-levels-progression.md` : Progression des Niveaux 2 à 5, spécifications des nouvelles machines (Diviseur, Fusionneur, Boucleur) journal des décisions de design et règle de la solution de référence testée.
+- `docs/04-levels-progression.md` : Anciens niveaux (en pause), spécifications des machines non proposées (Diviseur, Fusionneur, Boucleur), journal des décisions de design et règle de la solution de référence testée.

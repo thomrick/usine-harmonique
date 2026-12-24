@@ -1,15 +1,18 @@
 /**
- * Forme d'une particule, qui fixe son instrument (voir config/voices.ts) : cercle = mélodie,
+ * Forme d'une Note, qui fixe son instrument (voir config/voices.ts) : cercle = mélodie,
  * carré = basse, triangle = charleston, losange = caisse claire, hexagone = grosse caisse.
  */
 export type Shape = "circle" | "square" | "triangle" | "diamond" | "hexagon";
 
 export const SHAPES: readonly Shape[] = ["circle", "square", "triangle", "diamond", "hexagon"];
 
+/** Ce qu'un gisement donne : des Notes d'une forme, ou des Mesures vierges. */
+export type Resource = Shape | "bar";
+
 /** Octave relative à la tonique de la gamme. */
 export type Octave = -1 | 0 | 1;
 
-/** Particule sonore circulant sur les tapis — voir docs/01-music-system.md. */
+/** Note : particule sonore circulant sur les tapis — voir docs/01-music-system.md. */
 export interface MusicNoteToken {
   id: string;
   degree: number;      // 0 à 4 (index dans la gamme)
@@ -19,9 +22,23 @@ export interface MusicNoteToken {
   chordDegrees?: number[];
   /** Nombre de passages déjà effectués dans un Boucleur (0 si absent). */
   echo?: number;
-  /**
-   * Tick où le bloc central joue la particule : son temps musical, fixé à l'extraction
-   * (extraction + latence de la carte). Absent : jouée dès sa livraison (cartes sans latence).
-   */
-  playAt?: number;
 }
+
+/** Cases d'une Mesure : 8 croches. */
+export const BAR_SLOTS = 8;
+
+/**
+ * Mesure : une bande de papier de 8 cases (une par croche), vierge à l'extraction, que l'Imprimeur
+ * remplit de Notes et que le Récepteur joue de la première case à la dernière.
+ */
+export interface BarToken {
+  id: string;
+  /** Notes imprimées, une par case (null : silence). */
+  readonly slots: readonly (MusicNoteToken | null)[];
+  echo?: number;
+}
+
+/** Tout ce qui circule sur les tapis. */
+export type ItemToken = MusicNoteToken | BarToken;
+
+export const isBar = (token: ItemToken): token is BarToken => "slots" in token;

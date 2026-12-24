@@ -1,18 +1,17 @@
-import type { ScoreNote } from "./config/score";
 import type { SplitSide } from "./machines";
-import type { MusicNoteToken } from "./types";
+import type { BarToken, ItemToken, MusicNoteToken } from "./types";
 
-/** Événements typés émis par `step(tick)` — voir docs/02-mvp-specs.md §3.1. */
+/** Événements typés émis par `step(tick)` — voir docs/02-mvp-specs.md §5.1. */
 export type GameEvent =
   | { readonly type: "BEAT"; readonly tick: number; readonly beat: number; readonly isDownbeat: boolean }
-  | { readonly type: "SPAWN"; readonly x: number; readonly y: number; readonly token: MusicNoteToken }
+  | { readonly type: "SPAWN"; readonly x: number; readonly y: number; readonly token: ItemToken }
   | {
       readonly type: "MOVE";
       readonly fromX: number;
       readonly fromY: number;
       readonly toX: number;
       readonly toY: number;
-      readonly token: MusicNoteToken;
+      readonly token: ItemToken;
     }
   | { readonly type: "TRANSPOSE"; readonly x: number; readonly y: number; readonly token: MusicNoteToken }
   /** Le Diviseur (x, y) aiguille `token` vers `side` ; émis au moment où la particule sort. */
@@ -21,37 +20,23 @@ export type GameEvent =
       readonly x: number;
       readonly y: number;
       readonly side: SplitSide;
-      readonly token: MusicNoteToken;
+      readonly token: ItemToken;
     }
-  /** Le Collecteur (x, y) absorbe `token` et le livre au bloc central, qui le jouera à son temps musical. */
-  | { readonly type: "COLLECT"; readonly x: number; readonly y: number; readonly token: MusicNoteToken }
-  /** Le bloc central joue `token`, livré par le Collecteur (x, y) ; `late` : après son temps musical. */
-  | {
-      readonly type: "PLAY";
-      readonly x: number;
-      readonly y: number;
-      readonly token: MusicNoteToken;
-      readonly late: boolean;
-    }
-  /**
-   * Le tick `tick` (case `step` de la boucle) ne joue pas la partition : notes `missing` absentes,
-   * notes `extra` en trop. La mesure en cours est fausse.
-   */
-  | {
-      readonly type: "SCORE_MISS";
-      readonly tick: number;
-      readonly step: number;
-      readonly missing: readonly ScoreNote[];
-      readonly extra: readonly ScoreNote[];
-    }
-  /** La Porte (x, y) est fermée au temps musical de `token` : la particule est jetée. */
-  | { readonly type: "DROP"; readonly x: number; readonly y: number; readonly token: MusicNoteToken }
-  /** L'Harmoniseur (x, y) a rangé la note dans l'accord de sa mesure ; `token` = la note harmonisée. */
-  | { readonly type: "HARMONIZE"; readonly x: number; readonly y: number; readonly token: MusicNoteToken }
+  /** Le Récepteur (x, y) absorbe `token` : une Note, jouée aussitôt, ou une Mesure, jouée dès que possible. */
+  | { readonly type: "COLLECT"; readonly x: number; readonly y: number; readonly token: ItemToken }
+  /** Le Récepteur (x, y) joue `token` : une Note reçue, ou celle de la case en cours de sa Mesure. */
+  | { readonly type: "PLAY"; readonly x: number; readonly y: number; readonly token: MusicNoteToken }
+  /** Le Récepteur (x, y) commence la lecture de la Mesure `token`. */
+  | { readonly type: "BAR_START"; readonly x: number; readonly y: number; readonly token: BarToken }
+  /** Le Récepteur (x, y) a fini sa Mesure (la suivante, s'il y en a une, commence au même tick). */
+  | { readonly type: "BAR_END"; readonly x: number; readonly y: number }
+  /** La Note `token` rejoint la pile de l'emplacement en (x, y), case d'un Imprimeur. */
+  | { readonly type: "STOCK"; readonly x: number; readonly y: number; readonly token: MusicNoteToken }
+  /** L'Imprimeur (x, y) imprime ses Notes disponibles ; `token` = la Mesure imprimée (même id qu'à son entrée). */
+  | { readonly type: "PRINT"; readonly x: number; readonly y: number; readonly token: BarToken }
   /**
    * La demande du niveau avance : `progress` livraisons comptées sur `target`, détaillées par part dans
-   * `counts` (même ordre que `quotas`) ; pour une partition, en fin de mesure, `progress` mesures justes
-   * d'affilée (0 : série cassée).
+   * `counts` (même ordre que `quotas`).
    */
   | {
       readonly type: "GOAL_PROGRESS";
@@ -79,8 +64,8 @@ export type GameEvent =
       readonly ticks: number;
     }
   /** Le Boucleur (x, y) laisse partir une copie par sa droite ; `token` = la copie (echo ≥ 1). */
-  | { readonly type: "ECHO"; readonly x: number; readonly y: number; readonly token: MusicNoteToken }
-  | { readonly type: "BLOCKED"; readonly x: number; readonly y: number; readonly token: MusicNoteToken }
+  | { readonly type: "ECHO"; readonly x: number; readonly y: number; readonly token: ItemToken }
+  | { readonly type: "BLOCKED"; readonly x: number; readonly y: number; readonly token: ItemToken }
   /**
    * Demande du niveau `levelId` remplie, une seule fois : le niveau suivant (`nextLevelId`)
    * commence aussitôt dans le même monde ; absent, l'usine passe en écoute libre.

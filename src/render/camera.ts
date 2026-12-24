@@ -56,14 +56,14 @@ export class Camera {
 }
 
 /**
- * Cadrage de départ, autour du bloc central : tous les gisements entre la partition et la barre
- * d'outils sur un grand écran ; sur un téléphone, des cases encore assez grandes pour le doigt.
+ * Cadrage de départ, autour du bloc central : les deux gisements de départ sont visibles
+ * sur un grand écran ; sur un téléphone, des cases encore assez grandes pour le doigt.
  */
 export function frameWorld(camera: Camera, world: World, cell: number, screen: { readonly width: number; readonly height: number }): void {
   const hub = world.hub;
   const focus = hub ? { x: hub.x + hub.size / 2, y: hub.y + hub.size / 2 } : { x: world.width / 2, y: world.height / 2 };
-  const fit = Math.min(screen.width, screen.height) / (34 * cell);
-  camera.lookAt(focus.x * cell, (focus.y - 1) * cell, Math.min(0.75, Math.max(0.45, fit)));
+  const fit = Math.min(screen.width, screen.height) / (42 * cell);
+  camera.lookAt(focus.x * cell, (focus.y - 1) * cell, Math.min(0.75, Math.max(0.4, fit)));
 }
 
 const clamp = (value: number, min: number, max: number): number => Math.min(max, Math.max(min, value));

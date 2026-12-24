@@ -1,9 +1,10 @@
 import type { SaveData } from "../core";
 
-const KEY = "usine-harmonique:save";
+/** Clé propre au format v4 : les parties faites sur les anciennes cartes gardent la leur, intacte. */
+const KEY = "usine-harmonique:save:v4";
 
-/** Une sauvegarde refusée (ancienne carte) y est mise de côté, sans jamais en écraser une plus ancienne. */
-const ARCHIVE_KEY = "usine-harmonique:save:archive";
+/** Une sauvegarde refusée (illisible ou d'une autre version) y est mise de côté, sans jamais en écraser une plus ancienne. */
+const ARCHIVE_KEY = "usine-harmonique:save:v4:archive";
 
 /**
  * Accès au localStorage pour la sauvegarde. Le stockage peut être indisponible

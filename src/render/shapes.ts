@@ -1,5 +1,6 @@
 import type { Graphics } from "pixi.js";
-import type { Direction, Shape } from "../core";
+import { isPitched, type Direction, type MusicNoteToken, type Shape } from "../core";
+import { COLORS, tokenColor } from "./palette";
 
 const ANGLE: Readonly<Record<Direction, number>> = {
   RIGHT: 0,
@@ -52,6 +53,24 @@ export function shapePath(g: Graphics, shape: Shape, cx: number, cy: number, r: 
 /** Forme unitaire (rayon 1, blanche, teintée ensuite) d'une particule. */
 export function drawTokenShape(g: Graphics, shape: Shape): void {
   shapePath(g.clear(), shape, 0, 0, 1).fill(0xffffff);
+}
+
+/**
+ * Mesure centrée en (cx, cy) : une bande de papier fermée par deux barres de mesure, avec ses 8 cases ;
+ * une case imprimée prend la couleur de sa Note. `slots` vide : le motif seul (gisement, Source).
+ */
+export function drawBar(g: Graphics, slots: readonly (MusicNoteToken | null)[], cx: number, cy: number, width: number, height: number, alpha = 1): void {
+  const [left, top] = [cx - width / 2, cy - height / 2];
+  const pitch = width / 8;
+  g.rect(left, top, width, height).fill({ color: COLORS.bar, alpha });
+  slots.forEach((note, i) => {
+    const color = note ? tokenColor(note.shape, note.degree, isPitched(note.shape)) : COLORS.barSlot;
+    const inset = height * (note ? 0.08 : 0.32);
+    g.rect(left + pitch * (i + 0.14), top + inset, pitch * 0.72, height - 2 * inset).fill({ color, alpha });
+  });
+  for (const x of [left - pitch * 0.35, left + width - pitch * 0.15]) {
+    g.rect(x, top - height * 0.18, pitch * 0.5, height * 1.36).fill({ color: COLORS.bar, alpha });
+  }
 }
 
 type Point = readonly [number, number];

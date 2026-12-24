@@ -51,8 +51,8 @@ export class LevelBrief {
     this.credits.textContent = brief.credits;
     this.title.textContent = level ? level.label : hud.allDone;
     this.goal.innerHTML = level
-      ? brief.goal(level.shapeHtml, level.target)
-      : hud.themePlaying;
+      ? brief.goal(level.demandHtml)
+      : hud.toBeContinued;
     this.hint.textContent = level ? level.hint : brief.freePlay;
     this.credits.hidden = level !== null;
     this.overlay.hidden = false;

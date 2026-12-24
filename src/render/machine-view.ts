@@ -12,9 +12,9 @@ import {
   type World,
 } from "../core";
 import { cellCenter, type Layout } from "./layout";
-import { drawGate, drawHarmonizer, drawLooper, drawMerger } from "./machine-shapes";
+import { drawLooper, drawMerger } from "./machine-shapes";
 import { COLORS, tokenColor } from "./palette";
-import { directionOffset, drawChevron, shapePath } from "./shapes";
+import { directionOffset, drawBar, drawChevron, shapePath } from "./shapes";
 
 /**
  * Dessine les machines du monde. Redessine uniquement quand le monde change
@@ -90,17 +90,13 @@ export class MachineView {
       case "looper":
         drawLooper(g, machine.dir, c, cell, { left, top, size });
         break;
-      case "gate":
-        drawGate(g, machine.dir, machine.steps, c, cell, { left, top, size });
-        break;
-      case "harmonizer":
-        drawHarmonizer(g, machine.dir, c, cell, { left, top, size });
-        break;
+      case "printer":
+        break; // Dessiné par PrinterView, avec ses piles.
       case "source": {
-        // Sa note (ou sa percussion) ; le rythme est écrit sous la Source (source-labels.ts).
         const color = tokenColor(machine.shape, machine.degree, isPitched(machine.shape));
         g.roundRect(left, top, size, size, cell * 0.2).fill(COLORS.source).stroke({ width: 3, color });
-        shapePath(g, machine.shape, c.x, c.y, cell * 0.16).fill(color);
+        if (machine.shape === "bar") drawBar(g, [], c.x, c.y, cell * 0.5, cell * 0.2);
+        else shapePath(g, machine.shape, c.x, c.y, cell * 0.16).fill(color);
         const { dx, dy } = directionOffset(machine.dir);
         drawChevron(g, c.x + dx * cell * 0.42, c.y + dy * cell * 0.42, cell * 0.07, machine.dir, color);
         break;

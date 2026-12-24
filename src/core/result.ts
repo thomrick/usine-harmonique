@@ -10,11 +10,6 @@ export type FailReason =
   | "machine-unavailable"
   | "cell-occupied"
   | "no-machine"
-  | "cadence-source-only"
-  | "offset-source-only"
-  | "no-gate"
-  | "gate-hover"
-  | "step-out-of-range"
   | "save-unreadable"
   | "save-old-map"
   | "save-version"
@@ -24,7 +19,6 @@ export type FailReason =
 export interface FailParams {
   readonly x?: number;
   readonly y?: number;
-  readonly step?: number;
   readonly kind?: MachineKind;
   /** Détail technique (sauvegarde refusée). */
   readonly detail?: string;

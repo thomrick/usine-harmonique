@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Simulation, type SourceSpec } from "../../src/core";
-import { makeSetup, ofType, run, testLevel } from "./helpers";
+import { asNote, makeSetup, ofType, run, testLevel } from "./helpers";
 
 const CIRCLE_DO: SourceSpec = { x: 0, y: 1, dir: "RIGHT", interval: 2, shape: "circle" };
 
@@ -121,7 +121,7 @@ describe("Source à l'octave supérieure (octaveOffset)", () => {
     s.place("belt", 1, 0, "RIGHT");
     s.place("belt", 1, 2, "RIGHT");
     const spawns = ofType(run(s, 1).flat(), "SPAWN");
-    expect(spawns.map((e) => [e.y, e.token.octaveOffset])).toEqual([
+    expect(spawns.map((e) => [e.y, asNote(e.token).octaveOffset])).toEqual([
       [0, 1],
       [2, 0],
     ]);

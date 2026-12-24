@@ -1,9 +1,8 @@
 import { Container, Graphics } from "pixi.js";
-import type { GameEvent, MusicNoteToken } from "../core";
+import { isBar, isPitched, type GameEvent, type ItemToken } from "../core";
 import { cellCenter, type Layout } from "./layout";
-import { isPitched } from "../core";
 import { COLORS, noteColor, tokenColor } from "./palette";
-import { drawChordShape, drawTokenShape } from "./shapes";
+import { drawBar, drawChordShape, drawTokenShape } from "./shapes";
 
 type Fate = "alive" | "collected" | "rejected";
 
@@ -12,7 +11,7 @@ const CHORD_SCALE = 1.3;
 
 interface TokenSprite {
   readonly g: Graphics;
-  token: MusicNoteToken;
+  token: ItemToken;
   fromX: number;
   fromY: number;
   toX: number;
@@ -62,14 +61,6 @@ export class TokenView {
         sprite.toY = event.toY;
         break;
       }
-      case "DROP": {
-        const sprite = this.active.get(event.token.id);
-        if (!sprite) break;
-        sprite.fate = "rejected";
-        sprite.g.tint = COLORS.fail;
-        break;
-      }
-      case "HARMONIZE":
       case "TRANSPOSE": {
         const sprite = this.active.get(event.token.id);
         if (!sprite) break;
@@ -98,6 +89,15 @@ export class TokenView {
         sprite.g.tint = COLORS.fail;
         break;
       }
+      case "PRINT": {
+        const sprite = this.active.get(event.token.id);
+        if (!sprite) break;
+        sprite.token = event.token;
+        paint(sprite.g, event.token, this.scaleLength);
+        sprite.flash = 1;
+        break;
+      }
+      case "STOCK":
       case "COLLECT": {
         const sprite = this.active.get(event.token.id);
         if (sprite) sprite.fate = "collected";
@@ -110,7 +110,8 @@ export class TokenView {
       }
       case "BEAT":
       case "PLAY":
-      case "SCORE_MISS":
+      case "BAR_START":
+      case "BAR_END":
       case "SPLIT":
       case "FUSE_OFFSET":
       case "GOAL_PROGRESS":
@@ -142,8 +143,7 @@ export class TokenView {
       const jitter = sprite.shake * layout.cell * 0.04 * Math.sin(performance.now() / 18);
       sprite.g.position.set(c.x + jitter, c.y);
 
-      const chord = sprite.token.chordDegrees ? CHORD_SCALE : 1;
-      let scale = base * chord * OCTAVE_SCALE[sprite.token.octaveOffset] * (1 + 0.35 * sprite.flash);
+      let scale = base * tokenScale(sprite.token) * (1 + 0.35 * sprite.flash);
       if (sprite.spawning) scale *= 0.3 + 0.7 * progress;
       if (sprite.fate !== "alive") scale *= 1 - 0.7 * progress;
       sprite.g.scale.set(scale);
@@ -153,16 +153,10 @@ export class TokenView {
     }
   }
 
-  private acquire(token: MusicNoteToken, x: number, y: number): void {
+  private acquire(token: ItemToken, x: number, y: number): void {
     this.release(token.id);
     const g = this.pool.pop() ?? new Graphics();
-    if (token.chordDegrees) {
-      drawChordShape(g, token.shape, token.chordDegrees.map((n) => noteColor(n, this.scaleLength)));
-      g.tint = 0xffffff;
-    } else {
-      drawTokenShape(g, token.shape);
-      g.tint = tokenTint(token);
-    }
+    paint(g, token, this.scaleLength);
     g.alpha = 1;
     g.visible = true;
     this.view.addChild(g);
@@ -179,5 +173,20 @@ export class TokenView {
   }
 }
 
-const tokenTint = (token: MusicNoteToken): number => tokenColor(token.shape, token.degree, isPitched(token.shape));
+/** Dessine une particule, en taille unitaire : une Note, un Accord ou une Mesure et ce qui y est imprimé. */
+function paint(g: Graphics, token: ItemToken, scaleLength: number): void {
+  g.tint = 0xffffff;
+  if (isBar(token)) {
+    drawBar(g.clear(), token.slots, 0, 0, 3.9, 1.9);
+  } else if (token.chordDegrees) {
+    drawChordShape(g, token.shape, token.chordDegrees.map((n) => noteColor(n, scaleLength)));
+  } else {
+    drawTokenShape(g, token.shape);
+    g.tint = tokenTint(token);
+  }
+}
 
+const tokenScale = (token: ItemToken): number =>
+  isBar(token) ? 1 : OCTAVE_SCALE[token.octaveOffset] * (token.chordDegrees ? CHORD_SCALE : 1);
+
+const tokenTint = (token: ItemToken): number => (isBar(token) ? 0xffffff : tokenColor(token.shape, token.degree, isPitched(token.shape)));

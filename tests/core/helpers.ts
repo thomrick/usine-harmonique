@@ -1,19 +1,22 @@
 import {
   C_MAJOR_PENTATONIC,
+  isBar,
   Simulation,
   type Direction,
   type EventOfType,
   type GameEvent,
   type GameEventType,
   type GameSetup,
+  type ItemToken,
   type LevelDefinition,
   type MapDefinition,
+  type MusicNoteToken,
   type NoteExpectation,
   type PlaceableKind,
   type Shape,
 } from "../../src/core";
 
-export const ALL_TOOLS: readonly PlaceableKind[] = ["source", "belt", "transposer", "splitter", "merger", "looper", "gate", "harmonizer"];
+export const ALL_TOOLS: readonly PlaceableKind[] = ["source", "belt", "transposer", "splitter", "merger", "looper", "printer"];
 
 /** Options d'une demande de test à une seule part : forme, nombre, note attendue (Do par défaut). */
 export type TestLevelOptions = Partial<Pick<LevelDefinition, "id" | "tools">> & {
@@ -28,7 +31,7 @@ export type TestLevelOptions = Partial<Pick<LevelDefinition, "id" | "tools">> & 
 export function testLevel(options: TestLevelOptions = {}): LevelDefinition {
   const { id = "test", tools = ALL_TOOLS, target = 1000, shape = "circle", ...note } = options;
   const expectation = (Object.keys(note).length > 0 ? note : { expectedNote: 0 }) as NoteExpectation;
-  return { id, tools, quotas: [{ shapes: [shape], count: target, ...expectation }] };
+  return { id, tools, quotas: [{ kind: "note", shape, count: target, ...expectation }] };
 }
 
 export interface SetupOptions extends Partial<Omit<MapDefinition, "scale" | "bpm">> {
@@ -85,4 +88,10 @@ export function progressUntilDone(allTicks: readonly (readonly GameEvent[])[]): 
   const done = allTicks.findIndex((events) => ofType(events, "LEVEL_COMPLETE").length > 0);
   const ticks = done === -1 ? allTicks : allTicks.slice(0, done + 1);
   return ticks.flatMap((events, i) => ofType(events, "GOAL_PROGRESS").map((e) => [i, e.progress] as const));
+}
+
+/** Exige que la particule soit une Note. */
+export function asNote(token: ItemToken | undefined): MusicNoteToken {
+  if (!token || isBar(token)) throw new Error("Note attendue");
+  return token;
 }

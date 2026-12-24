@@ -34,26 +34,26 @@ describe("textes", () => {
   }
 
   it("nomme les notes et les percussions dans la langue courante", () => {
-    const names = () => [noteText("circle", 2, C_MAJOR_PENTATONIC), noteText("square", -1, C_MAJOR_PENTATONIC), noteText("square", 5, C_MAJOR_PENTATONIC), noteText("triangle", null, C_MAJOR_PENTATONIC)];
-    expect(names()).toEqual(["E", "low A", "high C", "Hi-hat"]);
+    const names = () => [noteText("circle", 2, C_MAJOR_PENTATONIC), noteText("square", -1, C_MAJOR_PENTATONIC), noteText("square", 5, C_MAJOR_PENTATONIC), noteText("triangle", null, C_MAJOR_PENTATONIC), noteText("bar", 0, C_MAJOR_PENTATONIC)];
+    expect(names()).toEqual(["E", "low A", "high C", "Hi-hat", "Bars"]);
     setLocale("fr");
-    expect(names()).toEqual(["Mi", "La grave", "Do aigu", "Charleston"]);
+    expect(names()).toEqual(["Mi", "La grave", "Do aigu", "Charleston", "Mesures"]);
   });
 
   it("traduit les actions refusées avec leurs précisions", () => {
     const occupied = fail("cell-occupied", { x: 3, y: 4 });
-    const unavailable = fail("machine-unavailable", { kind: "gate" });
-    expect([failText(occupied), failText(unavailable)]).toEqual(["Cell (3, 4) is already occupied", "Gate not available in this level"]);
+    const unavailable = fail("machine-unavailable", { kind: "printer" });
+    expect([failText(occupied), failText(unavailable)]).toEqual(["Cell (3, 4) is already occupied", "Printer not available in this level"]);
     setLocale("fr");
-    expect([failText(occupied), failText(unavailable)]).toEqual(["Case (3, 4) déjà occupée", "Porte indisponible dans ce niveau"]);
+    expect([failText(occupied), failText(unavailable)]).toEqual(["Case (3, 4) déjà occupée", "Imprimeur indisponible dans ce niveau"]);
   });
 
   it("réécrit les textes au changement de langue, jusqu'au désabonnement", () => {
-    const write = vi.fn(() => levelText("basse").name);
+    const write = vi.fn(() => levelText("mesures-charleston").name);
     const stop = localized(write);
-    expect(write).toHaveLastReturnedWith("The Bass");
+    expect(write).toHaveLastReturnedWith("The Bar");
     setLocale("fr");
-    expect(write).toHaveLastReturnedWith("La Basse");
+    expect(write).toHaveLastReturnedWith("La Mesure");
     setLocale("fr");
     expect(write).toHaveBeenCalledTimes(2);
     stop();

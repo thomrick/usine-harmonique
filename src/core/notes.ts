@@ -1,5 +1,5 @@
 import type { NoteExpectation, Quota } from "./config/levels";
-import type { MusicNoteToken } from "./types";
+import { isBar, type ItemToken, type MusicNoteToken } from "./types";
 
 /** Index absolu d'une note : `degree + octaveOffset × taille de la gamme` (docs/04 §Index absolu). */
 export const noteIndex = (degree: number, octaveOffset: number, scaleLength: number): number =>
@@ -11,22 +11,6 @@ export function tokenNotes(token: MusicNoteToken, scaleLength: number): readonly
 }
 
 export const isChord = (token: MusicNoteToken): boolean => token.chordDegrees !== undefined;
-
-/** Nature de l'attente d'une demande : une note, un Accord, une note parmi un ensemble, ou n'importe quelle note. */
-export type ExpectationKind = "note" | "chord" | "set" | "any";
-
-export function expectationKind(expectation: NoteExpectation): ExpectationKind {
-  if (expectation.expectedChord !== undefined) return "chord";
-  if (expectation.acceptedNotes !== undefined) return "set";
-  return expectation.expectedNote !== undefined ? "note" : "any";
-}
-
-/** Index absolus attendus par une demande (l'Accord, l'ensemble accepté, ou la note unique). */
-export function expectedNotes(expectation: NoteExpectation): readonly number[] {
-  if (expectation.expectedChord !== undefined) return expectation.expectedChord;
-  if (expectation.acceptedNotes !== undefined) return expectation.acceptedNotes;
-  return expectation.expectedNote !== undefined ? [expectation.expectedNote] : [];
-}
 
 /** La particule satisfait-elle l'attente ? Une note simple n'est jamais un Accord, et inversement ; « n'importe quelle note » exclut les Accords. */
 export function matchesExpectation(expectation: NoteExpectation, token: MusicNoteToken, scaleLength: number): boolean {
@@ -41,6 +25,11 @@ export function matchesExpectation(expectation: NoteExpectation, token: MusicNot
   return expectation.expectedNote === undefined || note === expectation.expectedNote;
 }
 
-/** La particule remplit-elle cette part ? (part d'une seule forme : bonne forme et bonne note) */
-export const matchesQuota = (quota: Quota, token: MusicNoteToken, scaleLength: number): boolean =>
-  quota.shapes.length === 1 && token.shape === quota.shapes[0] && matchesExpectation(quota, token, scaleLength);
+/**
+ * La livraison remplit-elle cette part ? Une Mesure n'est jamais une Note, et inversement ; une Mesure doit
+ * porter exactement les formes attendues, case par case (une note en trop ou manquante ne compte pas).
+ */
+export function matchesQuota(quota: Quota, token: ItemToken, scaleLength: number): boolean {
+  if (quota.kind === "bar") return isBar(token) && quota.slots.every((shape, i) => (token.slots[i]?.shape ?? null) === shape);
+  return !isBar(token) && token.shape === quota.shape && matchesExpectation(quota, token, scaleLength);
+}

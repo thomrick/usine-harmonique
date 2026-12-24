@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { echoDirection, Simulation } from "../../src/core";
-import { makeSetup, ofType, placeRow, run } from "./helpers";
+import { asNote, makeSetup, ofType, placeRow, run } from "./helpers";
 
 /** Source en (0, 1) vers la droite (un Do toutes les 16 ticks), Boucleur en (1, 1) orienté à droite. */
 function looperSim(overrides: Parameters<typeof makeSetup>[0] = {}): Simulation {
@@ -97,7 +97,7 @@ describe("Boucleur", () => {
     sim.place("belt", 3, 2, "RIGHT");
     placeRow(sim, "belt", 4, 7, 1);
     const echoes = ofType(run(sim, 3).flat(), "ECHO");
-    expect(echoes.map((e) => [e.token.chordDegrees, e.token.echo])).toEqual([[[0, 2], 1]]);
+    expect(echoes.map((e) => [asNote(e.token).chordDegrees, e.token.echo])).toEqual([[[0, 2], 1]]);
   });
 
   it("une boucle refermée produit loopCycles notes par particule, de plus en plus aiguës", () => {
@@ -118,7 +118,7 @@ describe("Boucleur", () => {
     sim.place("belt", 1, 2, "UP");
     const events = run(sim, 40).flat();
     const collected = ofType(events, "COLLECT");
-    expect(collected.map((e) => [e.token.degree, e.token.echo ?? 0])).toEqual([
+    expect(collected.map((e) => [asNote(e.token).degree, e.token.echo ?? 0])).toEqual([
       [1, 0],
       [2, 1],
       [3, 2],

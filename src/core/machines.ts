@@ -1,15 +1,15 @@
 import { opposite, rotateClockwise, rotateCounterClockwise, type Direction } from "./grid";
-import { createGate, type GateMachine, type HarmonizerMachine } from "./music-machines";
 import { isChord } from "./notes";
-import type { MusicNoteToken, Octave, Shape } from "./types";
+import type { PrinterMachine } from "./printer";
+import { isBar, type BarToken, type ItemToken, type MusicNoteToken, type Octave, type Resource } from "./types";
 
 /** Machines porteuses : elles transportent ou transforment une particule. */
-export type CarrierKind = "belt" | "transposer" | "splitter" | "merger" | "looper" | "gate" | "harmonizer";
+export type CarrierKind = "belt" | "transposer" | "splitter" | "merger" | "looper";
 
-/** Machines que le joueur peut poser et supprimer (les Collecteurs sont attachés au bloc central). */
-export type PlaceableKind = "source" | CarrierKind;
+/** Machines que le joueur peut poser et supprimer (les Récepteurs sont attachés au bloc central). */
+export type PlaceableKind = "source" | "printer" | CarrierKind;
 
-/** Toutes les machines, Collecteurs compris. */
+/** Toutes les machines, Récepteurs compris. */
 export type MachineKind = PlaceableKind | "collector";
 
 /** Côté d'une machine, relatif à son orientation (sorties du Diviseur, entrées du Fusionneur). */
@@ -24,16 +24,14 @@ export interface SourceMachine {
   readonly x: number;
   readonly y: number;
   dir: Direction;
-  /** Ticks entre deux émissions : la cadence, réglable par le joueur (SOURCE_CADENCES). */
-  interval: number;
-  /** Décalage des émissions dans la cadence, en ticks (par croches, OFFSET_STEP). */
-  offset: number;
+  /** Ticks entre deux émissions, fixés par la ressource (`sourceInterval`). */
+  readonly interval: number;
   readonly degree: number;
   readonly octaveOffset: Octave;
-  /** Forme extraite du gisement sous la Source. */
-  readonly shape: Shape;
-  /** Token généré mais pas encore sorti (sortie bloquée), voir docs §3.2. */
-  held: MusicNoteToken | null;
+  /** Ressource extraite du gisement sous la Source. */
+  readonly shape: Resource;
+  /** Token généré mais pas encore sorti (sortie bloquée), voir docs/02 §5.2. */
+  held: ItemToken | null;
 }
 
 export interface BeltMachine {
@@ -95,12 +93,25 @@ export interface LooperMachine {
   dir: Direction;
 }
 
-/** Collecteur : accroché au bloc central, il absorbe les particules et les livre au bloc. */
+/** Lecture d'une Mesure par un Récepteur, commencée au tick `startedAt`. */
+export interface BarPlayback {
+  readonly bar: BarToken;
+  readonly startedAt: number;
+}
+
+/**
+ * Récepteur : accroché au bloc central, il absorbe Notes et Mesures. Une Note est jouée dès sa réception ;
+ * une Mesure aussi, au tempo de l'usine, ou à la suite de celles déjà reçues (voir resolve/receiver.ts).
+ */
 export interface CollectorMachine {
   readonly kind: "collector";
   readonly x: number;
   readonly y: number;
+  playing: BarPlayback | null;
+  readonly queue: BarToken[];
 }
+
+export const createCollector = (x: number, y: number): CollectorMachine => ({ kind: "collector", x, y, playing: null, queue: [] });
 
 export type Machine =
   | SourceMachine
@@ -109,22 +120,19 @@ export type Machine =
   | SplitterMachine
   | MergerMachine
   | LooperMachine
-  | GateMachine
-  | HarmonizerMachine
+  | PrinterMachine
   | CollectorMachine;
 
-/** Machines posées par le joueur ; elles peuvent porter une particule (l'Accord, pour le Fusionneur). */
+/** Machines d'une case qui portent une particule (l'Accord, pour le Fusionneur) ; l'Imprimeur a ses propres règles. */
 export type CarrierMachine =
   | BeltMachine
   | TransposerMachine
   | SplitterMachine
   | MergerMachine
-  | LooperMachine
-  | GateMachine
-  | HarmonizerMachine;
+  | LooperMachine;
 
 export const isCarrier = (machine: Machine | null): machine is CarrierMachine =>
-  machine !== null && machine.kind !== "source" && machine.kind !== "collector";
+  machine !== null && machine.kind !== "source" && machine.kind !== "collector" && machine.kind !== "printer";
 
 const bySide = <T>(value: T): Record<SplitSide, T> => ({ LEFT: value, RIGHT: value });
 
@@ -142,8 +150,6 @@ export function createCarrier(kind: CarrierKind, x: number, y: number, dir: Dire
       return { kind, x, y, dir, nextSide: "LEFT" };
     case "merger":
       return { kind, x, y, dir, waiting: bySide(null), lastArrival: bySide(null), expired: bySide(null) };
-    case "gate":
-      return createGate(x, y, dir);
     default:
       return { kind, x, y, dir };
   }
@@ -172,24 +178,19 @@ export function exitDirection(machine: CarrierMachine): Direction {
 /**
  * Une machine porteuse simple accepte-t-elle `token` qui arrive en se déplaçant vers `moveDir` ?
  * - Tapis : de tous les côtés sauf par sa sortie (pas de face-à-face).
- * - Transpositeur : uniquement par l'arrière, et jamais un Accord.
- * - Diviseur, Boucleur, Porte, Harmoniseur : uniquement par l'arrière (un Accord y est une particule ordinaire).
- * - Collecteur : de tous les côtés.
- * Le Fusionneur a ses propres règles (voir resolve/merger.ts).
+ * - Transpositeur : uniquement par l'arrière, et jamais un Accord ni une Mesure.
+ * - Diviseur, Boucleur : uniquement par l'arrière (Accords et Mesures y sont des particules ordinaires).
+ * Fusionneur, Imprimeur et Récepteur ont leurs propres règles (voir resolve/).
  */
-export function accepts(machine: Machine | null, moveDir: Direction, token: MusicNoteToken): boolean {
+export function accepts(machine: Machine | null, moveDir: Direction, token: ItemToken): boolean {
   switch (machine?.kind) {
     case "belt":
       return machine.dir !== opposite(moveDir);
     case "transposer":
-      return machine.dir === moveDir && !isChord(token);
+      return machine.dir === moveDir && !isBar(token) && !isChord(token);
     case "splitter":
     case "looper":
-    case "gate":
-    case "harmonizer":
       return machine.dir === moveDir;
-    case "collector":
-      return true;
     default:
       return false;
   }

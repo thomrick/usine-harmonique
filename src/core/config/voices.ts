@@ -1,5 +1,5 @@
 import { midiName, noteMidi, type SongVoice } from "../song";
-import type { Shape } from "../types";
+import type { Resource, Shape } from "../types";
 import type { ScaleDefinition } from "./scales";
 
 /** Instrument d'une forme : la voix du thème qu'elle joue, et le registre de ses notes. */
@@ -18,7 +18,8 @@ export const SHAPE_VOICES: Readonly<Record<Shape, ShapeVoice>> = {
   hexagon: { voice: "kick", register: null },
 };
 
-export const isPitched = (shape: Shape): boolean => SHAPE_VOICES[shape].register !== null;
+/** La ressource a-t-elle une hauteur ? (Ni les percussions, ni une Mesure.) */
+export const isPitched = (shape: Resource): boolean => shape !== "bar" && SHAPE_VOICES[shape].register !== null;
 
 const registerMidi = (shape: Shape): number | null => {
   const register = SHAPE_VOICES[shape].register;
@@ -33,20 +34,4 @@ export function shapeNote(shape: Shape, index: number, scale: ScaleDefinition): 
   const degree = ((index % size) + size) % size;
   const octave = Math.floor(index / size);
   return midiName(base + (scale.intervals[degree] ?? 0) + octave * 12);
-}
-
-/**
- * Index absolu d'une hauteur de partition (« E5 ») pour la forme `shape` ; null pour une percussion.
- * Une hauteur hors de la gamme est une erreur de partition : exception explicite.
- */
-export function shapeIndex(shape: Shape, note: string, scale: ScaleDefinition): number | null {
-  const base = registerMidi(shape);
-  if (base === null) return null;
-  const midi = noteMidi(note);
-  if (midi === null) throw new Error(`Hauteur illisible : « ${note} »`);
-  const semitones = midi - base;
-  const octave = Math.floor(semitones / 12);
-  const degree = scale.intervals.indexOf(semitones - octave * 12);
-  if (degree === -1) throw new Error(`« ${note} » n'est pas dans la gamme ${scale.name}`);
-  return degree + octave * scale.intervals.length;
 }

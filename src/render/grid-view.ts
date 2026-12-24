@@ -1,14 +1,14 @@
 import { Container, Graphics, Text } from "pixi.js";
-import { isPitched, noteIndex, type Deposit, type World } from "../core";
+import { cellAt, isPitched, noteIndex, type Deposit, type World } from "../core";
 import { localized, noteText } from "../i18n";
 import type { Layout } from "./layout";
 import { COLORS, DEPOSIT_COLORS, tokenColor } from "./palette";
-import { shapePath } from "./shapes";
+import { drawBar, shapePath } from "./shapes";
 
 /**
  * Fond statique de la carte, dessiné une seule fois dans le repère du monde :
- * cases, lignes de grille et gisements (une forme par case, à la couleur de sa note),
- * chacun nommé au-dessus de son centre (« Mi », « Charleston »).
+ * cases, lignes de grille et gisements (un motif par case, à la couleur de sa ressource),
+ * chacun nommé au-dessus de lui (« Mi », « Charleston », « Mesures »).
  */
 export class GridView {
   readonly view = new Container();
@@ -19,23 +19,18 @@ export class GridView {
     const h = world.height * cell;
     const g = new Graphics();
     g.rect(0, 0, w, h).fill(COLORS.cell);
-    const at = (x: number, y: number): Deposit | null =>
-      x >= 0 && y >= 0 && x < world.width && y < world.height ? (world.deposits[y * world.width + x] ?? null) : null;
-
-    for (let y = 0; y < world.height; y++) {
-      for (let x = 0; x < world.width; x++) {
-        const deposit = at(x, y);
-        if (!deposit) continue;
-        const pitched = isPitched(deposit.shape);
-        g.rect(x * cell, y * cell, cell, cell).fill({ color: DEPOSIT_COLORS[deposit.shape], alpha: 0.16 });
-        const color = tokenColor(deposit.shape, deposit.degree, pitched);
-        shapePath(g, deposit.shape, (x + 0.5) * cell, (y + 0.5) * cell, cell * 0.16).fill({ color, alpha: 0.6 });
-        // Centre d'un gisement : ses quatre voisines en font partie (un même objet par gisement).
-        if ([at(x - 1, y), at(x + 1, y), at(x, y - 1), at(x, y + 1)].every((n) => n === deposit)) {
-          this.label(deposit, world, (x + 0.5) * cell, (y - 1) * cell - 4, color);
-        }
-      }
-    }
+    const extents = new Map<Deposit, { left: number; right: number; top: number }>();
+    world.deposits.forEach((deposit, index) => {
+      if (!deposit) return;
+      const { x, y } = cellAt(world, index);
+      const extent = extents.get(deposit) ?? { left: x, right: x, top: y };
+      extents.set(deposit, { left: Math.min(extent.left, x), right: Math.max(extent.right, x), top: Math.min(extent.top, y) });
+      g.rect(x * cell, y * cell, cell, cell).fill({ color: DEPOSIT_COLORS[deposit.shape], alpha: 0.16 });
+      const [cx, cy] = [(x + 0.5) * cell, (y + 0.5) * cell];
+      if (deposit.shape === "bar") drawBar(g, [], cx, cy, cell * 0.5, cell * 0.2, 0.6);
+      else shapePath(g, deposit.shape, cx, cy, cell * 0.16).fill({ color: depositColor(deposit), alpha: 0.6 });
+    });
+    for (const [deposit, { left, right, top }] of extents) this.label(deposit, world, ((left + right + 1) / 2) * cell, top * cell - 4);
 
     for (let x = 0; x <= world.width; x++) g.moveTo(x * cell, 0).lineTo(x * cell, h);
     for (let y = 0; y <= world.height; y++) g.moveTo(0, y * cell).lineTo(w, y * cell);
@@ -44,9 +39,9 @@ export class GridView {
     this.view.addChildAt(g, 0);
   }
 
-  private label(deposit: Deposit, world: World, x: number, y: number, color: number): void {
+  private label(deposit: Deposit, world: World, x: number, y: number): void {
     const size = world.scale.intervals.length;
-    const text = new Text({ text: "", style: { fill: color, fontSize: 16, fontFamily: "system-ui", fontWeight: "700" } });
+    const text = new Text({ text: "", style: { fill: depositColor(deposit), fontSize: 22, fontFamily: "system-ui", fontWeight: "700" } });
     localized(() => (text.text = noteText(deposit.shape, noteIndex(deposit.degree, deposit.octaveOffset, size), world.scale)));
     text.anchor.set(0.5, 1);
     text.resolution = 2;
@@ -54,3 +49,5 @@ export class GridView {
     this.view.addChild(text);
   }
 }
+
+const depositColor = (deposit: Deposit): number => tokenColor(deposit.shape, deposit.degree, isPitched(deposit.shape));

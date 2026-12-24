@@ -3,14 +3,13 @@ import type { World } from "../world";
 import { collectStep } from "./collect";
 import { expireStep } from "./merger";
 import { moveStep } from "./move";
-import { playStep } from "./play";
-import { scoreStep } from "./score";
+import { receiverStep } from "./receiver";
 import { spawnStep } from "./spawn";
 
 /**
  * Résout un tick : expirations du Fusionneur, puis de l'aval vers l'amont
- * (collecteurs → déplacements → sources). Le bloc central joue ensuite les notes dont le temps
- * musical est venu ; une partition est jugée en dernier, sur toutes les notes jouées du tick.
+ * (Récepteurs → déplacements → Sources). Les Récepteurs jouent en dernier : une Mesure reçue
+ * pendant le tick commence aussitôt si rien n'est en cours de jeu.
  */
 export function resolveTick(world: World, tick: number): GameEvent[] {
   const events: GameEvent[] = [];
@@ -18,7 +17,6 @@ export function resolveTick(world: World, tick: number): GameEvent[] {
   collectStep(world, tick, events);
   moveStep(world, tick, events);
   spawnStep(world, tick, events);
-  playStep(world, tick, events);
-  scoreStep(world, tick, events);
+  receiverStep(world, tick, events);
   return events;
 }

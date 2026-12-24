@@ -14,9 +14,9 @@ export interface ThemeVoices {
  * une triangle (basse), du bruit (caisse claire, charleston). Pour le côté synthwave douce :
  * une nappe triangle, un léger écho sur la mélodie, une grosse caisse ronde.
  */
-export function createThemeVoices(volumeDb = 0): ThemeVoices {
+export function createThemeVoices(): ThemeVoices {
   const limiter = new Tone.Limiter(-1).toDestination();
-  const master = new Tone.Volume(volumeDb).connect(limiter);
+  const master = new Tone.Volume(0).connect(limiter);
 
   const echo = new Tone.FeedbackDelay({ delayTime: "8n.", feedback: 0.28, wet: 0.22 }).connect(master);
   // Mélodie et basse polyphoniques : dans l'usine, plusieurs notes d'une même forme peuvent tomber

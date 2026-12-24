@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Simulation } from "../../src/core";
-import { makeSetup, ofType, run } from "./helpers";
+import { asNote, makeSetup, ofType, run } from "./helpers";
 
 const level = makeSetup({ sources: [{ x: 0, y: 1, dir: "RIGHT", interval: 16, degree: 0, shape: "circle" }] });
 
@@ -16,7 +16,7 @@ describe("Transpositeur", () => {
       { type: "TRANSPOSE", x: 1, y: 1, token: { id: "n0", degree: 1, octaveOffset: 0, shape: "circle" } },
     ]);
     expect(ofType(t1 ?? [], "MOVE")).toEqual([]);
-    expect(ofType(t2 ?? [], "MOVE").map((e) => [e.fromX, e.toX, e.token.degree])).toEqual([[1, 2, 1]]);
+    expect(ofType(t2 ?? [], "MOVE").map((e) => [e.fromX, e.toX, asNote(e.token).degree])).toEqual([[1, 2, 1]]);
   });
 
   it("espace de 2 ticks les notes de deux transpositeurs consécutifs", () => {
@@ -24,7 +24,7 @@ describe("Transpositeur", () => {
     sim.place("transposer", 1, 1, "RIGHT");
     sim.place("transposer", 2, 1, "RIGHT");
     const transposes = run(sim, 5).flatMap((events, tick) =>
-      ofType(events, "TRANSPOSE").map((e) => [tick, e.token.degree]),
+      ofType(events, "TRANSPOSE").map((e) => [tick, asNote(e.token).degree]),
     );
     expect(transposes).toEqual([
       [1, 1],
@@ -43,6 +43,6 @@ describe("Transpositeur", () => {
     const sim = new Simulation(level);
     sim.place("transposer", 1, 1, "RIGHT");
     const ticks = run(sim, 3);
-    expect(ofType(ticks[2] ?? [], "BLOCKED").map((e) => [e.x, e.y, e.token.degree])).toEqual([[1, 1, 1]]);
+    expect(ofType(ticks[2] ?? [], "BLOCKED").map((e) => [e.x, e.y, asNote(e.token).degree])).toEqual([[1, 1, 1]]);
   });
 });

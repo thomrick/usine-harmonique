@@ -1,3 +1,5 @@
+import { BAR_SLOTS, type Resource } from "../types";
+
 /** Configuration rythmique de la simulation : 1 tick = 1 double-croche. */
 export interface TimingConfig {
   readonly ticksPerBeat: number;
@@ -14,32 +16,25 @@ export const DEFAULT_TIMING: TimingConfig = {
 /** Fenêtre (en ticks) pendant laquelle le Fusionneur attend la seconde particule. */
 export const MERGER_TOLERANCE = 1;
 
-/** Une Source posée sur un gisement émet une particule toutes les `SOURCE_INTERVAL` ticks (une noire). */
+/** Durée d'une case de Mesure à la lecture : une croche. */
+export const SLOT_TICKS = 2;
+
+/** Durée d'une Mesure à la lecture : 4 temps. */
+export const BAR_TICKS = BAR_SLOTS * SLOT_TICKS;
+
+/** Une Source de Notes émet toutes les `SOURCE_INTERVAL` ticks (une noire). */
 export const SOURCE_INTERVAL = 4;
 
-/**
- * Cadences qu'un joueur peut donner à une Source posée, dans l'ordre du cycle (C) : noire (4 ticks),
- * croche (2), blanche (8), ronde (16). Une Source émet quand `(tick − décalage) % cadence === 0` :
- * deux Sources de même cadence et de même décalage sont toujours en phase.
- */
-export const SOURCE_CADENCES: readonly number[] = [SOURCE_INTERVAL, 2, 8, 16];
+/** Rythme d'extraction, fixe : une Note par temps, ou une Mesure par mesure (de quoi occuper un Récepteur). */
+export const sourceInterval = (resource: Resource): number => (resource === "bar" ? BAR_TICKS : SOURCE_INTERVAL);
 
-/** Pas du décalage d'une Source (V) : une croche. */
-export const OFFSET_STEP = 2;
+/** Notes empilées au plus dans un emplacement de l'Imprimeur ; au-delà, elles attendent sur le tapis. */
+export const PRINTER_STACK_MAX = 8;
 
-/** Décalage suivant d'une Source de cadence `interval`, par croches, en revenant à 0 après le dernier. */
-export const nextOffset = (offset: number, interval: number): number => (offset + OFFSET_STEP) % interval;
+/** Mesures en attente au plus dans un Récepteur, en plus de celle qu'il joue ; au-delà, elles attendent sur le tapis. */
+export const RECEIVER_QUEUE_MAX = 4;
 
-/** Cases du séquenceur d'une Porte : 4 mesures de 16 doubles-croches. */
-export const GATE_STEPS = 64;
-
-/** Cadence suivante dans le cycle (une cadence inconnue repart de la première). */
-export function nextCadence(interval: number): number {
-  const index = SOURCE_CADENCES.indexOf(interval);
-  return SOURCE_CADENCES[(index + 1) % SOURCE_CADENCES.length] ?? SOURCE_INTERVAL;
-}
-
-/** Nombre de passages d'un Boucleur quand le niveau ne le précise pas (docs/04 §Boucleur). */
+/** Nombre de passages d'un Boucleur quand la carte ne le précise pas (docs/04 §Boucleur). */
 export const DEFAULT_LOOP_CYCLES = 3;
 
 export const ticksPerBar = (config: TimingConfig): number =>

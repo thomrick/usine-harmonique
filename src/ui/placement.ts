@@ -13,12 +13,6 @@ export interface PlacementActions {
   rotate(x: number, y: number): Result<unknown>;
   setDirection(x: number, y: number, dir: Direction): Result<unknown>;
   remove(x: number, y: number): Result<unknown>;
-  /** Cadence suivante de la Source en (x, y). */
-  cycleCadence(x: number, y: number): Result<unknown>;
-  /** Décalage suivant (une croche de plus) de la Source en (x, y). */
-  cycleOffset(x: number, y: number): Result<unknown>;
-  /** Ouvre l'éditeur de la Porte en (x, y). */
-  editGate(x: number, y: number): Result<unknown>;
   machineAt(x: number, y: number): { readonly kind: string; readonly dir?: Direction } | null;
 }
 
@@ -52,17 +46,6 @@ export class PlacementController {
     toolbar.onChange(() => {
       if (toolbar.current.tool !== "select") this.select(null);
       this.emitPreview();
-    });
-    // Sur la machine survolée — C : cadence d'une Source ; V : son décalage ; E : programmer une Porte.
-    const keys: Readonly<Record<string, (x: number, y: number) => Result<unknown>>> = {
-      c: (x, y) => this.actions.cycleCadence(x, y),
-      v: (x, y) => this.actions.cycleOffset(x, y),
-      e: (x, y) => this.actions.editGate(x, y),
-    };
-    window.addEventListener("keydown", (e) => {
-      const action = keys[e.key.toLowerCase()];
-      if (e.target instanceof HTMLInputElement || e.repeat || !action || !this.hover) return;
-      this.report(action(this.hover.x, this.hover.y));
     });
   }
 
@@ -110,7 +93,8 @@ export class PlacementController {
     } else if (existing.kind === tool) {
       // Le Collecteur n'a pas d'orientation : recliquer dessus ne fait rien.
       if (existing.dir !== undefined) this.report(this.actions.rotate(cell.x, cell.y));
-    } else if (existing.dir !== undefined) {
+    } else if (existing.dir !== undefined && tool !== "printer" && existing.kind !== "printer") {
+      // Un Imprimeur, grand et plein de Notes, ne se remplace pas d'un clic : case occupée.
       this.replace(tool, cell, existing.dir);
     } else {
       this.report(this.actions.place(tool, cell.x, cell.y, dir));
@@ -131,7 +115,8 @@ export class PlacementController {
       return;
     }
     const { tool } = this.toolbar.current;
-    if (tool === "delete" || tool === "select") return;
+    // Un Imprimeur se pose à l'unité, d'un clic : pas de tracé.
+    if (tool === "delete" || tool === "select" || tool === "printer") return;
     const dir = this.last ? directionBetween(this.last, cell) : null;
     if (dir && this.last && this.actions.machineAt(this.last.x, this.last.y)?.kind === tool) {
       this.actions.setDirection(this.last.x, this.last.y, dir);

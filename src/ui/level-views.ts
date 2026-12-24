@@ -1,46 +1,33 @@
-import {
-  loopTicks,
-  shapeIndex,
-  type LevelDefinition,
-  type ScaleDefinition,
-  type Shape,
-} from "../core";
-import { levelText, noteText, t } from "../i18n";
+import { levelTarget, type LevelDefinition, type Quota, type Shape } from "../core";
+import { levelText, t } from "../i18n";
 import type { LevelGoal } from "./hud";
-import type { ScoreCell, ScoreRow } from "./score-panel";
 
-export const SHAPE_GLYPHS: Readonly<Record<Shape, string>> = { circle: "●", square: "■", triangle: "▲", diamond: "◆", hexagon: "⬢" };
+const SHAPE_GLYPHS: Readonly<Record<Shape, string>> = { circle: "●", square: "■", triangle: "▲", diamond: "◆", hexagon: "⬢" };
 
-/** Couleur CSS d'une note (index absolu, null pour une percussion). */
-export type NoteCss = (shape: Shape, index: number | null) => string;
+/** Couleur CSS d'une forme. */
+export type ShapeCss = (shape: Shape) => string;
 
-const glyph = (shape: Shape, css: NoteCss): string =>
-  `<span class="note" style="--note:${css(shape, null)}">${SHAPE_GLYPHS[shape]}</span>`;
+const glyph = (shape: Shape, css: ShapeCss): string => `<span class="note" style="--note:${css(shape)}">${SHAPE_GLYPHS[shape]}</span>`;
 
-/** Lignes de la partition d'un niveau (null : pas de partition). */
-export function scoreRows(level: LevelDefinition | null, scale: ScaleDefinition, css: NoteCss): ScoreRow[] | null {
-  const score = level?.score;
-  if (!score) return null;
-  return score.tracks.map(({ shape, notes }) => {
-    const cells: (ScoreCell | null)[] = Array.from({ length: loopTicks(score) }, () => null);
-    for (const note of notes) {
-      const index = shapeIndex(shape, note.note, scale);
-      cells[note.step % cells.length] = { color: css(shape, index), label: noteText(shape, index, scale) };
-    }
-    return { glyph: glyph(shape, css), name: t().voices[shape], cells };
-  });
+/** Une Mesure attendue : sa bande de 8 cases, Notes à leur place. */
+const barStrip = (slots: readonly (Shape | null)[], css: ShapeCss): string =>
+  `<span class="bar-strip">${slots
+    .map((shape, i) => `<span class="bar-slot"><small>${i + 1}</small>${shape ? glyph(shape, css) : "·"}</span>`)
+    .join("")}</span>`;
+
+function quotaHtml(quota: Quota, css: ShapeCss): string {
+  if (quota.kind === "bar") return `${quota.count} × ${barStrip(quota.slots, css)}`;
+  return `${quota.count} × ${glyph(quota.shape, css)} ${t().voices[quota.shape].toLowerCase()}`;
 }
 
 /** Objectif d'un niveau, tel qu'affiché par le HUD. */
-export function goalOf(level: LevelDefinition, i: number, css: NoteCss): LevelGoal {
-  const shapes = [...new Set(level.score?.tracks.map((t) => t.shape) ?? [])];
-  const voices = shapes.map((shape) => `${glyph(shape, css)} ${t().voices[shape].toLowerCase()}`).join(", ");
+export function goalOf(level: LevelDefinition, i: number, css: ShapeCss): LevelGoal {
   const { name, hint } = levelText(level.id);
   return {
     id: level.id,
     label: t().hud.level(i + 1, name),
-    shapeHtml: voices,
-    target: level.score?.goalBars ?? 0,
+    demandHtml: level.quotas.map((quota) => quotaHtml(quota, css)).join(", "),
+    target: levelTarget(level),
     hint,
   };
 }

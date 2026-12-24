@@ -1,23 +1,21 @@
 import {
-  cycleSourceCadence,
-  cycleSourceOffset,
   placeMachine,
   removeMachine,
   rotateMachine,
-  setGateStep,
   setMachineDirection,
 } from "./actions";
 import { clockEvents } from "./clock";
 import { LEVELS, type LevelDefinition } from "./config/levels";
-import { WORLD_MAP, type MapDefinition } from "./config/map";
+import type { MapDefinition } from "./config/map";
 import { DEFAULT_TIMING, type TimingConfig } from "./config/timing";
+import { createWorldMap } from "./config/world-map";
 import type { GameEvent } from "./events";
 import type { Direction } from "./grid";
 import type { Machine, PlaceableKind } from "./machines";
 import { resolveTick } from "./resolve";
 import type { Result } from "./result";
 import { restoreWorld, serializeWorld, type RestoreReport, type SaveData } from "./save";
-import type { MusicNoteToken } from "./types";
+import type { ItemToken } from "./types";
 import { createWorld, currentLevel, isComplete, resetRun, type World } from "./world";
 
 /** Carte et suite de niveaux d'une partie. */
@@ -26,7 +24,8 @@ export interface GameSetup {
   readonly levels: readonly LevelDefinition[];
 }
 
-export const DEFAULT_SETUP: GameSetup = { map: WORLD_MAP, levels: LEVELS };
+/** Partie du jeu, sur la carte tirée de la graine `seed`. */
+export const gameSetup = (seed: number): GameSetup => ({ map: createWorldMap(seed), levels: LEVELS });
 
 /**
  * Simulation déterministe avancée par ticks discrets, sur un monde persistant :
@@ -38,7 +37,7 @@ export class Simulation {
   readonly timing: TimingConfig;
   private currentTick = -1;
 
-  constructor(setup: GameSetup = DEFAULT_SETUP) {
+  constructor(setup: GameSetup) {
     this.world = createWorld(setup.map, setup.levels);
     this.timing = { ...DEFAULT_TIMING, bpm: setup.map.bpm };
   }
@@ -94,22 +93,7 @@ export class Simulation {
     return setMachineDirection(this.world, x, y, dir);
   }
 
-  /** Change la cadence de la Source en (x, y) ; renvoie son nouvel intervalle en ticks. */
-  cycleCadence(x: number, y: number): Result<number> {
-    return cycleSourceCadence(this.world, x, y);
-  }
-
-  /** Décale la Source en (x, y) d'une croche ; renvoie son nouveau décalage en ticks. */
-  cycleOffset(x: number, y: number): Result<number> {
-    return cycleSourceOffset(this.world, x, y);
-  }
-
-  /** Ouvre ou ferme une case du séquenceur de la Porte en (x, y). */
-  setGateStep(x: number, y: number, step: number, open: boolean): Result<boolean> {
-    return setGateStep(this.world, x, y, step, open);
-  }
-
-  remove(x: number, y: number): Result<{ readonly removedTokens: readonly MusicNoteToken[] }> {
+  remove(x: number, y: number): Result<{ readonly removedTokens: readonly ItemToken[] }> {
     return removeMachine(this.world, x, y);
   }
 }

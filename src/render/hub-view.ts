@@ -8,9 +8,8 @@ const textStyle = (fontSize: number, fontWeight: "600" | "700") =>
   ({ fill: COLORS.text, fontSize, fontFamily: "system-ui", fontWeight, align: "center" }) as const;
 
 /**
- * Bloc central : emplacements de Collecteur (ouverts ou verrouillés), nom du niveau et progression.
- * Pour une partition : une case par mesure juste à enchaîner, qui s'allument au fil de la série ;
- * le bloc rougit quand une note manque ou est en trop. Suit les événements, au temps audible.
+ * Bloc central : emplacements de Récepteur (ouverts ou verrouillés), nom du niveau et progression
+ * (livraisons comptées). Suit les événements, au temps audible.
  */
 export class HubView {
   readonly view = new Container();
@@ -20,7 +19,6 @@ export class HubView {
   private readonly title = new Text({ text: "", style: textStyle(15, "600") });
   private readonly count = new Text({ text: "", style: textStyle(26, "700") });
   private energy = 0;
-  private miss = 0;
   private level: LevelDefinition | null;
   private progress: number;
 
@@ -59,20 +57,13 @@ export class HubView {
     this.energy = 1;
   }
 
-  /** Une note manque ou est en trop : la mesure est fausse. */
-  flashMiss(): void {
-    this.miss = 1;
-  }
-
   beat(isDownbeat: boolean): void {
     this.energy = Math.max(this.energy, isDownbeat ? 0.6 : 0.3);
   }
 
   update(dt: number): void {
     this.energy *= Math.exp(-5 * dt);
-    this.miss *= Math.exp(-6 * dt);
-    this.glow.alpha = 0.15 + 0.85 * Math.max(this.energy, this.miss);
-    this.glow.tint = this.miss > this.energy ? COLORS.fail : 0xffffff;
+    this.glow.alpha = 0.15 + 0.85 * this.energy;
   }
 
   private drawBase(): void {
@@ -101,20 +92,16 @@ export class HubView {
     this.title.position.set(cx, cy - cell * 1.6);
     this.count.position.set(cx, cy + cell * 1.4);
     if (!level) {
-      this.title.text = "Veilleuse";
+      this.title.text = "";
       this.count.text = `♪ ${t().freePlay}`;
       return;
     }
     const target = levelTarget(level);
     this.title.text = levelText(level.id).name;
-    this.count.text = level.score ? t().bars(Math.min(this.progress, target), target) : `${this.progress} / ${target}`;
-    if (!level.score) return;
-    // Une case par mesure juste à enchaîner.
-    const box = cell * 0.9;
-    for (let i = 0; i < target; i++) {
-      const x = cx + (i - (target - 1) / 2) * box * 1.3 - box / 2;
-      const lit = i < this.progress;
-      this.meter.roundRect(x, cy - box / 2, box, box, box * 0.2).fill({ color: lit ? 0x4ade80 : COLORS.slotLocked, alpha: lit ? 1 : 0.6 });
-    }
+    this.count.text = `${Math.min(this.progress, target)} / ${target}`;
+    const [width, height] = [cell * 5, cell * 0.5];
+    const done = Math.min(1, this.progress / target);
+    this.meter.roundRect(cx - width / 2, cy - height / 2, width, height, height / 2).fill({ color: COLORS.slotLocked, alpha: 0.6 });
+    if (done > 0) this.meter.roundRect(cx - width / 2, cy - height / 2, Math.max(height, width * done), height, height / 2).fill(0x4ade80);
   }
 }

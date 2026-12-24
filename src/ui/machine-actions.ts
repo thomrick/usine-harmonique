@@ -1,13 +1,10 @@
 import type { Failure, MachineKind, Result, Vec2 } from "../core";
 import { onLocaleChange, t, type Messages } from "../i18n";
 
-/** Réglages d'une machine, branchés par main.ts sur la simulation (mêmes actions que les touches R, C, V, E). */
+/** Réglages d'une machine, branchés par main.ts sur la simulation. */
 export interface MachineActionHandlers {
   machineAt(x: number, y: number): { readonly kind: MachineKind; readonly dir?: unknown } | null;
   rotate(x: number, y: number): Result<unknown>;
-  cycleCadence(x: number, y: number): Result<unknown>;
-  cycleOffset(x: number, y: number): Result<unknown>;
-  editGate(x: number, y: number): Result<unknown>;
   remove(x: number, y: number): Result<unknown>;
   /** Abandonne le choix de la machine. */
   close(): void;
@@ -16,23 +13,20 @@ export interface MachineActionHandlers {
 
 interface ActionSpec {
   readonly label: keyof Messages["actions"];
-  readonly when: (kind: string, oriented: boolean) => boolean;
+  readonly when: (oriented: boolean) => boolean;
   readonly run: (h: MachineActionHandlers, x: number, y: number) => Result<unknown>;
-  /** La barre se ferme ensuite (machine supprimée, ou éditeur de la Porte ouvert par-dessus). */
+  /** La barre se ferme ensuite (machine supprimée). */
   readonly closes?: boolean;
 }
 
 const ACTIONS: readonly ActionSpec[] = [
-  { label: "rotate", when: (_, oriented) => oriented, run: (h, x, y) => h.rotate(x, y) },
-  { label: "cadence", when: (kind) => kind === "source", run: (h, x, y) => h.cycleCadence(x, y) },
-  { label: "offset", when: (kind) => kind === "source", run: (h, x, y) => h.cycleOffset(x, y) },
-  { label: "program", when: (kind) => kind === "gate", run: (h, x, y) => h.editGate(x, y), closes: true },
+  { label: "rotate", when: (oriented) => oriented, run: (h, x, y) => h.rotate(x, y) },
   { label: "remove", when: () => true, run: (h, x, y) => h.remove(x, y), closes: true },
 ];
 
 /**
  * Barre de réglage au doigt : apparaît au-dessus de la barre d'outils quand l'outil Régler
- * a choisi une machine, et propose ce que le clavier fait au survol (tourner, cadence, décalage, Porte).
+ * a choisi une machine, et propose de la tourner ou de la supprimer.
  */
 export class MachineActions {
   private readonly bar = document.createElement("div");
@@ -52,7 +46,7 @@ export class MachineActions {
     if (!cell || !machine) return this.bar.replaceChildren();
     const title = document.createElement("strong");
     title.textContent = t().machines[machine.kind];
-    const buttons = ACTIONS.filter((a) => a.when(machine.kind, machine.dir !== undefined)).map((action) => {
+    const buttons = ACTIONS.filter((a) => a.when(machine.dir !== undefined)).map((action) => {
       const button = document.createElement("button");
       button.type = "button";
       button.textContent = t().actions[action.label];

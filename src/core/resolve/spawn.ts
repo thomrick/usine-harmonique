@@ -1,44 +1,33 @@
+import { BAR_SLOTS, type ItemToken } from "../types";
+import { neighbor } from "../grid";
+import type { SourceMachine } from "../machines";
 import type { GameEvent } from "../events";
-import { cellIndex, neighbor } from "../grid";
-import { accepts, isCarrier, type SourceMachine } from "../machines";
-import type { MusicNoteToken } from "../types";
 import { createTokenId, type World } from "../world";
-import { feedMerger, mergerEntry } from "./merger";
+import { planFeed, type MoveContext } from "./deliver";
 
-/** Particule extraite au tick `tick` ; son temps musical est fixé dès l'extraction (latence de la carte). */
-const createToken = (world: World, source: SourceMachine, tick: number): MusicNoteToken => ({
-  id: createTokenId(world),
-  degree: source.degree,
-  octaveOffset: source.octaveOffset,
-  shape: source.shape,
-  ...(world.latency !== null ? { playAt: tick + world.latency } : {}),
-});
-
-/** La Source émet-elle à ce tick ? Sur sa cadence, décalée de `offset`. */
-export const emitsAt = (source: SourceMachine, tick: number): boolean =>
-  (((tick - source.offset) % source.interval) + source.interval) % source.interval === 0;
+/** Particule extraite : une Note, ou une Mesure vierge. */
+function createToken(world: World, { shape, degree, octaveOffset }: SourceMachine): ItemToken {
+  const id = createTokenId(world);
+  if (shape === "bar") return { id, slots: Array.from({ length: BAR_SLOTS }, () => null) };
+  return { id, degree, octaveOffset, shape };
+}
 
 /**
- * Étape 3 : chaque source, sur sa cadence, pose son token sur la case devant elle.
- * Sortie bloquée → elle garde le token et émet BLOCKED (voir docs §3.2).
+ * Étape 3 : chaque Source, sur sa cadence, pose sa particule sur la case devant elle.
+ * Sortie bloquée → elle la garde et émet BLOCKED (voir docs/02 §5.2).
  */
 export function spawnStep(world: World, tick: number, events: GameEvent[]): void {
+  // Les déplacements du tick sont terminés : une case encore occupée le reste.
+  const ctx: MoveContext = { world, tick, events, resolve: () => undefined };
   for (const source of world.machines) {
-    if (source?.kind !== "source" || !emitsAt(source, tick)) continue;
-    const token = source.held ?? createToken(world, source, tick);
+    if (source?.kind !== "source" || tick % source.interval !== 0) continue;
+    const token = source.held ?? createToken(world, source);
     const to = neighbor(world, source.x, source.y, source.dir);
-    const targetIndex = to ? cellIndex(world, to.x, to.y) : -1;
-    const target = to ? (world.machines[targetIndex] ?? null) : null;
-    const side = to && target?.kind === "merger" ? mergerEntry(world, targetIndex, target, source.dir) : null;
-
-    if (to && target?.kind === "merger" && side) {
+    const feed = to && planFeed(ctx, to, source.dir, token);
+    if (feed) {
       source.held = null;
       events.push({ type: "SPAWN", x: to.x, y: to.y, token });
-      feedMerger(world, targetIndex, target, side, token, tick, events);
-    } else if (to && isCarrier(target) && accepts(target, source.dir, token) && !world.items[targetIndex]) {
-      world.items[targetIndex] = { token, enteredAt: tick, transposedAt: null };
-      source.held = null;
-      events.push({ type: "SPAWN", x: to.x, y: to.y, token });
+      feed(token);
     } else {
       source.held = token;
       events.push({ type: "BLOCKED", x: source.x, y: source.y, token });

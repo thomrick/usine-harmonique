@@ -1,6 +1,6 @@
 # Progression des Niveaux — L'Usine Harmonique
 
-> **⏸ Anciens Niveaux 2 à 5 en pause (décembre 2026, décisions n° 23, 34 et 49).** Le jeu a désormais un but : rejouer « Veilleuse », le thème du jeu, sur une carte de 48 × 48 cases à gisements de notes. Les neuf niveaux jouables, de « Le Charleston » à « Veilleuse », sont spécifiés dans [`02-mvp-specs.md`](./02-mvp-specs.md) §2 à §2quater. Les niveaux ci-dessous décrivent l'ancien modèle ; les spécifications du Diviseur, du Fusionneur et du Boucleur restent valides et implémentées.
+> **⏸ Anciens niveaux en pause.** Le jeu actuel (deux niveaux : Notes, puis Mesures) est décrit dans [`02-mvp-specs.md`](./02-mvp-specs.md). Les niveaux ci-dessous décrivent l'ancien modèle ; les spécifications du Diviseur, du Fusionneur et du Boucleur restent valides et implémentées.
 
 Après le Niveau 1 « Premier Accord » (voir [`02-mvp-specs.md`](./02-mvp-specs.md)), chaque niveau introduit **une nouvelle machine** qui enrichit à la fois le vocabulaire musical et les mécaniques d'automatisation. Le Niveau 5 sert d'examen et combine les 7 machines.
 
@@ -321,3 +321,10 @@ Le Diviseur et le Boucleur traitent un Accord comme une particule ordinaire.
 | 63 | Sur un vrai téléphone, un doigt zoomait au lieu de poser. | Un doigt annulé par le navigateur (`pointercancel`, que PixiJS ne transmet pas) restait « posé » : chaque nouveau doigt devenait le second d'un pincement. Les gestes lisent désormais le DOM (annulation comprise), oublient tout état au premier doigt d'un nouveau geste (`isPrimary`), et ne posent rien avant un toucher ou un déplacement. Tests : `tests/render/touch-gestures.test.ts`. |
 | 64 | Les indications du niveau étaient peu visibles (petit texte dans le panneau d'objectif). | Une fenêtre d'indications s'ouvre au lancement (« Jouer ») et à chaque nouveau niveau : titre, voix à faire jouer, conseil, bouton « C'est parti ! » (ou Échap / Entrée / toucher à côté). Le bouton « ⓘ Indications » en haut à droite la rouvre. L'usine continue de tourner pendant la lecture. |
 | 65 | Fin du jeu. | Quand le dernier niveau (« Veilleuse ») est réussi, des crédits défilent par-dessus l'usine, qui continue de jouer le thème : auteur ThomRick, thème « Veilleuse », PixiJS, Tone.js. « Continuer d'écouter l'usine » (ou Échap) les ferme ; en écoute libre, la fenêtre d'indications propose « Crédits » pour les revoir. |
+| 66 | L'usine jouait sans tenir compte de l'ordre ni de la vitesse d'arrivée, et le jeu consistait surtout à régler des vitesses et des hauteurs. | **Refonte « Mesures »**. Supprimés : temps musical (`latency`, n° 50), partitions jugées (n° 51), cadence et décalage des Sources, Harmoniseur (n° 54), Porte (n° 55), guide (n° 56) et les neuf niveaux. Une Note est jouée quand elle arrive. |
+| 67 | Un objet intermédiaire à fabriquer. | La **Mesure**, 8 cases d'une croche, extraite vierge d'un gisement ; l'**Imprimeur** la remplit de Notes. |
+| 68 | Forme de l'Imprimeur : 9 entrées et une sortie. | 8 × 1 cases : la Mesure le traverse en longueur, chaque case est un emplacement, accessible par les deux longs côtés pour éviter les croisements de tapis. |
+| 69 | Piles et files sans limite grandiraient indéfiniment. | 8 Notes par emplacement, 4 Mesures en attente par Récepteur ; au-delà, elles attendent sur le tapis. |
+| 70 | Une lecture par Récepteur, ou une seule pour tout le bloc ? | Une par Récepteur : des voix peuvent se superposer. |
+| 71 | Gisements trop rangés. | Carte 200 × 200, répartition au hasard selon une graine ; triangles et Mesures garantis près du bloc. |
+| 72 | Losanges et hexagones. | Plus de gisement : une future machine changera l'instrument percussif des triangles. |

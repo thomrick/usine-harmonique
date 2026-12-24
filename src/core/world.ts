@@ -1,40 +1,27 @@
 import type { LevelDefinition } from "./config/levels";
-import type { DepositSpec, HubSpec, MapDefinition, SourceSpec } from "./config/map";
+import type { DepositSpec, Disc, HubSpec, MapDefinition, SourceSpec } from "./config/map";
 import type { ScaleDefinition } from "./config/scales";
-import { DEFAULT_LOOP_CYCLES, SOURCE_INTERVAL } from "./config/timing";
-import { cellIndex, inBounds, type GridSize } from "./grid";
+import { DEFAULT_LOOP_CYCLES, sourceInterval } from "./config/timing";
+import { cellIndex, inBounds, type Direction, type GridSize, type Vec2 } from "./grid";
 import { hubSlotAt, hubSlots, isHubCell, isSlotOpen } from "./hub";
-import { clearMerger, type Machine, type SourceMachine } from "./machines";
-import type { MusicNoteToken, Octave, Shape } from "./types";
+import { clearMerger, createCollector, type Machine, type MachineKind, type SourceMachine } from "./machines";
+import { printerCells } from "./printer";
+import type { ItemToken, Octave, Resource } from "./types";
 
 /** Particule posée sur une machine porteuse (tapis ou transpositeur). */
 export interface ItemSlot {
-  readonly token: MusicNoteToken;
+  readonly token: ItemToken;
   /** Tick où la particule est arrivée sur la case. */
   readonly enteredAt: number;
   /** Tick de traitement par un transpositeur (null tant que non traitée). */
   readonly transposedAt: number | null;
 }
 
-/** Case de gisement : la forme et la note qu'une Source y extrait. */
+/** Case de gisement : la ressource (et sa note) qu'une Source y extrait. */
 export interface Deposit {
-  readonly shape: Shape;
+  readonly shape: Resource;
   readonly degree: number;
   readonly octaveOffset: Octave;
-}
-
-/** Particule livrée au bloc central, qui attend son temps musical pour être jouée. */
-export interface QueuedNote {
-  readonly token: MusicNoteToken;
-  /** Collecteur qui l'a livrée. */
-  readonly x: number;
-  readonly y: number;
-}
-
-/** Jugement d'une partition : notes jouées ce tick, et mesure en cours juste jusqu'ici ? */
-export interface JudgeState {
-  played: MusicNoteToken[];
-  barOk: boolean;
 }
 
 /**
@@ -43,13 +30,13 @@ export interface JudgeState {
  */
 export interface World extends GridSize {
   readonly scale: ScaleDefinition;
+  /** Graine de la carte (0 : carte écrite à la main). */
+  readonly seed: number;
   readonly hub: HubSpec | null;
   /** Emplacements de Collecteur ouverts par côté du bloc central. */
   openSlotsPerSide: number;
   /** Gisement de chaque case (null : pas de gisement). */
   readonly deposits: readonly (Deposit | null)[];
-  /** Ticks entre l'extraction d'une note et son jeu (null : jouée dès sa livraison). */
-  readonly latency: number | null;
   /** Passages d'une particule dans un Boucleur avant sa sortie définitive. */
   readonly loopCycles: number;
   readonly levels: readonly LevelDefinition[];
@@ -57,12 +44,9 @@ export interface World extends GridSize {
   levelIndex: number;
   /** Livraisons comptées pour chaque part (`quotas`) du niveau en cours. */
   counts: number[];
-  /** Progression du niveau en cours : total des livraisons comptées, ou mesures justes d'affilée (partition). */
+  /** Progression du niveau en cours : total des livraisons comptées. */
   progress: number;
-  /** Notes livrées en attente de leur temps musical. */
-  hubQueue: QueuedNote[];
-  /** Jugement de la partition du niveau en cours (voir resolve/score.ts). */
-  readonly judge: JudgeState;
+  /** Machine de chaque case ; un Imprimeur est présent dans chacune de ses 8 cases. */
   readonly machines: (Machine | null)[];
   readonly items: (ItemSlot | null)[];
   nextTokenId: number;
@@ -76,24 +60,22 @@ export function createWorld(map: MapDefinition, levels: readonly LevelDefinition
     width: map.width,
     height: map.height,
     scale: map.scale,
+    seed: map.seed ?? 0,
     hub: map.hub ?? null,
     openSlotsPerSide: map.hub?.openSlotsPerSide ?? 0,
     deposits: paintDeposits(map, map.deposits),
-    latency: map.latency ?? null,
     loopCycles: map.loopCycles ?? DEFAULT_LOOP_CYCLES,
     levels,
     levelIndex: 0,
     counts: levels[0]?.quotas.map(() => 0) ?? [],
     progress: 0,
-    hubQueue: [],
-    judge: { played: [], barOk: true },
     machines: new Array<Machine | null>(size).fill(null),
     items: new Array<ItemSlot | null>(size).fill(null),
     nextTokenId: 0,
     version: 0,
   };
   for (const s of map.sources ?? []) putMachine(world, createSource(s));
-  for (const c of map.collectors ?? []) putMachine(world, { kind: "collector", x: c.x, y: c.y });
+  for (const c of map.collectors ?? []) putMachine(world, createCollector(c.x, c.y));
   attachCollectors(world);
   return world;
 }
@@ -103,25 +85,29 @@ export function attachCollectors(world: World): void {
   const { hub } = world;
   if (!hub) return;
   for (const { x, y, slot } of hubSlots(hub)) {
-    if (isSlotOpen(hub, world.openSlotsPerSide, slot) && !machineAt(world, x, y)) putMachine(world, { kind: "collector", x, y });
+    if (isSlotOpen(hub, world.openSlotsPerSide, slot) && !machineAt(world, x, y)) putMachine(world, createCollector(x, y));
   }
 }
 
-/** Disques de gisements ; ils s'arrêtent au bord du bloc central et de ses emplacements. */
+/** Cases des gisements ; ils s'arrêtent au bord du bloc central et de ses emplacements. */
 function paintDeposits(map: MapDefinition, deposits: readonly DepositSpec[]): (Deposit | null)[] {
   const cells = new Array<Deposit | null>(map.width * map.height).fill(null);
   for (const d of deposits) {
     const note: Deposit = { shape: d.shape, degree: d.degree ?? 0, octaveOffset: d.octaveOffset ?? 0 };
-    const r = Math.ceil(d.radius);
-    for (let y = d.y - r; y <= d.y + r; y++) {
-      for (let x = d.x - r; x <= d.x + r; x++) {
-        const inDisc = (x - d.x) ** 2 + (y - d.y) ** 2 <= d.radius * (d.radius + 1);
-        const nearHub = map.hub && (isHubCell(map.hub, x, y) || hubSlotAt(map.hub, x, y));
-        if (inDisc && !nearHub && inBounds(map, x, y)) cells[cellIndex(map, x, y)] = note;
-      }
-    }
+    for (const disc of [d, ...(d.lobes ?? [])]) paintDisc(map, cells, disc, note);
   }
   return cells;
+}
+
+function paintDisc(map: MapDefinition, cells: (Deposit | null)[], disc: Disc, note: Deposit): void {
+  const r = Math.ceil(disc.radius);
+  for (let y = disc.y - r; y <= disc.y + r; y++) {
+    for (let x = disc.x - r; x <= disc.x + r; x++) {
+      const inDisc = (x - disc.x) ** 2 + (y - disc.y) ** 2 <= disc.radius * (disc.radius + 1);
+      const nearHub = map.hub && (isHubCell(map.hub, x, y) || hubSlotAt(map.hub, x, y));
+      if (inDisc && !nearHub && inBounds(map, x, y)) cells[cellIndex(map, x, y)] = note;
+    }
+  }
 }
 
 export function createSource(spec: SourceSpec): SourceMachine {
@@ -130,8 +116,7 @@ export function createSource(spec: SourceSpec): SourceMachine {
     x: spec.x,
     y: spec.y,
     dir: spec.dir,
-    interval: spec.interval ?? SOURCE_INTERVAL,
-    offset: spec.offset ?? 0,
+    interval: spec.interval ?? sourceInterval(spec.shape),
     degree: spec.degree ?? 0,
     octaveOffset: spec.octaveOffset ?? 0,
     shape: spec.shape,
@@ -139,12 +124,34 @@ export function createSource(spec: SourceSpec): SourceMachine {
   };
 }
 
+/** Cases occupées par une machine : une seule, sauf l'Imprimeur. */
+export const footprint = (kind: MachineKind, x: number, y: number, dir: Direction): readonly Vec2[] =>
+  kind === "printer" ? printerCells(x, y, dir) : [{ x, y }];
+
+/** Cases occupées par une machine posée. */
+export const machineCells = (machine: Machine): readonly Vec2[] =>
+  machine.kind === "printer" ? printerCells(machine.x, machine.y, machine.dir) : [machine];
+
+/** Inscrit une machine dans toutes ses cases (libres : à vérifier avant). */
+export function occupy(world: World, machine: Machine): void {
+  for (const { x, y } of machineCells(machine)) world.machines[cellIndex(world, x, y)] = machine;
+}
+
+/** Retire une machine de toutes ses cases. */
+export function vacate(world: World, machine: Machine): void {
+  for (const { x, y } of machineCells(machine)) world.machines[cellIndex(world, x, y)] = null;
+}
+
+/** Chaque machine du monde, une seule fois (l'Imprimeur occupe plusieurs cases). */
+export const eachMachine = (world: World): Machine[] =>
+  world.machines.filter((m, index): m is Machine => m !== null && cellIndex(world, m.x, m.y) === index);
+
 /** Installe une machine de la carte, sans les règles de pose du joueur. */
 function putMachine(world: World, machine: Machine): void {
   if (!inBounds(world, machine.x, machine.y) || machineAt(world, machine.x, machine.y)) {
     throw new Error(`Carte invalide : ${machine.kind} en (${machine.x}, ${machine.y})`);
   }
-  world.machines[cellIndex(world, machine.x, machine.y)] = machine;
+  occupy(world, machine);
 }
 
 /** Nouvel identifiant de particule, unique dans la partie. */
@@ -185,12 +192,15 @@ export const availableTools = (world: World) =>
  */
 export function resetRun(world: World): void {
   world.items.fill(null);
-  world.hubQueue = [];
-  Object.assign(world.judge, { played: [], barOk: true });
   world.nextTokenId = 0;
-  for (const machine of world.machines) {
-    if (machine?.kind === "source") machine.held = null;
-    if (machine?.kind === "splitter") machine.nextSide = "LEFT";
-    if (machine?.kind === "merger") clearMerger(machine);
+  for (const machine of eachMachine(world)) {
+    if (machine.kind === "source") machine.held = null;
+    if (machine.kind === "splitter") machine.nextSide = "LEFT";
+    if (machine.kind === "merger") clearMerger(machine);
+    if (machine.kind === "printer") for (const stock of machine.stocks) stock.length = 0;
+    if (machine.kind === "collector") {
+      machine.playing = null;
+      machine.queue.length = 0;
+    }
   }
 }

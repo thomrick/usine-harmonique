@@ -1,5 +1,7 @@
 # Système Musical — L'Usine Harmonique
 
+> Le jeu actuel (Notes, Mesures, Imprimeur, Récepteur) est spécifié dans [`02-mvp-specs.md`](./02-mvp-specs.md). « Collecteur » désigne ici le Récepteur.
+
 ## 1. L'ADN Musical d'une Ressource (Le « Pulse »)
 
 Dans ton jeu, une ressource qui circule sur les tapis roulants n'est pas un engrenage ou du minerai, mais une particule sonore définie par 3 attributs simples :
@@ -41,15 +43,4 @@ C'est là que ton concept devient brillant en tant que jeu de gestion :
 
 ## 5. Structure de Données (`src/core/types.ts`)
 
-```ts
-export type Shape = 'circle' | 'square' | 'triangle';
-
-export interface MusicNoteToken {
-  id: string;
-  degree: number;      // 0 à 4 (index dans la gamme)
-  octaveOffset: -1 | 0 | 1;
-  shape: Shape;        // forme extraite du gisement : fixe l'instrument
-  chordDegrees?: number[]; // Présent si la particule est un accord fusionné : index absolus triés (voir docs/04)
-  echo?: number;       // Passages déjà effectués dans un Boucleur (0 par défaut)
-}
-```
+Une particule est une Note (`MusicNoteToken`) ou une Mesure de 8 cases (`BarToken`) : voir `src/core/types.ts`.

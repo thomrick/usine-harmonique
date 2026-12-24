@@ -1,4 +1,4 @@
-import { isPitched, shapeNote, type Failure, type ScaleDefinition, type Shape } from "../core";
+import { isPitched, shapeNote, type Failure, type Resource, type ScaleDefinition } from "../core";
 import { en } from "./en";
 import { fr, type LevelText, type Messages } from "./fr";
 import { DEFAULT_LOCALE, type Locale } from "./locale";
@@ -41,9 +41,10 @@ export const levelText = (id: string): LevelText => t().levels[id] ?? { name: id
 /** Texte d'une action refusée. */
 export const failText = ({ reason, params }: Failure): string => t().errors[reason](params ?? {});
 
-/** Nom d'une note (« Mi », « Do grave » ; « E », « low C »), ou de l'instrument pour une percussion. */
-export function noteText(shape: Shape, index: number | null, scale: ScaleDefinition): string {
+/** Nom d'une note (« Mi », « Do grave » ; « E », « low C »), de l'instrument pour une percussion, ou « Mesures ». */
+export function noteText(shape: Resource, index: number | null, scale: ScaleDefinition): string {
   const messages = t();
+  if (shape === "bar") return messages.barDeposit;
   const pitch = index === null || !isPitched(shape) ? null : shapeNote(shape, index, scale);
   if (index === null || pitch === null) return messages.voices[shape];
   const letter = pitch.replace(/-?\d+$/, "");

@@ -1,5 +1,5 @@
 import { Application, Container, type FederatedPointerEvent } from "pixi.js";
-import { isPitched, machineAt, splitDirection, type GameEvent, type MusicNoteToken, type Vec2, type World } from "../core";
+import { isBar, isPitched, machineAt, machineCells, splitDirection, type GameEvent, type ItemToken, type Vec2, type World } from "../core";
 import { Camera, frameWorld } from "./camera";
 import { CameraControls } from "./camera-controls";
 import { EffectsView } from "./effects-view";
@@ -10,7 +10,8 @@ import { pointToCell, WORLD_LAYOUT } from "./layout";
 import { MachineView } from "./machine-view";
 import { COLORS, tokenColor } from "./palette";
 import { PreviewView, type Preview } from "./preview-view";
-import { SourceLabels } from "./source-labels";
+import { PrinterView } from "./printer-view";
+import { ReceiverView } from "./receiver-view";
 import { directionOffset } from "./shapes";
 import { TokenView } from "./token-view";
 import { bindTouch, TouchGestures, type CellPointerEvent } from "./touch-gestures";
@@ -31,7 +32,8 @@ export class Stage {
   private readonly tokens: TokenView;
   private readonly effects = new EffectsView();
   private readonly labels = new LabelView();
-  private readonly sourceLabels: SourceLabels;
+  private readonly printers: PrinterView;
+  private readonly receivers: ReceiverView;
   private readonly preview = new PreviewView();
   private controls: CameraControls | null = null;
   private lastTickAt = Number.NEGATIVE_INFINITY;
@@ -48,7 +50,8 @@ export class Stage {
     this.grid = new GridView(world, this.layout);
     this.hub = world.hub ? new HubView(world, world.hub, this.layout) : null;
     this.machines = new MachineView(world, this.layout);
-    this.sourceLabels = new SourceLabels(world, this.layout);
+    this.printers = new PrinterView(world, this.layout);
+    this.receivers = new ReceiverView(world, this.layout);
     this.tokens = new TokenView(world.scale.intervals.length);
   }
 
@@ -58,7 +61,7 @@ export class Stage {
     this.app.canvas.addEventListener("contextmenu", (e) => e.preventDefault());
     this.scene.addChild(this.grid.view);
     if (this.hub) this.scene.addChild(this.hub.view);
-    this.scene.addChild(this.machines.view, this.sourceLabels.view, this.preview.view, this.tokens.view, this.effects.view, this.labels.view);
+    this.scene.addChild(this.machines.view, this.printers.view, this.preview.view, this.tokens.view, this.receivers.view, this.effects.view, this.labels.view);
     this.app.stage.addChild(this.scene);
     frameWorld(this.camera, this.world, this.layout.cell, this.app.screen);
     this.controls = new CameraControls(this.camera, this.app.canvas, () => this.app.screen);
@@ -70,6 +73,8 @@ export class Stage {
   handle(events: readonly GameEvent[]): void {
     this.lastTickAt = performance.now();
     this.tokens.beginTick();
+    this.printers.tick();
+    this.receivers.handle(events);
     for (const event of events) {
       this.tokens.handle(event);
       switch (event.type) {
@@ -102,17 +107,11 @@ export class Stage {
           this.effects.spawn(event.x, event.y, colorOf(event.token), 0.6, 0.4);
           break;
         case "PLAY":
-          this.effects.spawn(event.x, event.y, event.late ? COLORS.blocked : colorOf(event.token), 1.1, 0.9);
+          this.effects.spawn(event.x, event.y, colorOf(event.token), 1.1, 0.9);
           this.hub?.pulse();
           break;
-        case "SCORE_MISS":
-          this.hub?.flashMiss();
-          break;
-        case "DROP":
-          this.effects.spawn(event.x, event.y, COLORS.gateAccent, 0.35, 0.25);
-          break;
-        case "HARMONIZE":
-          this.effects.spawn(event.x, event.y, COLORS.harmonizerAccent, 0.6, 0.4);
+        case "PRINT":
+          for (const { x, y } of printerCellsAt(this.world, event.x, event.y)) this.effects.spawn(x, y, COLORS.printerAccent, 0.45, 0.3);
           break;
         case "GOAL_PROGRESS":
           this.hub?.setProgress(event.progress);
@@ -124,6 +123,9 @@ export class Stage {
           if (!this.tokens.has(event.token.id)) this.effects.spawn(event.x, event.y, COLORS.blocked, 0.4, 0.25);
           break;
         case "MOVE":
+        case "STOCK":
+        case "BAR_START":
+        case "BAR_END":
           break;
       }
     }
@@ -187,13 +189,17 @@ export class Stage {
     const progress = Math.min(1, (performance.now() - this.lastTickAt) / (this.tickSeconds * 1000));
     this.hub?.update(dt);
     this.machines.update();
-    this.sourceLabels.update();
+    this.printers.update();
     this.tokens.update(this.layout, progress, dt);
     this.effects.update(dt, this.layout);
     this.labels.update(dt, this.layout);
   }
 }
 
-/** Couleur d'une particule : sa note, ou sa forme pour une percussion. */
-const colorOf = (token: MusicNoteToken): number => tokenColor(token.shape, token.degree, isPitched(token.shape));
+/** Couleur d'une particule : sa note, sa forme pour une percussion, le papier pour une Mesure. */
+const colorOf = (token: ItemToken): number => (isBar(token) ? COLORS.bar : tokenColor(token.shape, token.degree, isPitched(token.shape)));
 
+const printerCellsAt = (world: World, x: number, y: number): readonly Vec2[] => {
+  const machine = machineAt(world, x, y);
+  return machine?.kind === "printer" ? machineCells(machine) : [];
+};

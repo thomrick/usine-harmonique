@@ -1,47 +1,62 @@
 import { describe, expect, it } from "vitest";
-import { LEVELS, type Simulation } from "../../../src/core";
+import { BAR_TICKS, LEVELS, type Simulation } from "../../../src/core";
 import { ofType, run } from "../helpers";
-import { atLevel, BUILDERS } from "./solutions";
+import { atLevel, buildLevel2, BUILDERS } from "./solutions";
 
-/** Ticks avant la fin du niveau en cours (null : pas terminé en `limit` ticks), et ses mesures fausses. */
-function playUntilDone(sim: Simulation, limit = 400): { ticks: number | null; misses: number } {
+/** Ticks avant la fin du niveau en cours (null : pas terminé en `limit` ticks). */
+function ticksUntilDone(sim: Simulation, limit = 400): number | null {
   const id = sim.level?.id;
-  let misses = 0;
   for (let i = 1; i <= limit; i++) {
-    const events = sim.step(sim.tick + 1);
-    misses += ofType(events, "SCORE_MISS").length;
-    if (ofType(events, "LEVEL_COMPLETE").some((e) => e.levelId === id)) return { ticks: i, misses };
+    if (ofType(sim.step(sim.tick + 1), "LEVEL_COMPLETE").some((e) => e.levelId === id)) return i;
   }
-  return { ticks: null, misses };
+  return null;
 }
 
-/**
- * Solutions de référence (tests/core/helpers.ts) : chaque niveau part de l'usine du précédent.
- * Sans rien ajouter, le niveau ne se termine pas ; avec sa solution, il se termine en 4 mesures justes
- * d'affilée, après au plus deux mesures de mise en place (notes déjà en route, latence d'une mesure).
- */
 describe.each(LEVELS.map((level, i) => [i + 1, level.id] as const))("Niveau %i (%s)", (n, id) => {
   it("ne se termine pas avec l'usine du niveau précédent", () => {
     const sim = atLevel(n);
     expect(sim.level?.id).toBe(id);
-    expect(playUntilDone(sim, 160).ticks).toBeNull();
+    expect(ticksUntilDone(sim)).toBeNull();
   });
 
   it("se termine avec sa solution de référence", () => {
     const sim = atLevel(n);
     BUILDERS[n - 1]?.(sim);
-    const { ticks } = playUntilDone(sim);
+    const ticks = ticksUntilDone(sim);
     expect(ticks).not.toBeNull();
-    expect(ticks ?? Infinity).toBeLessThanOrEqual(6 * 16);
+    // Le compte des livraisons, plus trois mesures de mise en route.
+    expect(ticks ?? Infinity).toBeLessThanOrEqual((n === 1 ? 16 * 4 : 8 * BAR_TICKS) + 3 * BAR_TICKS);
   });
 });
 
-describe("Fin de partie", () => {
-  it("après « Veilleuse », l'usine joue en écoute libre : plus de jugement", () => {
+describe("Niveau 2 : l'usine de référence", () => {
+  it("joue un charleston sur chaque temps, sans trou entre les Mesures", () => {
+    const sim = atLevel(2);
+    // Sans la ligne du Niveau 1, qui joue ses Notes directement.
+    sim.remove(97, 86);
+    buildLevel2(sim);
+    run(sim, 64);
+    const ticks = run(sim, 64).map((events) => ofType(events, "PLAY").length);
+    const first = ticks.findIndex((n) => n > 0);
+    expect(first).toBeLessThan(4);
+    expect(ticks).toEqual(ticks.map((_, i) => (i % 4 === first ? 1 : 0)));
+  });
+
+  it("contre-exemple : sans la ligne de l'emplacement 7, aucune Mesure ne compte", () => {
+    const sim = atLevel(2);
+    buildLevel2(sim);
+    sim.remove(100, 90);
+    expect(ticksUntilDone(sim)).toBeNull();
+    expect(sim.world.progress).toBe(0);
+  });
+});
+
+describe("Fin des niveaux", () => {
+  it("après le dernier niveau, l'usine continue de jouer en écoute libre", () => {
     const sim = atLevel(LEVELS.length + 1);
     expect(sim.completed).toBe(true);
     const events = run(sim, 64).flat();
-    expect(ofType(events, "SCORE_MISS")).toEqual([]);
-    expect(ofType(events, "PLAY").length).toBeGreaterThan(64);
+    expect(ofType(events, "GOAL_PROGRESS")).toEqual([]);
+    expect(ofType(events, "PLAY").length).toBeGreaterThan(16);
   });
 });

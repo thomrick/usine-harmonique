@@ -3,11 +3,11 @@ import { localized, onLocaleChange, t } from "../i18n";
 import { Credits } from "./credits";
 import { LevelBrief } from "./level-brief";
 
-/** Objectif d'un niveau, tel qu'affiché : les voix à faire jouer et les mesures justes à enchaîner. */
+/** Objectif d'un niveau, tel qu'affiché : les livraisons demandées et leur nombre total. */
 export interface LevelGoal {
   readonly id: string;
   readonly label: string;
-  readonly shapeHtml: string;
+  readonly demandHtml: string;
   readonly target: number;
   readonly hint: string;
 }
@@ -65,7 +65,7 @@ export class Hud {
     this.level = this.levels().find((l) => l.id === levelId) ?? null;
     const level = this.level;
     this.title.textContent = level ? level.label : t().hud.allDone;
-    this.goal.innerHTML = level ? t().hud.goal(level.shapeHtml) : t().hud.themePlaying;
+    this.goal.innerHTML = level ? t().hud.goal(level.demandHtml) : t().hud.toBeContinued;
     this.setCount(progress);
   }
 
@@ -83,9 +83,7 @@ export class Hud {
       if (done) this.announce(t().hud.levelDone(done.label));
       this.show(event.nextLevelId ?? null, 0);
       this.onLevelChange(event.nextLevelId ?? null);
-      // Dernier niveau réussi : le jeu est terminé, place aux crédits.
-      if (event.nextLevelId) this.openBrief();
-      else this.credits.open();
+      this.openBrief();
     }
   }
 
@@ -106,7 +104,7 @@ export class Hud {
   private setCount(progress: number): void {
     this.progress = progress;
     const target = this.level?.target;
-    this.count.textContent = target === undefined ? "" : t().bars(Math.min(progress, target), target);
+    this.count.textContent = target === undefined ? "" : `${Math.min(progress, target)} / ${target}`;
     this.count.classList.toggle("done", target !== undefined && progress >= target);
   }
 }

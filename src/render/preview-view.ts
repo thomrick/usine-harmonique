@@ -1,5 +1,5 @@
 import { Graphics } from "pixi.js";
-import type { Direction, PlaceableKind } from "../core";
+import { footprint, type Direction, type PlaceableKind } from "../core";
 import { cellCenter, type Layout } from "./layout";
 import { COLORS } from "./palette";
 import { drawChevron } from "./shapes";
@@ -18,8 +18,7 @@ const TOOL_COLORS: Readonly<Record<PlaceableKind, number>> = {
   splitter: COLORS.splitterAccent,
   merger: COLORS.mergerAccent,
   looper: COLORS.looperAccent,
-  gate: COLORS.gateAccent,
-  harmonizer: COLORS.harmonizerAccent,
+  printer: COLORS.printerAccent,
 };
 
 /** Case survolée : fantôme de la machine à poser ou croix de suppression. */
@@ -59,7 +58,10 @@ export class PreviewView {
       return;
     }
     const color = TOOL_COLORS[preview.tool];
-    g.roundRect(c.x - half + 4, c.y - half + 4, half * 2 - 8, half * 2 - 8, cell * 0.12).fill({ color, alpha: 0.18 });
+    for (const { x, y } of footprint(preview.tool, preview.x, preview.y, preview.dir)) {
+      const at = cellCenter(layout, x, y);
+      g.roundRect(at.x - half + 4, at.y - half + 4, half * 2 - 8, half * 2 - 8, cell * 0.12).fill({ color, alpha: 0.25 });
+    }
     drawChevron(g, c.x, c.y, cell * 0.12, preview.dir, color, 0.9);
   }
 }

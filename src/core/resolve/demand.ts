@@ -13,11 +13,10 @@ export function progressEvent(world: World, level: LevelDefinition): GameEvent {
   return { type: "GOAL_PROGRESS", levelId: level.id, progress: world.progress, target: levelTarget(level), counts: [...world.counts] };
 }
 
-/** Prépare la demande du niveau en cours : parts à zéro, mesure en cours jugée juste jusqu'à preuve du contraire. */
+/** Prépare la demande du niveau en cours : parts à zéro. */
 export function resetDemand(world: World): void {
   world.counts = emptyCounts(currentLevel(world));
   world.progress = 0;
-  world.judge.barOk = true;
 }
 
 /**

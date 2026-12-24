@@ -12,8 +12,6 @@ export class AudioSystem {
   private initializing: Promise<AudioEngine> | null = null;
   private readonly clock: MasterClock;
 
-  private guide = false;
-
   constructor(
     private readonly scale: ScaleDefinition,
     private readonly bpm: number,
@@ -28,7 +26,6 @@ export class AudioSystem {
     this.initializing ??= (async () => {
       await Tone.start();
       const engine = new AudioEngine(this.scale, this.tickSeconds);
-      engine.guide = this.guide;
       this.engine = engine;
       return engine;
     })();
@@ -48,12 +45,6 @@ export class AudioSystem {
     } catch (error: unknown) {
       console.error("Audio :", error);
     }
-  }
-
-  /** Guide : joue doucement les notes de la partition qui manquent. */
-  setGuide(on: boolean): void {
-    this.guide = on;
-    if (this.engine) this.engine.guide = on;
   }
 
   atAudibleTime(callback: () => void, time: number): void {

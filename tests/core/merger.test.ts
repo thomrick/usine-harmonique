@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Simulation, type SourceSpec, type Vec2 } from "../../src/core";
-import { makeSetup, ofType, placeRow, run, testLevel } from "./helpers";
+import { asNote, makeSetup, ofType, placeRow, run, testLevel } from "./helpers";
 
 /**
  * Fusionneur en (6, 1) orienté à droite, Collecteur en (7, 1).
@@ -49,7 +49,7 @@ describe("Fusionneur", () => {
     const sim = mergerSim({});
     const ticks = run(sim, 8);
     expect(ofType(at(ticks, 6), "COLLECT")).toEqual([]);
-    expect(ofType(at(ticks, 7), "COLLECT").map((e) => e.token.chordDegrees)).toEqual([[0, 2]]);
+    expect(ofType(at(ticks, 7), "COLLECT").map((e) => asNote(e.token).chordDegrees)).toEqual([[0, 2]]);
     expect(ofType(at(ticks, 7), "GOAL_PROGRESS").map((e) => e.progress)).toEqual([1]);
   });
 
@@ -103,7 +103,7 @@ describe("Fusionneur", () => {
     const sim = mergerSim({ collector: null });
     sim.place("transposer", 7, 1, "RIGHT");
     const ticks = run(sim, 8);
-    expect(ofType(at(ticks, 7), "BLOCKED").map((e) => [e.x, e.y, e.token.chordDegrees])).toEqual([[6, 1, [0, 2]]]);
+    expect(ofType(at(ticks, 7), "BLOCKED").map((e) => [e.x, e.y, asNote(e.token).chordDegrees])).toEqual([[6, 1, [0, 2]]]);
   });
 
   it("un Accord ne répond pas à une demande de note simple", () => {
@@ -119,7 +119,7 @@ describe("Fusionneur", () => {
     const merger = sim.world.machines[sim.world.width + 6];
     expect(merger?.kind === "merger" && merger.waiting.RIGHT?.token.degree).toBe(2);
     const removed = sim.remove(6, 1);
-    expect(removed.ok && removed.value.removedTokens.map((t) => t.degree)).toEqual([2]);
+    expect(removed.ok && removed.value.removedTokens.map((t) => asNote(t).degree)).toEqual([2]);
     sim.place("merger", 6, 1, "RIGHT");
     run(sim, 1);
     sim.reset();
