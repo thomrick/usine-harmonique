@@ -1,5 +1,5 @@
 import { Container, Graphics, Text } from "pixi.js";
-import { levelTarget, type HubSpec, type LevelDefinition, type World } from "../core";
+import { hubSlots, levelTarget, type HubSpec, type LevelDefinition, type World } from "../core";
 import { levelText, onLocaleChange, t } from "../i18n";
 import type { Layout } from "./layout";
 import { COLORS } from "./palette";
@@ -8,7 +8,7 @@ const textStyle = (fontSize: number, fontWeight: "600" | "700") =>
   ({ fill: COLORS.text, fontSize, fontFamily: "system-ui", fontWeight, align: "center" }) as const;
 
 /**
- * Bloc central : nom du niveau et progression (livraisons comptées), au-dessus de la lecture du
+ * Bloc central : emplacements d'entrée (ouverts ou verrouillés), nom du niveau et progression (livraisons comptées), au-dessus de la lecture du
  * Récepteur (receiver-view.ts). Suit les événements, au temps audible.
  */
 export class HubView {
@@ -74,6 +74,12 @@ export class HubView {
     this.glow.tint = COLORS.hubBorder;
     const g = this.base.clear();
     g.roundRect(x + 4, y + 4, size - 8, size - 8, cell * 0.4).fill(COLORS.hub).stroke({ width: 3, color: COLORS.hubBorder });
+    for (const { x: sx, y: sy, open } of hubSlots(hub)) {
+      const inset = cell * 0.18;
+      g.roundRect(sx * cell + inset, sy * cell + inset, cell - 2 * inset, cell - 2 * inset, cell * 0.12);
+      if (open) g.stroke({ width: 2, color: COLORS.slotOpen, alpha: 0.6 });
+      else g.fill({ color: COLORS.slotLocked, alpha: 0.7 });
+    }
   }
 
   private refresh(): void {
@@ -95,7 +101,7 @@ export class HubView {
     const [width, height] = [cell * 5, cell * 0.35];
     const top = cy - cell * 1;
     const done = Math.min(1, this.progress / target);
-    this.meter.roundRect(cx - width / 2, top, width, height, height / 2).fill({ color: COLORS.meter, alpha: 0.6 });
+    this.meter.roundRect(cx - width / 2, top, width, height, height / 2).fill({ color: COLORS.slotLocked, alpha: 0.6 });
     if (done > 0) this.meter.roundRect(cx - width / 2, top, Math.max(height, width * done), height, height / 2).fill(0x4ade80);
   }
 }

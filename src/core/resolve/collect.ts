@@ -22,7 +22,7 @@ function readyExit(world: World, index: number, tick: number): Direction | null 
 
 /**
  * Étape 1 : le Récepteur absorbe les particules prêtes à ses entrées, dans leur ordre de priorité
- * (gauche, haut, droite, bas). Une Mesure refusée par une file pleine sera signalée bloquée à l'étape 2.
+ * (`hubSlots`). Une Mesure refusée par une file pleine sera signalée bloquée à l'étape 2.
  */
 export function collectStep(world: World, tick: number, events: GameEvent[]): void {
   for (const { x, y } of world.entries) {

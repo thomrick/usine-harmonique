@@ -2,11 +2,12 @@ import type { Direction, Vec2 } from "../grid";
 import type { Octave, Resource } from "../types";
 import type { ScaleDefinition } from "./scales";
 
-/** Bloc central : un carré de `size` cases (impair), avec une entrée du Récepteur au milieu de chaque côté. */
+/** Bloc central : un carré de `size` cases, avec `entriesPerSide` entrées du Récepteur, centrées, par côté. */
 export interface HubSpec {
   readonly x: number;
   readonly y: number;
   readonly size: number;
+  readonly entriesPerSide: number;
 }
 
 export interface Disc {

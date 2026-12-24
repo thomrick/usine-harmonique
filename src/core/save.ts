@@ -8,7 +8,7 @@ import { eachMachine, occupy, type World } from "./world";
 
 /**
  * Version du format : à incrémenter si la structure change.
- * v5 : carte de 200 × 200 cases tirée d'une graine, bloc central à 4 entrées ; les sauvegardes plus
+ * v5 : carte de 200 × 200 cases tirée d'une graine, lecture unique au bloc central ; les sauvegardes plus
  * anciennes, faites sur d'autres cartes, ne sont plus reprises.
  */
 export const SAVE_VERSION = 5;

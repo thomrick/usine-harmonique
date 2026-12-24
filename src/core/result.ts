@@ -4,6 +4,7 @@ import type { MachineKind } from "./machines";
 export type FailReason =
   | "hub-reserved"
   | "collector-fixed"
+  | "collector-slot-locked"
   | "source-needs-deposit"
   | "out-of-grid"
   | "machine-unavailable"

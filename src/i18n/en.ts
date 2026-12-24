@@ -17,7 +17,7 @@ const machines: Messages["machines"] = {
 const levels: Messages["levels"] = {
   "notes-charleston": {
     name: "The Hi-Hat",
-    hint: "Place a Source on a triangle deposit and connect it with belts to one of the central hub's 4 inputs. Each Note plays the instant it arrives.",
+    hint: "Place a Source on a triangle deposit and connect it with belts to an input of the central hub. Each Note plays the instant it arrives.",
   },
   "mesures-charleston": {
     name: "The Bar",
@@ -25,13 +25,14 @@ const levels: Messages["levels"] = {
   },
   "croches-charleston": {
     name: "Eighth Notes",
-    hint: "Fill the Bar: one triangle in each of the Printer's 8 slots. Both long sides accept Notes, and a printed Bar can go through a second Printer to be completed.",
+    hint: "Fill the Bar: one triangle ready in each of the Printer's 8 slots when the Bar arrives. Both long sides accept Notes. A Bar is printed only once: after that, no Printer will take it.",
   },
 };
 
 const errors: Messages["errors"] = {
   "hub-reserved": () => "The central hub is off limits",
   "collector-fixed": () => "The Receiver's inputs are fixed",
+  "collector-slot-locked": () => "This input slot is locked",
   "source-needs-deposit": () => "A Source must be placed on a deposit",
   "out-of-grid": (p) => `Cell ${at(p)} is outside the grid`,
   "machine-unavailable": ({ kind }) => `${kind ? machines[kind] : "Machine"} not available in this level`,

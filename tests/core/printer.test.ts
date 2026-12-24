@@ -78,14 +78,21 @@ describe("Imprimeur", () => {
     expect(ofType(run(side, 1).flat(), "BLOCKED").map((e) => [e.x, e.y])).toContainEqual([3, 1]);
   });
 
-  it("deux Imprimeurs en chaîne se complètent : une case déjà imprimée garde sa Note", () => {
-    const sim = new Simulation(
-      makeSetup({ width: 20, height: 5, sources: [{ x: 0, y: 2, dir: "RIGHT", shape: "bar" }, NOTE(2), NOTE(10, "circle"), NOTE(11, "circle")] }),
-    );
-    mustPlace(sim, "belt", 1, 2);
-    mustPlace(sim, "printer", 2, 2);
-    mustPlace(sim, "printer", 10, 2);
-    expect(ofType(run(sim, 5).flat(), "PRINT").map((e) => printed(e.token))).toEqual(["t.......", "tc......"]);
+  it("refuse une Mesure déjà imprimée, qui reste bloquée devant lui ; une Mesure restée vierge passe", () => {
+    /** Deux Imprimeurs bout à bout, le second avec un cercle prêt à l'emplacement 2. */
+    const chain = (notes: readonly SourceSpec[]): Simulation => {
+      const sim = new Simulation(
+        makeSetup({ width: 20, height: 5, sources: [{ x: 0, y: 2, dir: "RIGHT", shape: "bar", interval: 1000 }, NOTE(11, "circle"), ...notes] }),
+      );
+      mustPlace(sim, "belt", 1, 2);
+      mustPlace(sim, "printer", 2, 2);
+      mustPlace(sim, "printer", 10, 2);
+      return sim;
+    };
+    const refused = run(chain([NOTE(2)]), 12).flat();
+    expect(ofType(refused, "PRINT").map((e) => printed(e.token))).toEqual(["t......."]);
+    expect(ofType(refused, "BLOCKED").some((e) => e.x === 9 && e.y === 2)).toBe(true);
+    expect(ofType(run(chain([]), 12).flat(), "PRINT").map((e) => printed(e.token))).toEqual(["........", ".c......"]);
   });
 
   it("retient ses Mesures quand la sortie est bouchée, sans en perdre", () => {

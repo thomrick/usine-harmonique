@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { RECEIVER_QUEUE_MAX, Simulation, type SourceSpec } from "../../src/core";
+import { directionVector, RECEIVER_QUEUE_MAX, Simulation, type SourceSpec, type Direction } from "../../src/core";
 import { makeSetup, mustPlace, ofType, run, testLevel } from "./helpers";
 
 /** Source en (0, 1), tapis en (1, 1), Récepteur en (2, 1). */
@@ -79,14 +79,20 @@ describe("Récepteur : Mesures", () => {
   });
 });
 
-describe("Récepteur : 4 entrées, une seule lecture", () => {
+/** Case à `n` pas de (x, y) vers `dir`. */
+function step(x: number, y: number, dir: Direction, n: number): { x: number; y: number } {
+  const v = directionVector(dir);
+  return { x: x + v.x * n, y: y + v.y * n };
+}
+
+describe("Récepteur : plusieurs entrées, une seule lecture", () => {
   /** Bloc de 3 × 3 en (4..6, 4..6), une Source et un tapis devant chaque entrée. */
   function hubSim(shape: "bar" | "triangle", interval = 1000): Simulation {
     const sim = new Simulation(
       makeSetup({
         width: 11,
         height: 11,
-        hub: { x: 4, y: 4, size: 3 },
+        hub: { x: 4, y: 4, size: 3, entriesPerSide: 1 },
         // Ordre de déclaration et des cases sans rapport avec la priorité.
         sources: [
           { x: 5, y: 9, dir: "UP", shape, interval },
@@ -106,6 +112,21 @@ describe("Récepteur : 4 entrées, une seule lecture", () => {
   it("empile les Mesures arrivées ensemble : gauche, haut, droite, bas, puis les joue l'une après l'autre", () => {
     const starts = run(hubSim("bar"), 70).flatMap((events, tick) => ofType(events, "BAR_START").map((e) => [tick, e.x, e.y]));
     expect(starts).toEqual([[1, 3, 5], [17, 5, 3], [33, 7, 5], [49, 5, 7]]);
+  });
+
+  it.each([
+    ["gauche", "de bas en haut", "RIGHT", [[2, 6], [2, 5], [2, 4]]],
+    ["haut", "de gauche à droite", "DOWN", [[4, 2], [5, 2], [6, 2]]],
+    ["droit", "de haut en bas", "LEFT", [[8, 4], [8, 5], [8, 6]]],
+    ["bas", "de droite à gauche", "UP", [[6, 8], [5, 8], [4, 8]]],
+  ] as const)("côté %s : empile les Mesures %s", (_side, _order, dir, cells) => {
+    // Une Source derrière chaque tapis, déclarées dans l'ordre inverse de la priorité.
+    const sources = [...cells].reverse()
+      .map(([x, y]) => ({ ...step(x, y, dir, -1), dir, shape: "bar", interval: 1000 }) as const);
+    const sim = new Simulation(makeSetup({ width: 11, height: 11, hub: { x: 4, y: 4, size: 3, entriesPerSide: 3 }, sources }));
+    for (const [x, y] of cells) mustPlace(sim, "belt", x, y, dir);
+    const starts = run(sim, 40).flatMap((events) => ofType(events, "BAR_START").map((e) => [e.x, e.y]));
+    expect(starts).toEqual(cells.map(([x, y]) => step(x, y, dir, 1)).map((c) => [c.x, c.y]));
   });
 
   it("quand il ne reste qu'une place dans la file, elle va à l'entrée prioritaire", () => {

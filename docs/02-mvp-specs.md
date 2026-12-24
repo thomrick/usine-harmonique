@@ -4,7 +4,7 @@
 
 ## 1. Le Monde
 
-- **Grille de 200 × 200 cases**, persistante d'un niveau à l'autre, avec le **bloc central** (7 × 7) exactement au milieu : c'est l'unique **Récepteur**, avec **4 entrées** fixes, une au milieu de chaque côté (`src/core/config/world-map.ts`).
+- **Grille de 200 × 200 cases**, persistante d'un niveau à l'autre, avec le **bloc central** (8 × 8) au milieu : c'est l'unique **Récepteur**, avec **6 entrées** fixes par côté (les emplacements des coins sont verrouillés) (`src/core/config/world-map.ts`).
 - **Gisements répartis au hasard** : environ 90 taches irrégulières, espacées d'au moins 13 cases. La répartition est entièrement fixée par une **graine**, tirée à chaque nouvelle partie et gardée dans la sauvegarde. Seule garantie : un gisement de triangles et un gisement de Mesures à 14–18 cases du bloc, dans deux directions différentes.
 - **Ressources** : triangles (charleston), Mesures, cercles (mélodie) et carrés (basse), ces deux derniers avec une note. Pas de gisement de losanges ni d'hexagones : une future machine changera l'instrument percussif des triangles.
 - **Aucun réglage de vitesse ni de hauteur** : on construit et on assemble. Tempo fixe, 100 BPM ; 1 tick = 1 double-croche.
@@ -22,7 +22,7 @@
 | **Source** | Sur un gisement. Rythme fixe : une Note par temps (4 ticks), ou une Mesure toutes les 16 ticks. |
 | **Tapis** | Une case par tick, de tous les côtés sauf par sa sortie. |
 | **Imprimeur** (Niveau 2) | 8 × 1 cases, voir ci-dessous. |
-| **Récepteur** | Le bloc central et ses 4 entrées, voir ci-dessous. |
+| **Récepteur** | Le bloc central et ses 24 entrées, voir ci-dessous. |
 
 Transpositeur, Diviseur, Fusionneur et Boucleur restent implémentés et testés dans `core`, sans être proposés.
 
@@ -32,7 +32,7 @@ Transpositeur, Diviseur, Fusionneur et Boucleur restent implémentés et testés
 - **Mesure reçue** → elle est imprimée aussitôt avec les Notes disponibles, une par emplacement (`PRINT`). Un emplacement vide laisse un silence : la machine n'attend pas.
 - **Note reçue** → elle occupe son emplacement (`STOCK`), **une seule à la fois** : les suivantes attendent sur le tapis.
 - **Sortie bloquée** → la machine ne contient qu'une Mesure ; la suivante attend sur le tapis d'entrée.
-- Une case déjà imprimée garde sa Note : deux Imprimeurs en chaîne se complètent.
+- Une Mesure **s'imprime en une seule fois** : dès qu'elle porte une Note, aucun Imprimeur ne l'accepte plus (elle reste bloquée devant). Compléter une Mesure sera le rôle d'une future machine. Une Mesure ressortie vierge, elle, peut encore être imprimée.
 - Il pivote autour de sa case arrière, si la place est libre.
 
 ### Le Récepteur (`src/core/resolve/receiver.ts`)
@@ -40,7 +40,7 @@ Transpositeur, Diviseur, Fusionneur et Boucleur restent implémentés et testés
 - **Note reçue** → jouée à l'instant (`PLAY`) : le rythme est celui de la ligne.
 - **Mesure reçue** → jouée aussitôt, une case toutes les 2 ticks (`BAR_START`, `PLAY`, `BAR_END`), sans recalage sur le temps.
 - **Mesure reçue pendant une autre** → elle attend, puis s'enchaîne sans trou. File de **4** ; au-delà, les Mesures attendent sur le tapis.
-- **Une seule lecture** pour tout le bloc : deux Mesures ne se superposent jamais. Arrivées au même tick, elles s'empilent par priorité d'entrée : **gauche, haut, droite, bas** (de même pour la dernière place de la file).
+- **Une seule lecture** pour tout le bloc : deux Mesures ne se superposent jamais. Arrivées au même tick, elles s'empilent par priorité d'entrée : **gauche** (de bas en haut), **haut** (de gauche à droite), **droite** (de haut en bas), **bas** (de droite à gauche), soit le tour du bloc dans le sens des aiguilles d'une montre (`hubSlots`). De même pour la dernière place de la file.
 - Une Note reçue pendant une Mesure est jouée aussitôt, par-dessus.
 - Au centre du bloc : la Mesure en cours avec son curseur, et les Mesures en attente au-dessous.
 
@@ -52,7 +52,7 @@ Une demande compte des livraisons ; ce qui ne correspond pas est joué sans comp
 | --- | --- | --- |
 | 1 « Le Charleston » | 16 Notes ▲ livrées directement | Source, Tapis |
 | 2 « La Mesure » | 8 Mesures avec ▲ exactement aux cases 1, 3, 5 et 7 (chaque temps) | + Imprimeur |
-| 3 « Croches » | 8 Mesures avec ▲ dans les 8 cases (le charleston du thème) | les mêmes |
+| 3 « Croches » | 8 Mesures avec ▲ dans les 8 cases, imprimées en une fois (le charleston du thème) | les mêmes |
 
 Le Diviseur viendra dans un prochain niveau, pour factoriser l'usine ; d'ici là, le joueur exploite plusieurs Sources et gisements.
 

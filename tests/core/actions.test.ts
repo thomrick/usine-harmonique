@@ -3,7 +3,7 @@ import { machineAt, Simulation } from "../../src/core";
 import { makeSetup, run } from "./helpers";
 import { newGame as game } from "./levels/solutions";
 
-/** Le monde du jeu (graine de référence) : bloc central en (97..103, 97..103), triangles autour de (96, 83), Mesures autour de (114, 107). */
+/** Le monde du jeu (graine de référence) : bloc central en (96..103, 96..103), triangles autour de (96, 83), Mesures autour de (114, 107). */
 describe("Actions joueur", () => {
   it("pose un tapis sur une case libre", () => {
     const sim = game();
@@ -32,17 +32,18 @@ describe("Actions joueur", () => {
   it("les entrées du Récepteur sont fixes : ni posés, ni tournés, ni supprimés", () => {
     const sim = game();
     const fixed = { ok: false, reason: "collector-fixed" };
-    expect(machineAt(sim.world, 96, 100)).toEqual({ kind: "collector", x: 96, y: 100 });
-    expect(sim.place("belt", 96, 100, "RIGHT")).toEqual(fixed);
-    expect(sim.rotate(96, 100)).toEqual(fixed);
-    expect(sim.setDirection(96, 100, "UP")).toEqual(fixed);
-    expect(sim.remove(96, 100)).toEqual(fixed);
+    expect(machineAt(sim.world, 95, 98)).toEqual({ kind: "collector", x: 95, y: 98 });
+    expect(sim.place("belt", 95, 98, "RIGHT")).toEqual(fixed);
+    expect(sim.rotate(95, 98)).toEqual(fixed);
+    expect(sim.setDirection(95, 98, "UP")).toEqual(fixed);
+    expect(sim.remove(95, 98)).toEqual(fixed);
   });
 
-  it("laisse construire tout autour du bloc, sauf sur ses entrées", () => {
-    const sim = game();
-    expect(sim.place("belt", 96, 99, "DOWN").ok).toBe(true);
-    expect(sim.place("belt", 96, 97, "DOWN").ok).toBe(true);
+  it("garde libres les emplacements d'entrée verrouillés, aux coins du bloc", () => {
+    const locked = { ok: false, reason: "collector-slot-locked" };
+    expect(game().place("belt", 95, 96, "RIGHT")).toEqual(locked);
+    expect(game().place("belt", 103, 104, "UP")).toEqual(locked);
+    expect(game().place("belt", 95, 95, "RIGHT").ok).toBe(true);
   });
 
   it("tourne, oriente et supprime toutes les machines du joueur, Sources comprises", () => {

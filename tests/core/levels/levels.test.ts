@@ -33,7 +33,7 @@ describe("Niveau 2 : l'usine de référence", () => {
   it("joue un charleston sur chaque temps, sans trou entre les Mesures", () => {
     const sim = atLevel(2);
     // Sans la ligne du Niveau 1, qui joue ses Notes directement.
-    sim.remove(95, 85);
+    sim.remove(97, 86);
     buildLevel2(sim);
     run(sim, 64);
     const ticks = run(sim, 64).map((events) => ofType(events, "PLAY").length);
@@ -45,7 +45,7 @@ describe("Niveau 2 : l'usine de référence", () => {
   it("contre-exemple : sans la ligne de l'emplacement 7, aucune Mesure ne compte", () => {
     const sim = atLevel(2);
     buildLevel2(sim);
-    sim.remove(102, 90);
+    sim.remove(100, 90);
     expect(ticksUntilDone(sim)).toBeNull();
     expect(sim.world.progress).toBe(0);
   });
@@ -54,7 +54,7 @@ describe("Niveau 2 : l'usine de référence", () => {
 describe("Niveau 3 : l'usine de référence", () => {
   it("joue le charleston du thème, en croches", () => {
     const sim = atLevel(3);
-    sim.remove(95, 85);
+    sim.remove(97, 86);
     buildLevel3(sim);
     run(sim, 6 * BAR_TICKS);
     const ticks = run(sim, 64).map((events) => ofType(events, "PLAY").length);

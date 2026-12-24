@@ -17,8 +17,8 @@ describe("Sauvegarde de la partie", () => {
     run(sim, 30);
     const save = sim.save();
     expect(save).toMatchObject({ version: SAVE_VERSION, seed: SEED, completed: [], levelId: "notes-charleston" });
-    expect(save.machines).toHaveLength(16);
-    expect(save.machines).toContainEqual({ kind: "source", x: 95, y: 85, dir: "DOWN" });
+    expect(save.machines).toHaveLength(9);
+    expect(save.machines).toContainEqual({ kind: "source", x: 97, y: 86, dir: "DOWN" });
   });
 
   it("recharge une partie, sur sa carte, qui reprend là où elle s'était arrêtée", () => {
@@ -29,9 +29,9 @@ describe("Sauvegarde de la partie", () => {
     expect(progress).toBeGreaterThan(0);
     const data = throughJson(first);
     const second = new Simulation(gameSetup(savedSeed(data) ?? 0));
-    expect(second.load(data)).toEqual({ ok: true, value: { placed: 16, skipped: 0 } });
+    expect(second.load(data)).toEqual({ ok: true, value: { placed: 9, skipped: 0 } });
     expect(second.world.progress).toBe(progress);
-    expect(machineAt(second.world, 95, 85)).toEqual(machineAt(newWith(buildLevel1).world, 95, 85));
+    expect(machineAt(second.world, 97, 86)).toEqual(machineAt(newWith(buildLevel1).world, 97, 86));
     expect(ofType(run(second, 80).flat(), "LEVEL_COMPLETE")).toHaveLength(1);
     expect(second.level?.id).toBe("mesures-charleston");
   });
@@ -40,10 +40,10 @@ describe("Sauvegarde de la partie", () => {
     const sim = atLevel(2);
     buildLevel2(sim);
     const save = sim.save();
-    expect(save.machines.filter((m) => m.kind === "printer")).toEqual([{ kind: "printer", x: 108, y: 91, dir: "LEFT" }]);
+    expect(save.machines.filter((m) => m.kind === "printer")).toEqual([{ kind: "printer", x: 106, y: 91, dir: "LEFT" }]);
     const loaded = newGame();
     expect(loaded.load(throughJson(sim))).toEqual({ ok: true, value: { placed: save.machines.length, skipped: 0 } });
-    for (let x = 101; x <= 108; x++) expect(machineAt(loaded.world, x, 91)?.kind).toBe("printer");
+    for (let x = 99; x <= 106; x++) expect(machineAt(loaded.world, x, 91)?.kind).toBe("printer");
     expect(ofType(run(loaded, 220).flat(), "LEVEL_COMPLETE")).toHaveLength(1);
   });
 
@@ -67,7 +67,7 @@ describe("Sauvegarde de la partie", () => {
     const machines = [
       { kind: "source", x: 90, y: 100, dir: "UP" }, // hors gisement
       { kind: "belt", x: 99, y: 99, dir: "UP" }, // sur le bloc central
-      { kind: "belt", x: 96, y: 100, dir: "UP" }, // sur une entrée
+      { kind: "belt", x: 95, y: 98, dir: "UP" }, // sur une entrée
       { kind: "belt", x: 220, y: 0, dir: "UP" }, // hors carte
       { kind: "belt", x: 10, y: 10, dir: "DOWN" },
       { kind: "printer", x: 10, y: 5, dir: "DOWN" }, // chevauche le tapis précédent

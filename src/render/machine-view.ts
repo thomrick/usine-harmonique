@@ -1,6 +1,6 @@
 import { Container, Graphics } from "pixi.js";
 import {
-  hubEntryAt,
+  hubSlotAt,
   isPitched,
   machineAt,
   opposite,
@@ -137,7 +137,7 @@ export class MachineView {
     const g = this.g;
     g.roundRect(left, top, size, size, cell * 0.2).fill(COLORS.collector).stroke({ width: 3, color: COLORS.collectorAccent });
     g.circle(c.x, c.y, cell * 0.14).fill({ color: COLORS.collectorAccent, alpha: 0.35 });
-    const entry = this.world.hub ? hubEntryAt(this.world.hub, machine.x, machine.y) : null;
+    const entry = this.world.hub ? hubSlotAt(this.world.hub, machine.x, machine.y) : null;
     if (!entry) return;
     const toHub = opposite(entry.side);
     const { dx, dy } = directionOffset(toHub);

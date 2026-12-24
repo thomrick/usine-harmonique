@@ -1,5 +1,5 @@
 import { cellIndex, inBounds, rotateClockwise, type Direction } from "./grid";
-import { hubEntryAt, isHubCell } from "./hub";
+import { hubSlotAt, isHubCell } from "./hub";
 import { createCarrier, type Machine, type PlaceableKind } from "./machines";
 import { createPrinter, printerFront, type PrinterMachine } from "./printer";
 import { fail, ok, type Result } from "./result";
@@ -7,13 +7,14 @@ import type { ItemToken } from "./types";
 import { availableTools, createSource, depositAt, footprint, machineAt, machineCells, occupy, vacate, type World } from "./world";
 
 /**
- * Une case peut-elle recevoir une machine `kind` ? Interdits : hors grille, le bloc central et ses 4 entrées,
- * une case occupée (sauf par `self`, la machine qu'on tourne) ; une Source exige un gisement.
+ * Une case peut-elle recevoir une machine `kind` ? Interdits : hors grille, le bloc central et ses
+ * emplacements (entrées ou verrouillés), une case occupée (sauf par `self`, la machine qu'on tourne) ; une Source exige un gisement.
  */
 function checkCell(world: World, kind: PlaceableKind, x: number, y: number, self: Machine | null = null): Result<true> {
   if (!inBounds(world, x, y)) return fail("out-of-grid", { x, y });
   if (world.hub && isHubCell(world.hub, x, y)) return fail("hub-reserved");
-  if (world.hub && hubEntryAt(world.hub, x, y)) return fail("collector-fixed");
+  const slot = world.hub && hubSlotAt(world.hub, x, y);
+  if (slot) return fail(slot.open ? "collector-fixed" : "collector-slot-locked");
   if (kind === "source" && !depositAt(world, x, y)) return fail("source-needs-deposit");
   const machine = machineAt(world, x, y);
   if (machine && machine !== self) return fail("cell-occupied", { x, y });

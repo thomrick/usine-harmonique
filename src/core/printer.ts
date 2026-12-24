@@ -42,22 +42,18 @@ export function printerFront(printer: PrinterMachine): Vec2 {
   return { x: printer.x + v.x * (PRINTER_LENGTH - 1), y: printer.y + v.y * (PRINTER_LENGTH - 1) };
 }
 
+/** La Mesure porte-t-elle au moins une Note ? Elle ne passe alors plus dans aucun Imprimeur. */
+export const isPrinted = (bar: BarToken): boolean => bar.slots.some((note) => note !== null);
+
 /** La case de rang `slot` accepte-t-elle `token`, qui arrive en allant vers `moveDir` ? (Place disponible non vérifiée.) */
 export function printerAccepts(printer: PrinterMachine, slot: number, moveDir: Direction, token: ItemToken): boolean {
-  if (isBar(token)) return slot === 0 && moveDir === printer.dir;
+  if (isBar(token)) return slot === 0 && moveDir === printer.dir && !isPrinted(token);
   return moveDir !== printer.dir && moveDir !== opposite(printer.dir);
 }
 
-/**
- * Imprime sur la Mesure la Note prête de chaque emplacement ; un emplacement vide laisse la case telle
- * quelle. Une case déjà imprimée (second passage) garde sa Note, et l'emplacement la sienne.
- */
+/** Imprime sur la Mesure vierge la Note prête de chaque emplacement ; un emplacement vide laisse un silence. */
 export function printBar(printer: PrinterMachine, bar: BarToken): BarToken {
-  const slots = bar.slots.map((printed, i) => {
-    const note = printer.notes[i] ?? null;
-    if (printed || !note) return printed;
-    printer.notes[i] = null;
-    return note;
-  });
+  const slots = [...printer.notes];
+  printer.notes.fill(null);
   return { ...bar, slots };
 }

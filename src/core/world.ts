@@ -3,7 +3,7 @@ import type { DepositSpec, Disc, HubSpec, MapDefinition, SourceSpec } from "./co
 import type { ScaleDefinition } from "./config/scales";
 import { DEFAULT_LOOP_CYCLES, sourceInterval } from "./config/timing";
 import { cellIndex, inBounds, type Direction, type GridSize, type Vec2 } from "./grid";
-import { hubEntries, hubEntryAt, isHubCell } from "./hub";
+import { hubEntries, hubSlotAt, isHubCell } from "./hub";
 import { clearMerger, type Machine, type MachineKind, type SourceMachine } from "./machines";
 import { printerCells } from "./printer";
 import type { BarToken, ItemToken, Octave, Resource } from "./types";
@@ -92,7 +92,7 @@ export function createWorld(map: MapDefinition, levels: readonly LevelDefinition
   return world;
 }
 
-/** Cases des gisements ; ils s'arrêtent au bord du bloc central et de ses entrées. */
+/** Cases des gisements ; ils s'arrêtent au bord du bloc central et de ses emplacements. */
 function paintDeposits(map: MapDefinition, deposits: readonly DepositSpec[]): (Deposit | null)[] {
   const cells = new Array<Deposit | null>(map.width * map.height).fill(null);
   for (const d of deposits) {
@@ -107,7 +107,7 @@ function paintDisc(map: MapDefinition, cells: (Deposit | null)[], disc: Disc, no
   for (let y = disc.y - r; y <= disc.y + r; y++) {
     for (let x = disc.x - r; x <= disc.x + r; x++) {
       const inDisc = (x - disc.x) ** 2 + (y - disc.y) ** 2 <= disc.radius * (disc.radius + 1);
-      const nearHub = map.hub && (isHubCell(map.hub, x, y) || hubEntryAt(map.hub, x, y));
+      const nearHub = map.hub && (isHubCell(map.hub, x, y) || hubSlotAt(map.hub, x, y));
       if (inDisc && !nearHub && inBounds(map, x, y)) cells[cellIndex(map, x, y)] = note;
     }
   }

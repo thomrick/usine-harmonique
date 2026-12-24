@@ -1,23 +1,31 @@
 import { describe, expect, it } from "vitest";
-import { hubEntries, hubEntryAt, isHubCell, type HubSpec } from "../../src/core";
+import { hubEntries, hubSlotAt, hubSlots, isHubCell, type HubSpec } from "../../src/core";
 
-const HUB: HubSpec = { x: 10, y: 20, size: 7 };
+const HUB: HubSpec = { x: 46, y: 46, size: 8, entriesPerSide: 6 };
 
 describe("Bloc central", () => {
-  it("occupe un carré de 7 × 7 cases", () => {
-    expect(isHubCell(HUB, 10, 20)).toBe(true);
-    expect(isHubCell(HUB, 16, 26)).toBe(true);
-    expect(isHubCell(HUB, 17, 23)).toBe(false);
+  it("occupe un carré de 8 × 8 cases", () => {
+    expect(isHubCell(HUB, 46, 46)).toBe(true);
+    expect(isHubCell(HUB, 53, 53)).toBe(true);
+    expect(isHubCell(HUB, 54, 50)).toBe(false);
   });
 
-  it("a une entrée au milieu de chaque côté, par priorité : gauche, haut, droite, bas", () => {
-    expect(hubEntries(HUB)).toEqual([
-      { side: "LEFT", x: 9, y: 23 },
-      { side: "UP", x: 13, y: 19 },
-      { side: "RIGHT", x: 17, y: 23 },
-      { side: "DOWN", x: 13, y: 27 },
+  it("offre 8 emplacements par côté, dont les 6 du milieu ouverts", () => {
+    expect(hubSlots(HUB)).toHaveLength(32);
+    expect(hubSlotAt(HUB, 46, 45)).toEqual({ side: "UP", x: 46, y: 45, open: false });
+    expect(hubSlotAt(HUB, 47, 45)).toEqual({ side: "UP", x: 47, y: 45, open: true });
+    expect(hubSlotAt(HUB, 45, 45)).toBeNull();
+    expect(hubSlotAt(HUB, 50, 50)).toBeNull();
+  });
+
+  it("classe ses entrées : gauche (bas → haut), haut (gauche → droite), droite (haut → bas), bas (droite → gauche)", () => {
+    const range = [47, 48, 49, 50, 51, 52];
+    const back = [...range].reverse();
+    expect(hubEntries(HUB).map(({ x, y }) => [x, y])).toEqual([
+      ...back.map((y) => [45, y]),
+      ...range.map((x) => [x, 45]),
+      ...range.map((y) => [54, y]),
+      ...back.map((x) => [x, 54]),
     ]);
-    expect(hubEntryAt(HUB, 13, 19)?.side).toBe("UP");
-    expect(hubEntryAt(HUB, 12, 19)).toBeNull();
   });
 });

@@ -7,7 +7,8 @@ import { planDelivery, type Delivery, type MoveContext } from "./deliver";
 /**
  * Prépare l'entrée de `probe` dans la case `to` de l'Imprimeur, ou null si elle n'y a pas sa place.
  * - Une Note occupe l'emplacement (STOCK), s'il est vide, en attendant la prochaine Mesure.
- * - Une Mesure est imprimée dès sa réception avec les Notes disponibles (PRINT) ; une seule à la fois dans la
+ * - Une Mesure déjà imprimée est refusée : elle reste bloquée devant la machine.
+ * - Une Mesure vierge est imprimée dès sa réception avec les Notes disponibles (PRINT) ; une seule à la fois dans la
  *   machine : si la précédente n'a pas pu sortir, elle attend sur le tapis.
  */
 export function planPrinterFeed(ctx: MoveContext, printer: PrinterMachine, to: Vec2, exit: Direction, probe: ItemToken): Delivery | null {

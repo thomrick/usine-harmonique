@@ -331,3 +331,5 @@ Le Diviseur et le Boucleur traitent un Accord comme une particule ordinaire.
 | 73 | Plusieurs Récepteurs superposaient leurs Mesures (n° 70). | **Un seul Récepteur**, le bloc central (7 × 7), avec 4 entrées, une par côté. File commune ; à égalité : gauche, haut, droite, bas. |
 | 74 | Limite des piles de l'Imprimeur (n° 69). | **Une Note par emplacement** et une Mesure dans la machine ; le reste attend sur les tapis. |
 | 75 | Obtenir le charleston en croches du thème. | Niveau 3 : les 8 cases remplies. Le Diviseur attendra un prochain niveau, pour factoriser l'usine. |
+| 76 | Le bloc à 4 entrées (n° 73) manquait d'élégance. | Retour au bloc de 8 × 8 et à ses 6 entrées par côté, avec toujours une seule lecture. Priorité : le tour du bloc dans le sens des aiguilles d'une montre, depuis le bas du côté gauche. |
+| 77 | Un second Imprimeur pouvait compléter une Mesure. | Une Mesure imprimée n'entre plus dans un Imprimeur : la compléter sera l'objet d'une nouvelle machine. Le niveau 3 se résout avec 8 lignes de Notes sur un seul Imprimeur. |

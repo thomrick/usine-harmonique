@@ -33,7 +33,7 @@ const pitches: Readonly<Record<string, string>> = { C: "Do", D: "Ré", E: "Mi", 
 const levels: Readonly<Record<string, LevelText>> = {
   "notes-charleston": {
     name: "Le Charleston",
-    hint: "Pose une Source sur un gisement de triangles et relie-la par des tapis à l'une des 4 entrées du bloc central. Chaque Note est jouée à l'instant où elle arrive.",
+    hint: "Pose une Source sur un gisement de triangles et relie-la par des tapis à une entrée du bloc central. Chaque Note est jouée à l'instant où elle arrive.",
   },
   "mesures-charleston": {
     name: "La Mesure",
@@ -41,13 +41,14 @@ const levels: Readonly<Record<string, LevelText>> = {
   },
   "croches-charleston": {
     name: "Croches",
-    hint: "Remplis la Mesure : un triangle dans chacun des 8 emplacements de l'Imprimeur. Ses deux longs côtés acceptent les Notes, et une Mesure déjà imprimée peut traverser un second Imprimeur pour être complétée.",
+    hint: "Remplis la Mesure : un triangle prêt dans chacun des 8 emplacements de l'Imprimeur à l'arrivée de la Mesure. Ses deux longs côtés acceptent les Notes. Une Mesure s'imprime en une seule fois : déjà imprimée, elle n'entre plus dans un Imprimeur.",
   },
 };
 
 const errors: Readonly<Record<FailReason, (params: FailParams) => string>> = {
   "hub-reserved": () => "Le bloc central est réservé",
   "collector-fixed": () => "Les entrées du Récepteur sont fixes",
+  "collector-slot-locked": () => "Emplacement d'entrée verrouillé",
   "source-needs-deposit": () => "Une Source se pose sur un gisement",
   "out-of-grid": (p) => `Case ${at(p)} hors de la grille`,
   "machine-unavailable": ({ kind }) => `${kind ? machines[kind] : "Machine"} indisponible dans ce niveau`,
