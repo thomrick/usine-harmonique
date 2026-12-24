@@ -39,7 +39,7 @@ export interface SaveData {
   readonly machines: readonly SavedMachine[];
 }
 
-const PLACEABLE: readonly PlaceableKind[] = ["source", "belt", "printer", "transposer", "splitter", "merger", "looper"];
+const PLACEABLE: readonly PlaceableKind[] = ["source", "belt", "printer", "transposer", "splitter", "merger", "looper", "assembler"];
 
 export function serializeWorld(world: World): SaveData {
   const machines: SavedMachine[] = [];

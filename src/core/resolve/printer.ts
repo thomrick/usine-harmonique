@@ -1,6 +1,6 @@
 import { cellAt, cellIndex, type Direction, type Vec2 } from "../grid";
 import { printBar, printerAccepts, printerFront, printerSlotAt, type PrinterMachine } from "../printer";
-import { isBar, type ItemToken } from "../types";
+import { isBar, isSheet, type ItemToken } from "../types";
 import type { ItemSlot } from "../world";
 import { planDelivery, type Delivery, type MoveContext } from "./deliver";
 
@@ -15,10 +15,10 @@ export function planPrinterFeed(ctx: MoveContext, printer: PrinterMachine, to: V
   const { world, tick, events } = ctx;
   const slot = printerSlotAt(printer, to.x, to.y);
   if (!printerAccepts(printer, slot, exit, probe)) return null;
-  if (!isBar(probe)) {
+  if (!isSheet(probe)) {
     if (printer.notes[slot]) return null;
     return (token) => {
-      if (isBar(token)) return;
+      if (isSheet(token)) return;
       printer.notes[slot] = token;
       events.push({ type: "STOCK", x: to.x, y: to.y, token });
     };

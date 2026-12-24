@@ -6,7 +6,7 @@ import { cellIndex, inBounds, type Direction, type GridSize, type Vec2 } from ".
 import { hubEntries, hubSlotAt, isHubCell } from "./hub";
 import { clearMerger, type Machine, type MachineKind, type SourceMachine } from "./machines";
 import { printerCells } from "./printer";
-import type { BarToken, ItemToken, Octave, Resource } from "./types";
+import type { ItemToken, Octave, Resource, SheetToken } from "./types";
 
 /** Particule posée sur une machine porteuse (tapis ou transpositeur). */
 export interface ItemSlot {
@@ -24,15 +24,15 @@ export interface Deposit {
   readonly octaveOffset: Octave;
 }
 
-/** Mesure reçue par l'entrée (x, y). */
-export interface QueuedBar extends Vec2 {
-  readonly bar: BarToken;
+/** Mesure ou Portée reçue par l'entrée (x, y). */
+export interface QueuedSheet extends Vec2 {
+  readonly sheet: SheetToken;
 }
 
-/** Récepteur, unique : la Mesure en cours de jeu, commencée au tick `startedAt`, et celles qui attendent. */
+/** Récepteur, unique : la Mesure ou la Portée en cours de jeu, commencée au tick `startedAt`, et celles qui attendent. */
 export interface ReceiverState {
-  playing: (QueuedBar & { readonly startedAt: number }) | null;
-  readonly queue: QueuedBar[];
+  playing: (QueuedSheet & { readonly startedAt: number }) | null;
+  readonly queue: QueuedSheet[];
 }
 
 /**
@@ -203,5 +203,6 @@ export function resetRun(world: World): void {
     if (machine.kind === "splitter") machine.nextSide = "LEFT";
     if (machine.kind === "merger") clearMerger(machine);
     if (machine.kind === "printer") machine.notes.fill(null);
+    if (machine.kind === "assembler") machine.waiting.LEFT = machine.waiting.RIGHT = null;
   }
 }

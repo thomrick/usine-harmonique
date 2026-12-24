@@ -1,6 +1,6 @@
 # Spécifications — L'Usine Harmonique
 
-> Refonte « Mesures » (décembre 2026) : ce document décrit le jeu actuel, arrêté au Niveau 3. Les raisons sont dans le [Journal des décisions](./04-levels-progression.md#journal-des-décisions), n° 66 et suivants.
+> Refonte « Mesures » (décembre 2026) : ce document décrit le jeu actuel, arrêté au Niveau 4. Les raisons sont dans le [Journal des décisions](./04-levels-progression.md#journal-des-décisions), n° 66 et suivants.
 
 ## 1. Le Monde
 
@@ -14,6 +14,7 @@
 
 - **Note** : une forme, jouée par son instrument (`SHAPE_VOICES`).
 - **Mesure** (`BarToken`) : une bande de papier blanc fermée par deux barres, à **8 cases** (une croche chacune). Vierge à l'extraction ; une case imprimée prend la couleur de sa Note.
+- **Portée** (`StaveToken`) : des Mesures assemblées l'une sur l'autre, tenues par deux attaches vertes, dont les Notes sont jouées en même temps.
 
 ## 3. Les Machines
 
@@ -22,6 +23,7 @@
 | **Source** | Sur un gisement. Rythme fixe : une Note par temps (4 ticks), ou une Mesure toutes les 16 ticks. |
 | **Tapis** | Une case par tick, de tous les côtés sauf par sa sortie. |
 | **Imprimeur** (Niveau 2) | 8 × 1 cases, voir ci-dessous. |
+| **Assembleur** (Niveau 4) | Deux Mesures → une Portée, voir ci-dessous. |
 | **Récepteur** | Le bloc central et ses 24 entrées, voir ci-dessous. |
 
 Transpositeur, Diviseur, Fusionneur et Boucleur restent implémentés et testés dans `core`, sans être proposés.
@@ -35,25 +37,34 @@ Transpositeur, Diviseur, Fusionneur et Boucleur restent implémentés et testés
 - **Une Mesure passée dans un Imprimeur est « Imprimée »** (`printed`), qu'elle ait reçu des Notes ou non : aucun Imprimeur ne l'accepte plus, elle reste bloquée devant. Ses deux barres prennent la couleur de l'Imprimeur. Compléter une Mesure sera le rôle d'une future machine.
 - Il pivote autour de sa case arrière, si la place est libre.
 
+### L'Assembleur (`src/core/resolve/assembler.ts`)
+
+- Une case. Deux entrées de **Mesures** sur ses côtés opposés (gauche et droit), une sortie de **Portées** vers l'avant.
+- La première Mesure attend sa partenaire, sans limite de temps ; une seule par côté, les suivantes attendent sur le tapis.
+- À l'arrivée de la seconde, la Portée se forme (`ASSEMBLE`) et sort au tick suivant. Tant qu'elle est bloquée, plus rien n'entre.
+- Notes et Portées sont refusées : une Portée a toujours deux Mesures. Une Portée n'entre pas non plus dans un Imprimeur.
+
 ### Le Récepteur (`src/core/resolve/receiver.ts`)
 
 - **Note reçue** → jouée à l'instant (`PLAY`) : le rythme est celui de la ligne.
 - **Mesure reçue** → jouée aussitôt, une case toutes les 2 ticks (`BAR_START`, `PLAY`, `BAR_END`), sans recalage sur le temps.
+- **Portée reçue** → comme une Mesure (même file, même durée), les Notes de ses Mesures ensemble.
 - **Mesure reçue pendant une autre** → elle attend, puis s'enchaîne sans trou. File de **4** ; au-delà, les Mesures attendent sur le tapis.
 - **Une seule lecture** pour tout le bloc : deux Mesures ne se superposent jamais. Arrivées au même tick, elles s'empilent par priorité d'entrée : **gauche** (de bas en haut), **haut** (de gauche à droite), **droite** (de haut en bas), **bas** (de droite à gauche), soit le tour du bloc dans le sens des aiguilles d'une montre (`hubSlots`). De même pour la dernière place de la file.
 - Une Note reçue pendant une Mesure est jouée aussitôt, par-dessus.
-- En haut de l'écran, le **séquenceur** (`src/ui/sequence.ts`, `sequencer-panel.ts`) montre une mesure de ce qui est joué : une ligne par voix entendue, une case par double-croche. Notes de la Mesure pleines, Notes seules en contour, liseré rouge sous celles qui cassent la série.
+- En haut de l'écran, le **séquenceur** (`src/ui/sequence.ts`, `sequencer-panel.ts`) montre une mesure de ce qui est joué : une ligne par voix entendue, une case par double-croche. Notes de la Mesure pleines, Notes seules en contour, liseré rouge sous ce qui casse la série.
 - Au centre du bloc : la Mesure en cours avec son curseur, et les Mesures en attente au-dessous.
 
 ## 4. Les niveaux
 
-Une demande compte des livraisons ; ce qui ne correspond pas est joué sans compter. **Série de Mesures** : quand un niveau ne demande que des Mesures, une Note seule reçue par le bloc remet le compte à zéro (`SERIES_BREAK`) ; la ligne du Niveau 1 est donc à couper. Solutions de référence : `tests/core/levels/solutions.ts`, sur la carte de la graine 3.
+Une demande compte des livraisons ; ce qui ne correspond pas est joué sans compter. **Série** : quand un niveau demande des Mesures ou des Portées, elles doivent se suivre. Toute autre livraison (Note seule, Mesure mal imprimée, Mesure à la place d'une Portée) remet le compte à zéro (`SERIES_BREAK`). La ligne du Niveau 1 est donc à couper. Solutions de référence : `tests/core/levels/solutions.ts`, sur la carte de la graine 3.
 
 | Niveau | Demande | Outils |
 | --- | --- | --- |
 | 1 « Le Charleston » | 16 Notes ▲ livrées directement | Source, Tapis |
 | 2 « La Mesure » | 8 Mesures avec ▲ exactement aux cases 1, 3, 5 et 7 (chaque temps) | + Imprimeur |
 | 3 « Croches » | 8 Mesures avec ▲ dans les 8 cases, imprimées en une fois (le charleston du thème) | les mêmes |
+| 4 « La Portée » | 8 Portées : le charleston du niveau 3 et une basse ■ aux cases 1, 3, 5 et 7 (n'importe quelle note, dans n'importe quel ordre) | + Assembleur |
 
 Le Diviseur viendra dans un prochain niveau, pour factoriser l'usine ; d'ici là, le joueur exploite plusieurs Sources et gisements.
 
@@ -86,7 +97,8 @@ Types : `src/core/events.ts`.
 | `BAR_START` / `BAR_END` | Début et fin de lecture d'une Mesure. | Entrée du Récepteur. |
 | `STOCK` | Une Note occupe un emplacement d'Imprimeur. | Case de l'emplacement. |
 | `PRINT` | L'Imprimeur imprime une Mesure ; `token` = la Mesure imprimée. | Case arrière de l'Imprimeur. |
-| `SERIES_BREAK` | Une Note seule casse la série de Mesures demandée ; `lost` = Mesures perdues. | Entrée du Récepteur. |
+| `ASSEMBLE` | L'Assembleur réunit deux Mesures ; `token` = la Portée. | Case de l'Assembleur. |
+| `SERIES_BREAK` | `token`, hors motif, casse la série demandée ; `lost` = livraisons perdues. | Entrée du Récepteur. |
 | `GOAL_PROGRESS` | Une livraison remplit une part de la demande (juste après son `COLLECT`). `progress` = total compté sur `target` ; `counts` = détail par part. | — |
 | `LEVEL_COMPLETE` | La demande est remplie, une seule fois. Le niveau `nextLevelId` commence aussitôt (absent : écoute libre). | — |
 | `BLOCKED` | Une particule n'a pas pu avancer ce tick (sur un tapis, un transpositeur **ou une Source**, voir §5.2). | Case de la machine qui retient la particule. |

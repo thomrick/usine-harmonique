@@ -12,6 +12,7 @@ const machines: Messages["machines"] = {
   merger: "Merger",
   looper: "Looper",
   printer: "Printer",
+  assembler: "Assembler",
 };
 
 const levels: Messages["levels"] = {
@@ -21,11 +22,15 @@ const levels: Messages["levels"] = {
   },
   "mesures-charleston": {
     name: "The Bar",
-    hint: "A Bar is a strip of 8 steps. Extract some from a Bar deposit and feed them into the back of a Printer; bring triangles to its long sides, at slots 1, 3, 5 and 7 (R turns the machine before you place it). Each Bar received prints the Notes facing it, then the central hub plays it in full. The 8 Bars must follow one another: a single Note delivered to the hub resets the count, so cut your level 1 line.",
+    hint: "A Bar is a strip of 8 steps. Extract some from a Bar deposit and feed them into the back of a Printer; bring triangles to its long sides, at slots 1, 3, 5 and 7 (R turns the machine before you place it). Each Bar received prints the Notes facing it, then the central hub plays it in full. The 8 Bars must follow one another: a single Note or a misprinted Bar resets the count, so cut your level 1 line.",
   },
   "croches-charleston": {
     name: "Eighth Notes",
     hint: "Fill the Bar: one triangle ready in each of the Printer's 8 slots when the Bar arrives. Both long sides accept Notes. A Bar is printed only once: after one pass, even without Notes, no Printer will take it.",
+  },
+  "portee-charleston-basse": {
+    name: "The Stave",
+    hint: "A Stave holds two Bars played at the same time. Print a bass Bar (squares, on 1, 3, 5 and 7) in a second Printer, then feed your two Bars into opposite sides of an Assembler: the Stave comes out of the front. A Bar delivered on its own resets the count.",
   },
 };
 
@@ -70,8 +75,9 @@ export const en: Messages = {
     allDone: "All levels complete",
     toBeContinued: "Your factory is running. More levels are coming soon!",
     levelDone: (label) => `${label} complete!`,
-    seriesBroken: "Single Note received: the series of Bars starts over",
-    looseNotes: "Single Notes",
+    looseNote: "Single Note received: the series starts over",
+    wrongSheet: "Wrong pattern: the series starts over",
+    misses: "Misses",
     newGame: "New game",
     newGameTitle: "Erases your save and starts over with an empty world",
     newGameConfirm: "Erase everything?",

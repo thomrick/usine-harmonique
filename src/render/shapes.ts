@@ -1,5 +1,5 @@
 import type { Graphics } from "pixi.js";
-import { isPitched, type Direction, type MusicNoteToken, type Shape } from "../core";
+import { isPitched, type Direction, type MusicNoteToken, type Shape, sheetBars, type SheetToken } from "../core";
 import { COLORS, tokenColor } from "./palette";
 
 const ANGLE: Readonly<Record<Direction, number>> = {
@@ -72,6 +72,17 @@ export function drawBar(g: Graphics, slots: readonly (MusicNoteToken | null)[], 
   for (const x of [left - pitch * 0.35, left + width - pitch * 0.15]) {
     g.rect(x, top - height * 0.18, pitch * 0.5, height * 1.36).fill({ color: printed ? COLORS.printerAccent : COLORS.bar, alpha });
   }
+}
+
+/** Mesure ou Portée : ses Mesures l'une sur l'autre, tenues par une attache de chaque côté. `height` : hauteur d'une Mesure seule. */
+export function drawSheet(g: Graphics, sheet: SheetToken, cx: number, cy: number, width: number, height: number): void {
+  const bars = sheetBars(sheet);
+  if (bars.length === 1) return bars.forEach((bar) => drawBar(g, bar.slots, cx, cy, width, height, 1, bar.printed));
+  const total = height * 1.9;
+  const row = total / bars.length;
+  bars.forEach((bar, i) => drawBar(g, bar.slots, cx, cy - total / 2 + row * (i + 0.5), width, row * 0.68, 1, bar.printed));
+  const thick = width * 0.05;
+  for (const x of [cx - width / 2 - thick * 2, cx + width / 2 + thick]) g.rect(x, cy - total / 2, thick, total).fill(COLORS.assemblerAccent);
 }
 
 type Point = readonly [number, number];

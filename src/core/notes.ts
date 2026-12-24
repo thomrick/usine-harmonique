@@ -1,5 +1,5 @@
 import type { NoteExpectation, Quota } from "./config/levels";
-import { isBar, type ItemToken, type MusicNoteToken } from "./types";
+import { isBar, isSheet, isStave, type BarToken, type ItemToken, type MusicNoteToken, type Shape, type StaveToken } from "./types";
 
 /** Index absolu d'une note : `degree + octaveOffset × taille de la gamme` (docs/04 §Index absolu). */
 export const noteIndex = (degree: number, octaveOffset: number, scaleLength: number): number =>
@@ -25,11 +25,30 @@ export function matchesExpectation(expectation: NoteExpectation, token: MusicNot
   return expectation.expectedNote === undefined || note === expectation.expectedNote;
 }
 
-/**
- * La livraison remplit-elle cette part ? Une Mesure n'est jamais une Note, et inversement ; une Mesure doit
- * porter exactement les formes attendues, case par case (une note en trop ou manquante ne compte pas).
- */
+type SlotShapes = readonly (Shape | null)[];
+
+/** La Mesure porte-t-elle exactement ces formes, case par case (une note en trop ou manquante ne va pas) ? */
+const matchesBar = (slots: SlotShapes, bar: BarToken): boolean => slots.every((shape, i) => (bar.slots[i]?.shape ?? null) === shape);
+
+/** La Portée a-t-elle exactement ces Mesures, dans n'importe quel ordre ? */
+function matchesStave(bars: readonly SlotShapes[], stave: StaveToken): boolean {
+  const left = [...stave.bars];
+  for (const slots of bars) {
+    const found = left.findIndex((bar) => matchesBar(slots, bar));
+    if (found === -1) return false;
+    left.splice(found, 1);
+  }
+  return left.length === 0;
+}
+
+/** La livraison remplit-elle cette part ? Une Note, une Mesure et une Portée ne se remplacent jamais. */
 export function matchesQuota(quota: Quota, token: ItemToken, scaleLength: number): boolean {
-  if (quota.kind === "bar") return isBar(token) && quota.slots.every((shape, i) => (token.slots[i]?.shape ?? null) === shape);
-  return !isBar(token) && token.shape === quota.shape && matchesExpectation(quota, token, scaleLength);
+  switch (quota.kind) {
+    case "bar":
+      return isBar(token) && matchesBar(quota.slots, token);
+    case "stave":
+      return isStave(token) && matchesStave(quota.bars, token);
+    case "note":
+      return !isSheet(token) && token.shape === quota.shape && matchesExpectation(quota, token, scaleLength);
+  }
 }

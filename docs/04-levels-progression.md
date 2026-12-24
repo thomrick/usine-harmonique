@@ -336,3 +336,6 @@ Le Diviseur et le Boucleur traitent un Accord comme une particule ordinaire.
 | 78 | Une Mesure ressortie vierge pouvait être imprimée plus loin. | État **Imprimée** porté par la Mesure dès son passage, avec ou sans Notes, et visible à ses barres colorées. |
 | 79 | Mieux voir ce qui est joué. | Retour d'un **séquenceur** en haut de l'écran, en plus de la miniature du bloc. Il montre ce qui est joué, sans partition à suivre. |
 | 80 | La ligne de Notes du niveau 1 pouvait rester branchée pendant les niveaux de Mesures. | Une **Note seule casse la série** : le compte de Mesures repart de zéro. Une Mesure mal imprimée ne compte pas, mais ne casse rien. |
+| 81 | Une Mesure mal imprimée ne cassait pas la série (n° 80). | C'est aussi un motif raté : **toute livraison hors motif** remet le compte à zéro. |
+| 82 | Jouer deux Mesures ensemble alors que le bloc n'en lit qu'une à la fois. | La **Portée**, faite par une nouvelle machine, l'**Assembleur** : deux entrées de Mesures sur des côtés opposés, une sortie. Il attend sans limite de temps. |
+| 83 | Contenu du niveau 4. | Le charleston en croches et une basse sur les temps : deux voix différentes, pour entendre la superposition, et l'usine du niveau 3 resservie telle quelle. |

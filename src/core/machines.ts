@@ -1,10 +1,10 @@
 import { opposite, rotateClockwise, rotateCounterClockwise, type Direction } from "./grid";
 import { isChord } from "./notes";
 import type { PrinterMachine } from "./printer";
-import { isBar, type ItemToken, type MusicNoteToken, type Octave, type Resource } from "./types";
+import { isSheet, type BarToken, type ItemToken, type MusicNoteToken, type Octave, type Resource } from "./types";
 
 /** Machines porteuses : elles transportent ou transforment une particule. */
-export type CarrierKind = "belt" | "transposer" | "splitter" | "merger" | "looper";
+export type CarrierKind = "belt" | "transposer" | "splitter" | "merger" | "looper" | "assembler";
 
 /** Machines que le joueur peut poser et supprimer (les entrées du Récepteur sont attachées au bloc central). */
 export type PlaceableKind = "source" | "printer" | CarrierKind;
@@ -94,8 +94,20 @@ export interface LooperMachine {
 }
 
 /**
+ * Assembleur : deux entrées de Mesures, sur ses côtés gauche et droit, et une sortie de Portées vers l'avant.
+ * Une Mesure attend sa partenaire dans `waiting` ; la Portée créée occupe la case (world.items).
+ */
+export interface AssemblerMachine {
+  readonly kind: "assembler";
+  readonly x: number;
+  readonly y: number;
+  dir: Direction;
+  readonly waiting: Record<SplitSide, BarToken | null>;
+}
+
+/**
  * Entrée du Récepteur, attachée au bloc central. Elle n'a pas d'état : le Récepteur est unique, partagé
- * par ses 4 entrées (`World.receiver`, resolve/receiver.ts).
+ * par toutes ses entrées (`World.receiver`, resolve/receiver.ts).
  */
 export interface CollectorMachine {
   readonly kind: "collector";
@@ -110,16 +122,18 @@ export type Machine =
   | SplitterMachine
   | MergerMachine
   | LooperMachine
+  | AssemblerMachine
   | PrinterMachine
   | CollectorMachine;
 
-/** Machines d'une case qui portent une particule (l'Accord, pour le Fusionneur) ; l'Imprimeur a ses propres règles. */
+/** Machines d'une case qui portent une particule (l'Accord, pour le Fusionneur ; la Portée, pour l'Assembleur) ; l'Imprimeur a ses propres règles. */
 export type CarrierMachine =
   | BeltMachine
   | TransposerMachine
   | SplitterMachine
   | MergerMachine
-  | LooperMachine;
+  | LooperMachine
+  | AssemblerMachine;
 
 export const isCarrier = (machine: Machine | null): machine is CarrierMachine =>
   machine !== null && machine.kind !== "source" && machine.kind !== "collector" && machine.kind !== "printer";
@@ -140,6 +154,8 @@ export function createCarrier(kind: CarrierKind, x: number, y: number, dir: Dire
       return { kind, x, y, dir, nextSide: "LEFT" };
     case "merger":
       return { kind, x, y, dir, waiting: bySide(null), lastArrival: bySide(null), expired: bySide(null) };
+    case "assembler":
+      return { kind, x, y, dir, waiting: bySide(null) };
     default:
       return { kind, x, y, dir };
   }
@@ -152,7 +168,7 @@ export const splitDirection = (dir: Direction, side: SplitSide): Direction =>
 /** Direction absolue de la sortie secondaire (écho) d'un Boucleur : sa droite. */
 export const echoDirection = (dir: Direction): Direction => rotateClockwise(dir);
 
-/** Entrée du Fusionneur atteinte par une particule qui se déplace vers `moveDir`, ou null (avant / arrière). */
+/** Entrée latérale (Fusionneur, Assembleur) atteinte par une particule qui se déplace vers `moveDir`, ou null (avant / arrière). */
 export function mergerInputSide(mergerDir: Direction, moveDir: Direction): SplitSide | null {
   for (const side of SIDES) {
     if (opposite(splitDirection(mergerDir, side)) === moveDir) return side;
@@ -168,16 +184,16 @@ export function exitDirection(machine: CarrierMachine): Direction {
 /**
  * Une machine porteuse simple accepte-t-elle `token` qui arrive en se déplaçant vers `moveDir` ?
  * - Tapis : de tous les côtés sauf par sa sortie (pas de face-à-face).
- * - Transpositeur : uniquement par l'arrière, et jamais un Accord ni une Mesure.
- * - Diviseur, Boucleur : uniquement par l'arrière (Accords et Mesures y sont des particules ordinaires).
- * Fusionneur, Imprimeur et Récepteur ont leurs propres règles (voir resolve/).
+ * - Transpositeur : uniquement par l'arrière, et jamais un Accord, une Mesure ni une Portée.
+ * - Diviseur, Boucleur : uniquement par l'arrière (Accords, Mesures et Portées y sont des particules ordinaires).
+ * Fusionneur, Assembleur, Imprimeur et Récepteur ont leurs propres règles (voir resolve/).
  */
 export function accepts(machine: Machine | null, moveDir: Direction, token: ItemToken): boolean {
   switch (machine?.kind) {
     case "belt":
       return machine.dir !== opposite(moveDir);
     case "transposer":
-      return machine.dir === moveDir && !isBar(token) && !isChord(token);
+      return machine.dir === moveDir && !isSheet(token) && !isChord(token);
     case "splitter":
     case "looper":
       return machine.dir === moveDir;

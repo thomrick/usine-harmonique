@@ -1,5 +1,5 @@
 import type { SplitSide } from "./machines";
-import type { BarToken, ItemToken, MusicNoteToken } from "./types";
+import type { BarToken, ItemToken, MusicNoteToken, SheetToken, StaveToken } from "./types";
 
 /** Événements typés émis par `step(tick)` — voir docs/02-mvp-specs.md §5.1. */
 export type GameEvent =
@@ -22,13 +22,13 @@ export type GameEvent =
       readonly side: SplitSide;
       readonly token: ItemToken;
     }
-  /** Le Récepteur absorbe par son entrée (x, y) `token` : une Note, jouée aussitôt, ou une Mesure, jouée dès que possible. */
+  /** Le Récepteur absorbe par son entrée (x, y) `token` : une Note, jouée aussitôt, ou une Mesure ou une Portée, jouée dès que possible. */
   | { readonly type: "COLLECT"; readonly x: number; readonly y: number; readonly token: ItemToken }
-  /** Le Récepteur joue `token` : une Note reçue, ou celle de la case en cours de sa Mesure ; (x, y) : son entrée. */
+  /** Le Récepteur joue `token` : une Note reçue, ou celle de la case en cours de sa Mesure (de chaque Mesure de sa Portée) ; (x, y) : son entrée. */
   | { readonly type: "PLAY"; readonly x: number; readonly y: number; readonly token: MusicNoteToken }
-  /** Le Récepteur commence la lecture de la Mesure `token`, reçue par son entrée (x, y). */
-  | { readonly type: "BAR_START"; readonly x: number; readonly y: number; readonly token: BarToken }
-  /** Le Récepteur a fini sa Mesure (la suivante, s'il y en a une, commence au même tick). */
+  /** Le Récepteur commence la lecture de la Mesure ou de la Portée `token`, reçue par son entrée (x, y). */
+  | { readonly type: "BAR_START"; readonly x: number; readonly y: number; readonly token: SheetToken }
+  /** Le Récepteur a fini sa Mesure ou sa Portée (la suivante, s'il y en a une, commence au même tick). */
   | { readonly type: "BAR_END" }
   /** La Note `token` occupe l'emplacement en (x, y), case d'un Imprimeur. */
   | { readonly type: "STOCK"; readonly x: number; readonly y: number; readonly token: MusicNoteToken }
@@ -46,10 +46,12 @@ export type GameEvent =
       readonly counts: readonly number[];
     }
   /**
-   * Une Note seule, reçue en (x, y), s'insère dans la série de Mesures demandée : les `lost` Mesures déjà
-   * comptées sont perdues (suivi de GOAL_PROGRESS à 0 s'il y en avait).
+   * `token`, reçu en (x, y), n'est pas ce que demande la série (Mesures ou Portées) : les `lost` livraisons
+   * déjà comptées sont perdues (suivi de GOAL_PROGRESS à 0 s'il y en avait).
    */
-  | { readonly type: "SERIES_BREAK"; readonly x: number; readonly y: number; readonly token: MusicNoteToken; readonly lost: number }
+  | { readonly type: "SERIES_BREAK"; readonly x: number; readonly y: number; readonly token: ItemToken; readonly lost: number }
+  /** L'Assembleur (x, y) réunit deux Mesures en une Portée (`token`, dont elles sont les `bars`). */
+  | { readonly type: "ASSEMBLE"; readonly x: number; readonly y: number; readonly token: StaveToken }
   /** Deux particules fusionnent en un Accord (`token`) dans le Fusionneur (x, y). */
   | {
       readonly type: "FUSE";

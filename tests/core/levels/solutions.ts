@@ -62,8 +62,27 @@ export function buildLevel3(sim: Simulation): void {
   noteLine(sim, at(99, 85), "DOWN", [at(99, 86), at(99, 90)]);
 }
 
+/**
+ * Niveau 4 : à l'ouest, un second Imprimeur, vers la droite, de (82, 99) à (89, 99), pour la basse : carrés
+ * (71..76, 90..95) sur les emplacements 1, 3, 5 et 7, Mesures du gisement (68..73, 103..109). L'Assembleur
+ * (97, 93), vers le bas, reçoit la basse par la gauche et le charleston, détourné, par la droite ; la Portée
+ * prend la fin de la ligne du Niveau 1.
+ */
+export function buildLevel4(sim: Simulation): void {
+  mustPlace(sim, "printer", 82, 99, "RIGHT");
+  for (const [x, y, slotX] of [[75, 91, 88], [75, 92, 86], [76, 93, 84], [76, 94, 82]] as const) {
+    noteLine(sim, at(x, y), "RIGHT", [at(x + 1, y), at(slotX, y), at(slotX, 98)]);
+  }
+  mustPlace(sim, "source", 73, 104, "RIGHT");
+  layBelts(sim, [at(74, 104), at(74, 99), at(81, 99)], "RIGHT");
+  layBelts(sim, [at(90, 99), at(92, 99), at(92, 93), at(96, 93)], "RIGHT");
+  must(sim.remove(97, 93));
+  mustPlace(sim, "assembler", 97, 93, "DOWN");
+  must(sim.setDirection(98, 93, "LEFT"));
+}
+
 /** Solutions de référence, dans l'ordre : chacune part de l'usine laissée par les précédentes. */
-export const BUILDERS: readonly ((sim: Simulation) => void)[] = [buildLevel1, buildLevel2, buildLevel3];
+export const BUILDERS: readonly ((sim: Simulation) => void)[] = [buildLevel1, buildLevel2, buildLevel3, buildLevel4];
 
 /** Partie au début du niveau `n` (au-delà du dernier : partie finie), les niveaux précédents résolus par leur solution. */
 export function atLevel(n: number): Simulation {

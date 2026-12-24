@@ -1,8 +1,9 @@
 import type { GameEvent } from "../events";
 import { cellIndex, neighbor, type Direction, type Vec2 } from "../grid";
 import { accepts } from "../machines";
-import { isBar, type ItemToken } from "../types";
+import { isSheet, type ItemToken } from "../types";
 import type { World } from "../world";
+import { planAssemblerFeed } from "./assembler";
 import { feedMerger, mergerEntry } from "./merger";
 import { planPrinterFeed } from "./printer";
 import { receive, receiverAccepts } from "./receiver";
@@ -33,14 +34,15 @@ export function planFeed(ctx: MoveContext, to: Vec2, exit: Direction, probe: Ite
     return receiverAccepts(world, probe) ? (token) => receive(world, to, token, events) : null;
   }
   if (target?.kind === "printer") return planPrinterFeed(ctx, target, to, exit, probe);
+  if (target?.kind === "assembler") return planAssemblerFeed(ctx, index, target, exit, probe);
   if (target?.kind === "merger") {
-    if (isBar(probe)) return null;
+    if (isSheet(probe)) return null;
     // Un Accord prêt à sortir libère d'abord le Fusionneur.
     if (world.items[index]) ctx.resolve(index);
     const side = mergerEntry(world, index, target, exit);
     if (!side) return null;
     return (token) => {
-      if (!isBar(token)) feedMerger(world, index, target, side, token, tick, events);
+      if (!isSheet(token)) feedMerger(world, index, target, side, token, tick, events);
     };
   }
   if (!accepts(target, exit, probe)) return null;

@@ -19,8 +19,15 @@ export interface BarQuota {
   readonly count: number;
 }
 
+/** `count` Portées faites exactement de ces Mesures, dans n'importe quel ordre. */
+export interface StaveQuota {
+  readonly kind: "stave";
+  readonly bars: readonly BarQuota["slots"][];
+  readonly count: number;
+}
+
 /** Une part de la demande d'un niveau, comptée à la livraison dans un Récepteur. */
-export type Quota = NoteQuota | BarQuota;
+export type Quota = NoteQuota | BarQuota | StaveQuota;
 
 /** Un niveau est une demande du bloc central ; le monde est conservé d'un niveau à l'autre. */
 export interface LevelDefinition {
@@ -35,6 +42,10 @@ export interface LevelDefinition {
 export const levelTarget = (level: LevelDefinition): number => level.quotas.reduce((sum, quota) => sum + quota.count, 0);
 
 const HAT = "triangle";
+const BASS = "square";
+
+/** Charleston du thème : une croche dans chaque case. */
+const HAT_EIGHTHS = [HAT, HAT, HAT, HAT, HAT, HAT, HAT, HAT] as const;
 
 /** Progression du jeu. Noms et consignes : `src/i18n/`. */
 export const LEVELS: readonly LevelDefinition[] = [
@@ -51,9 +62,14 @@ export const LEVELS: readonly LevelDefinition[] = [
   },
   {
     id: "croches-charleston",
-    // Le charleston du thème : une croche dans chaque case.
-    quotas: [{ kind: "bar", slots: [HAT, HAT, HAT, HAT, HAT, HAT, HAT, HAT], count: 8 }],
+    quotas: [{ kind: "bar", slots: HAT_EIGHTHS, count: 8 }],
     tools: ["source", "belt", "printer"],
+  },
+  {
+    id: "portee-charleston-basse",
+    // Le charleston du niveau 3, et une basse sur chaque temps (n'importe quelle note).
+    quotas: [{ kind: "stave", bars: [HAT_EIGHTHS, [BASS, null, BASS, null, BASS, null, BASS, null]], count: 8 }],
+    tools: ["source", "belt", "printer", "assembler"],
   },
 ];
 

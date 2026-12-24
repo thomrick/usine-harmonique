@@ -1,7 +1,7 @@
 import { levelTarget, type LevelDefinition } from "../config/levels";
 import type { GameEvent } from "../events";
 import type { Vec2 } from "../grid";
-import type { MusicNoteToken } from "../types";
+import type { ItemToken } from "../types";
 import { currentLevel, type World } from "../world";
 
 /** Parts vides pour un niveau (aucun niveau : aucune part). */
@@ -34,11 +34,11 @@ export function countQuota(world: World, level: LevelDefinition, index: number, 
   completeLevel(world, level, events);
 }
 
-/** Le niveau ne demande-t-il que des Mesures ? Elles doivent alors se suivre, sans Note seule entre elles. */
-export const demandsSeries = (level: LevelDefinition): boolean => level.quotas.every((quota) => quota.kind === "bar");
+/** Le niveau demande-t-il des Mesures ou des Portées ? Elles doivent alors se suivre, sans rien d'autre entre elles. */
+export const demandsSeries = (level: LevelDefinition): boolean => level.quotas.every((quota) => quota.kind !== "note");
 
-/** Une Note seule s'insère dans la série de Mesures demandée (SERIES_BREAK) : le compte repart de zéro. */
-export function breakSeries(world: World, level: LevelDefinition, { x, y }: Vec2, token: MusicNoteToken, events: GameEvent[]): void {
+/** Une livraison hors motif s'insère dans la série demandée (SERIES_BREAK) : le compte repart de zéro. */
+export function breakSeries(world: World, level: LevelDefinition, { x, y }: Vec2, token: ItemToken, events: GameEvent[]): void {
   const lost = world.progress;
   events.push({ type: "SERIES_BREAK", x, y, token, lost });
   if (lost === 0) return;

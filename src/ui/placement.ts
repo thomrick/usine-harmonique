@@ -115,8 +115,8 @@ export class PlacementController {
       return;
     }
     const { tool } = this.toolbar.current;
-    // Un Imprimeur se pose à l'unité, d'un clic : pas de tracé.
-    if (tool === "delete" || tool === "select" || tool === "printer") return;
+    // Imprimeur et Assembleur se posent à l'unité, d'un clic : pas de tracé.
+    if (tool === "delete" || tool === "select" || tool === "printer" || tool === "assembler") return;
     const dir = this.last ? directionBetween(this.last, cell) : null;
     if (dir && this.last && this.actions.machineAt(this.last.x, this.last.y)?.kind === tool) {
       this.actions.setDirection(this.last.x, this.last.y, dir);

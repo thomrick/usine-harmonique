@@ -1,5 +1,5 @@
 import { Application, Container, type FederatedPointerEvent } from "pixi.js";
-import { isBar, isPitched, machineAt, machineCells, splitDirection, type GameEvent, type ItemToken, type Vec2, type World } from "../core";
+import { isSheet, isPitched, machineAt, machineCells, splitDirection, type GameEvent, type ItemToken, type Vec2, type World } from "../core";
 import { Camera, frameWorld } from "./camera";
 import { CameraControls } from "./camera-controls";
 import { EffectsView } from "./effects-view";
@@ -91,6 +91,9 @@ export class Stage {
         case "SPLIT":
           this.effects.spawn(event.x, event.y, COLORS.splitterAccent, 0.4, 0.3);
           this.machines.setSplit(event.x, event.y, event.side);
+          break;
+        case "ASSEMBLE":
+          this.effects.spawn(event.x, event.y, COLORS.assemblerAccent, 1, 0.7);
           break;
         case "FUSE":
           this.effects.spawn(event.x, event.y, COLORS.mergerAccent, 1, 0.7);
@@ -200,8 +203,8 @@ export class Stage {
   }
 }
 
-/** Couleur d'une particule : sa note, sa forme pour une percussion, le papier pour une Mesure. */
-const colorOf = (token: ItemToken): number => (isBar(token) ? COLORS.bar : tokenColor(token.shape, token.degree, isPitched(token.shape)));
+/** Couleur d'une particule : sa note, sa forme pour une percussion, le papier pour une Mesure ou une Portée. */
+const colorOf = (token: ItemToken): number => (isSheet(token) ? COLORS.bar : tokenColor(token.shape, token.degree, isPitched(token.shape)));
 
 const printerCellsAt = (world: World, x: number, y: number): readonly Vec2[] => {
   const machine = machineAt(world, x, y);

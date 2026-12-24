@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { BAR_SLOTS, findLevel, LEVELS, SLOT_TICKS, THEME } from "../../../src/core";
 
 describe("Liste des niveaux", () => {
-  it("compte trois niveaux aux ids uniques, retrouvables par leur id", () => {
-    expect(LEVELS.map((l) => l.id)).toEqual(["notes-charleston", "mesures-charleston", "croches-charleston"]);
+  it("compte quatre niveaux aux ids uniques, retrouvables par leur id", () => {
+    expect(LEVELS.map((l) => l.id)).toEqual(["notes-charleston", "mesures-charleston", "croches-charleston", "portee-charleston-basse"]);
     expect(findLevel("mesures-charleston")).toBe(LEVELS[1]);
     expect(findLevel("inconnu")).toBeUndefined();
   });

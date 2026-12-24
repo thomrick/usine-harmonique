@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BAR_TICKS, LEVELS, type Simulation } from "../../../src/core";
+import { BAR_TICKS, isBar, LEVELS, type Simulation } from "../../../src/core";
 import { mustPlace, ofType, run } from "../helpers";
 import { atLevel, buildLevel2, buildLevel3, BUILDERS } from "./solutions";
 
@@ -68,6 +68,31 @@ describe("Série de Mesures", () => {
     expect(ofType(events, "GOAL_PROGRESS").some((e) => e.progress === 0)).toBe(true);
     sim.remove(97, 86);
     expect(ticksUntilDone(sim)).not.toBeNull();
+  });
+});
+
+describe("Mesure ratée", () => {
+  it("remet le compte à zéro, comme une Note seule", () => {
+    const sim = atLevel(2);
+    buildLevel2(sim);
+    while (sim.world.progress < 3) sim.step(sim.tick + 1);
+    // L'emplacement 7 n'est plus alimenté : les Mesures suivantes sortent incomplètes.
+    sim.remove(100, 90);
+    const breaks = ofType(run(sim, 4 * BAR_TICKS).flat(), "SERIES_BREAK");
+    expect(breaks[0]?.lost).toBeGreaterThanOrEqual(3);
+    expect(breaks[0] && isBar(breaks[0].token)).toBe(true);
+    expect(sim.world.progress).toBe(0);
+  });
+});
+
+describe("Niveau 4 : l'usine de référence", () => {
+  it("joue la basse sur les temps, avec le charleston en croches", () => {
+    const sim = atLevel(LEVELS.length + 1);
+    run(sim, BAR_TICKS);
+    const ticks = run(sim, 64).map((events) => ofType(events, "PLAY").map((e) => e.token.shape).sort().join("+"));
+    const first = ticks.indexOf("square+triangle");
+    expect(first).toBeLessThan(4);
+    expect(ticks).toEqual(ticks.map((_, i) => ["square+triangle", "", "triangle", ""][(i - first + 4) % 4]));
   });
 });
 

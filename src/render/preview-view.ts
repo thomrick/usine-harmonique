@@ -19,6 +19,7 @@ const TOOL_COLORS: Readonly<Record<PlaceableKind, number>> = {
   merger: COLORS.mergerAccent,
   looper: COLORS.looperAccent,
   printer: COLORS.printerAccent,
+  assembler: COLORS.assemblerAccent,
 };
 
 /** Case survolée : fantôme de la machine à poser ou croix de suppression. */

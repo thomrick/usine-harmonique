@@ -1,8 +1,8 @@
 import { Container, Graphics } from "pixi.js";
-import { isBar, isPitched, type GameEvent, type ItemToken } from "../core";
+import { isPitched, isSheet, type GameEvent, type ItemToken } from "../core";
 import { cellCenter, type Layout } from "./layout";
 import { COLORS, noteColor, tokenColor } from "./palette";
-import { drawBar, drawChordShape, drawTokenShape } from "./shapes";
+import { drawSheet, drawChordShape, drawTokenShape } from "./shapes";
 
 type Fate = "alive" | "collected" | "rejected";
 
@@ -73,6 +73,14 @@ export class TokenView {
         // Les deux notes se fondent dans le Fusionneur ; l'Accord y apparaît.
         for (const input of event.inputs) {
           const sprite = this.active.get(input.id);
+          if (sprite) sprite.fate = "collected";
+        }
+        this.acquire(event.token, event.x, event.y);
+        break;
+      }
+      case "ASSEMBLE": {
+        for (const bar of event.token.bars) {
+          const sprite = this.active.get(bar.id);
           if (sprite) sprite.fate = "collected";
         }
         this.acquire(event.token, event.x, event.y);
@@ -174,11 +182,11 @@ export class TokenView {
   }
 }
 
-/** Dessine une particule, en taille unitaire : une Note, un Accord ou une Mesure et ce qui y est imprimé. */
+/** Dessine une particule, en taille unitaire : une Note, un Accord, une Mesure ou une Portée et ce qui y est imprimé. */
 function paint(g: Graphics, token: ItemToken, scaleLength: number): void {
   g.tint = 0xffffff;
-  if (isBar(token)) {
-    drawBar(g.clear(), token.slots, 0, 0, 3.9, 1.9, 1, token.printed);
+  if (isSheet(token)) {
+    drawSheet(g.clear(), token, 0, 0, 3.9, 1.9);
   } else if (token.chordDegrees) {
     drawChordShape(g, token.shape, token.chordDegrees.map((n) => noteColor(n, scaleLength)));
   } else {
@@ -188,6 +196,6 @@ function paint(g: Graphics, token: ItemToken, scaleLength: number): void {
 }
 
 const tokenScale = (token: ItemToken): number =>
-  isBar(token) ? 1 : OCTAVE_SCALE[token.octaveOffset] * (token.chordDegrees ? CHORD_SCALE : 1);
+  isSheet(token) ? 1 : OCTAVE_SCALE[token.octaveOffset] * (token.chordDegrees ? CHORD_SCALE : 1);
 
-const tokenTint = (token: ItemToken): number => (isBar(token) ? 0xffffff : tokenColor(token.shape, token.degree, isPitched(token.shape)));
+const tokenTint = (token: ItemToken): number => (isSheet(token) ? 0xffffff : tokenColor(token.shape, token.degree, isPitched(token.shape)));

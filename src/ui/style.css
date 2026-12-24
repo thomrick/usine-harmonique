@@ -81,6 +81,8 @@ button.danger { border-color: #ef4444; background: #450a0a; }
 
 /* Mesure attendue par un niveau : une bande de papier de 8 cases numérotées. */
 .bar-strip { display: inline-flex; vertical-align: middle; background: #f1f5f9; border: solid #f1f5f9; border-width: 2px 5px; border-radius: 2px; gap: 1px; }
+/* Portée attendue : ses Mesures l'une sur l'autre, tenues ensemble. */
+.stave { display: inline-flex; flex-direction: column; gap: 3px; vertical-align: middle; padding: 0 3px; border: solid #86efac; border-width: 0 3px; border-radius: 4px; }
 .bar-slot { display: flex; flex-direction: column; align-items: center; width: 20px; padding-bottom: 2px; background: #1a1024; color: #64748b; line-height: 1.1; }
 .bar-slot:nth-child(even) { background: #2a1d38; }
 .bar-slot small { font-size: 9px; color: #94a3b8; }

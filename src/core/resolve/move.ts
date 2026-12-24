@@ -1,5 +1,5 @@
 import type { GameEvent } from "../events";
-import { isBar } from "../types";
+import { isSheet } from "../types";
 import { cellAt } from "../grid";
 import { exitDirection, isCarrier } from "../machines";
 import { transposeUp } from "../transpose";
@@ -38,7 +38,7 @@ export function moveStep(world: World, tick: number, events: GameEvent[]): void 
     const from = cellAt(world, index);
 
     if (machine.kind === "transposer" && slot.transposedAt === null) {
-      if (tick > slot.enteredAt && !isBar(slot.token)) {
+      if (tick > slot.enteredAt && !isSheet(slot.token)) {
         const token = transposeUp(slot.token, world.scale.intervals.length);
         world.items[index] = { ...slot, token, transposedAt: tick };
         events.push({ type: "TRANSPOSE", x: from.x, y: from.y, token });

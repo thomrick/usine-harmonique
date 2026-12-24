@@ -18,6 +18,7 @@ const barStrip = (slots: readonly (Shape | null)[], css: ShapeCss): string =>
 
 function quotaHtml(quota: Quota, css: ShapeCss): string {
   if (quota.kind === "bar") return `${quota.count} × ${barStrip(quota.slots, css)}`;
+  if (quota.kind === "stave") return `${quota.count} × <span class="stave">${quota.bars.map((slots) => barStrip(slots, css)).join("")}</span>`;
   return `${quota.count} × ${glyph(quota.shape, css)} ${t().voices[quota.shape].toLowerCase()}`;
 }
 

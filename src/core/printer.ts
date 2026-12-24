@@ -1,5 +1,5 @@
 import { directionVector, opposite, type Direction, type Vec2 } from "./grid";
-import { BAR_SLOTS, isBar, type BarToken, type ItemToken, type MusicNoteToken } from "./types";
+import { BAR_SLOTS, isBar, isStave, type BarToken, type ItemToken, type MusicNoteToken } from "./types";
 
 /**
  * Imprimeur : une machine de 8 × 1 cases, allongée dans le sens `dir` depuis (x, y), sa case arrière.
@@ -45,7 +45,7 @@ export function printerFront(printer: PrinterMachine): Vec2 {
 /** La case de rang `slot` accepte-t-elle `token`, qui arrive en allant vers `moveDir` ? (Place disponible non vérifiée.) */
 export function printerAccepts(printer: PrinterMachine, slot: number, moveDir: Direction, token: ItemToken): boolean {
   if (isBar(token)) return slot === 0 && moveDir === printer.dir && !token.printed;
-  return moveDir !== printer.dir && moveDir !== opposite(printer.dir);
+  return !isStave(token) && moveDir !== printer.dir && moveDir !== opposite(printer.dir);
 }
 
 /** Imprime sur la Mesure la Note prête de chaque emplacement ; un emplacement vide laisse un silence. */

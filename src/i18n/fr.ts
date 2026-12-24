@@ -17,6 +17,7 @@ const machines: Readonly<Record<MachineKind, string>> = {
   merger: "Fusionneur",
   looper: "Boucleur",
   printer: "Imprimeur",
+  assembler: "Assembleur",
 };
 
 const voices: Readonly<Record<Shape, string>> = {
@@ -37,11 +38,15 @@ const levels: Readonly<Record<string, LevelText>> = {
   },
   "mesures-charleston": {
     name: "La Mesure",
-    hint: "Une Mesure est une bande de 8 cases. Extrais-en d'un gisement de Mesures et fais-les entrer par l'arrière d'un Imprimeur ; amène des triangles sur ses longs côtés, aux emplacements 1, 3, 5 et 7 (R tourne la machine avant de la poser). Chaque Mesure reçue imprime les Notes en regard, puis le bloc central la joue en entier. Les 8 Mesures doivent se suivre : une Note seule livrée au bloc remet le compte à zéro, alors coupe ta ligne du niveau 1.",
+    hint: "Une Mesure est une bande de 8 cases. Extrais-en d'un gisement de Mesures et fais-les entrer par l'arrière d'un Imprimeur ; amène des triangles sur ses longs côtés, aux emplacements 1, 3, 5 et 7 (R tourne la machine avant de la poser). Chaque Mesure reçue imprime les Notes en regard, puis le bloc central la joue en entier. Les 8 Mesures doivent se suivre : une Note seule ou une Mesure mal imprimée remet le compte à zéro, alors coupe ta ligne du niveau 1.",
   },
   "croches-charleston": {
     name: "Croches",
     hint: "Remplis la Mesure : un triangle prêt dans chacun des 8 emplacements de l'Imprimeur à l'arrivée de la Mesure. Ses deux longs côtés acceptent les Notes. Une Mesure s'imprime en une seule fois : après un passage, même sans Notes, elle n'entre plus dans un Imprimeur.",
+  },
+  "portee-charleston-basse": {
+    name: "La Portée",
+    hint: "Une Portée réunit deux Mesures jouées en même temps. Imprime une Mesure de basse (carrés, sur 1, 3, 5 et 7) dans un second Imprimeur, puis fais entrer tes deux Mesures par les deux côtés opposés d'un Assembleur : la Portée sort par l'avant. Livrée seule, une Mesure remet le compte à zéro.",
   },
 };
 
@@ -87,9 +92,10 @@ export const fr = {
     allDone: "Tous les niveaux sont terminés",
     toBeContinued: "Ton usine tourne. La suite des niveaux arrive bientôt !",
     levelDone: (label: string): string => `${label} réussi !`,
-    seriesBroken: "Note seule reçue : la série de Mesures repart de zéro",
-    /** Ligne du séquenceur qui marque les Notes seules fautives. */
-    looseNotes: "Notes seules",
+    looseNote: "Note seule reçue : la série repart de zéro",
+    wrongSheet: "Motif raté : la série repart de zéro",
+    /** Ligne du séquenceur qui marque ce qui casse la série. */
+    misses: "Ratés",
     newGame: "Nouvelle partie",
     newGameTitle: "Efface la sauvegarde et repart d'un monde vide",
     newGameConfirm: "Tout effacer ?",

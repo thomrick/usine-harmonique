@@ -40,7 +40,22 @@ export interface BarToken {
   echo?: number;
 }
 
+/** Portée : des Mesures assemblées les unes sur les autres (de haut en bas), jouées en même temps. */
+export interface StaveToken {
+  id: string;
+  readonly bars: readonly BarToken[];
+  echo?: number;
+}
+
+/** Ce que le Récepteur lit case par case, sur la durée d'une Mesure. */
+export type SheetToken = BarToken | StaveToken;
+
 /** Tout ce qui circule sur les tapis. */
-export type ItemToken = MusicNoteToken | BarToken;
+export type ItemToken = MusicNoteToken | SheetToken;
 
 export const isBar = (token: ItemToken): token is BarToken => "slots" in token;
+export const isStave = (token: ItemToken): token is StaveToken => "bars" in token;
+export const isSheet = (token: ItemToken): token is SheetToken => isBar(token) || isStave(token);
+
+/** Mesures à jouer ensemble : celles de la Portée, ou la Mesure seule. */
+export const sheetBars = (sheet: SheetToken): readonly BarToken[] => (isStave(sheet) ? sheet.bars : [sheet]);

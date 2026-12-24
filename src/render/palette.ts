@@ -45,6 +45,9 @@ export const COLORS = {
   printer: 0x3b1d3a,
   printerAccent: 0xff9ad5,
   printerSlot: 0x1a1024,
+  assembler: 0x16331f,
+  /** Aussi l'attache des Mesures d'une Portée. */
+  assemblerAccent: 0x86efac,
   /** Papier et encre d'une Mesure. */
   bar: 0xf1f5f9,
   barLine: 0x334155,

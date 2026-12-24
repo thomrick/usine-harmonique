@@ -1,6 +1,6 @@
 import {
   C_MAJOR_PENTATONIC,
-  isBar,
+  isSheet,
   Simulation,
   type Direction,
   type EventOfType,
@@ -16,7 +16,7 @@ import {
   type Shape,
 } from "../../src/core";
 
-export const ALL_TOOLS: readonly PlaceableKind[] = ["source", "belt", "transposer", "splitter", "merger", "looper", "printer"];
+export const ALL_TOOLS: readonly PlaceableKind[] = ["source", "belt", "transposer", "splitter", "merger", "looper", "printer", "assembler"];
 
 /** Options d'une demande de test à une seule part : forme, nombre, note attendue (Do par défaut). */
 export type TestLevelOptions = Partial<Pick<LevelDefinition, "id" | "tools">> & {
@@ -92,6 +92,6 @@ export function progressUntilDone(allTicks: readonly (readonly GameEvent[])[]): 
 
 /** Exige que la particule soit une Note. */
 export function asNote(token: ItemToken | undefined): MusicNoteToken {
-  if (!token || isBar(token)) throw new Error("Note attendue");
+  if (!token || isSheet(token)) throw new Error("Note attendue");
   return token;
 }

@@ -6,7 +6,7 @@ import { Sequence } from "./sequence";
 /**
  * Séquenceur, au-dessus de la carte : ce que joue le Récepteur sur une mesure, une ligne par voix, avec
  * sa tête de lecture. Notes de la Mesure pleines, Notes seules en contour ; un liseré rouge marque
- * celles qui cassent la série demandée.
+ * ce qui casse la série demandée : une Note seule, ou une Mesure entière hors motif.
  */
 export class SequencerPanel {
   private readonly rows = document.createElement("div");
@@ -25,7 +25,7 @@ export class SequencerPanel {
     this.head.className = "sequencer-head";
     const label = document.createElement("span");
     label.className = "sequencer-label";
-    localized(() => (label.textContent = t().hud.looseNotes));
+    localized(() => (label.textContent = t().hud.misses));
     this.breakCells = createCells();
     this.breaks.append(label, ...this.breakCells);
     const body = document.createElement("div");

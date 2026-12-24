@@ -12,7 +12,7 @@ import {
   type World,
 } from "../core";
 import { cellCenter, type Layout } from "./layout";
-import { drawLooper, drawMerger } from "./machine-shapes";
+import { drawAssembler, drawLooper, drawMerger } from "./machine-shapes";
 import { COLORS, tokenColor } from "./palette";
 import { directionOffset, drawBar, drawChevron, shapePath } from "./shapes";
 
@@ -86,6 +86,9 @@ export class MachineView {
         break;
       case "merger":
         drawMerger(g, machine.dir, c, cell, { left, top, size });
+        break;
+      case "assembler":
+        drawAssembler(g, machine.dir, c, cell, { left, top, size });
         break;
       case "looper":
         drawLooper(g, machine.dir, c, cell, { left, top, size });

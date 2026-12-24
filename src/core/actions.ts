@@ -106,6 +106,9 @@ export function removeMachine(
   if (machine.kind === "merger") {
     for (const waiting of [machine.waiting.LEFT, machine.waiting.RIGHT]) if (waiting) removedTokens.push(waiting.token);
   }
+  if (machine.kind === "assembler") {
+    for (const waiting of [machine.waiting.LEFT, machine.waiting.RIGHT]) if (waiting) removedTokens.push(waiting);
+  }
   vacate(world, machine);
   world.version += 1;
   return ok({ removedTokens });
