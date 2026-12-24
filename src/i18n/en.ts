@@ -6,7 +6,7 @@ const at = ({ x, y }: FailParams): string => `(${x}, ${y})`;
 const machines: Messages["machines"] = {
   source: "Source",
   belt: "Belt",
-  collector: "Receiver",
+  collector: "Receiver input",
   transposer: "Transposer",
   splitter: "Splitter",
   merger: "Merger",
@@ -17,18 +17,21 @@ const machines: Messages["machines"] = {
 const levels: Messages["levels"] = {
   "notes-charleston": {
     name: "The Hi-Hat",
-    hint: "Place a Source on a triangle deposit and connect it with belts to a Receiver of the central hub. Each Note plays the instant it arrives.",
+    hint: "Place a Source on a triangle deposit and connect it with belts to one of the central hub's 4 inputs. Each Note plays the instant it arrives.",
   },
   "mesures-charleston": {
     name: "The Bar",
-    hint: "A Bar is a strip of 8 steps. Extract some from a Bar deposit and feed them into the back of a Printer; bring triangles to its long sides, at slots 1, 3, 5 and 7 (R turns the machine before you place it). Each Bar received prints the Notes facing it, then the Receiver plays it in full.",
+    hint: "A Bar is a strip of 8 steps. Extract some from a Bar deposit and feed them into the back of a Printer; bring triangles to its long sides, at slots 1, 3, 5 and 7 (R turns the machine before you place it). Each Bar received prints the Notes facing it, then the central hub plays it in full.",
+  },
+  "croches-charleston": {
+    name: "Eighth Notes",
+    hint: "Fill the Bar: one triangle in each of the Printer's 8 slots. Both long sides accept Notes, and a printed Bar can go through a second Printer to be completed.",
   },
 };
 
 const errors: Messages["errors"] = {
   "hub-reserved": () => "The central hub is off limits",
-  "collector-fixed": () => "Receivers are attached to the central hub",
-  "collector-slot-locked": () => "This Receiver slot is locked",
+  "collector-fixed": () => "The Receiver's inputs are fixed",
   "source-needs-deposit": () => "A Source must be placed on a deposit",
   "out-of-grid": (p) => `Cell ${at(p)} is outside the grid`,
   "machine-unavailable": ({ kind }) => `${kind ? machines[kind] : "Machine"} not available in this level`,

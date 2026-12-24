@@ -58,6 +58,6 @@ src/
 ## 7. Documentation de Référence (Game Design & Specs)
 Avant d'implémenter une mécanique, consulte systématiquement la documentation du projet :
 - `docs/01-music-system.md` : Règles harmoniques, structure `MusicNoteToken`, gammes et mapping audio/visuel.
-- `docs/02-mvp-specs.md` : **État actuel du jeu** : carte aléatoire, Notes et Mesures, Imprimeur, Récepteur, Niveaux 1 et 2, ordre de résolution d'un tick.
+- `docs/02-mvp-specs.md` : **État actuel du jeu** : carte aléatoire, Notes et Mesures, Imprimeur, Récepteur, Niveaux 1 à 3, ordre de résolution d'un tick.
 - `docs/03-audio-engine.md` : Architecture Tone.js, gestion de la polyphonie, bus master et règles anti-saturation.
 - `docs/04-levels-progression.md` : Anciens niveaux (en pause), spécifications des machines non proposées (Diviseur, Fusionneur, Boucleur), journal des décisions de design et règle de la solution de référence testée.

@@ -1,10 +1,10 @@
 import type { SaveData } from "../core";
 
-/** Clé propre au format v4 : les parties faites sur les anciennes cartes gardent la leur, intacte. */
-const KEY = "usine-harmonique:save:v4";
+/** Clé propre à la refonte « Mesures » : les parties du jeu d'avant gardent la leur, intacte. */
+const KEY = "usine-harmonique:save:mesures";
 
 /** Une sauvegarde refusée (illisible ou d'une autre version) y est mise de côté, sans jamais en écraser une plus ancienne. */
-const ARCHIVE_KEY = "usine-harmonique:save:v4:archive";
+const ARCHIVE_KEY = "usine-harmonique:save:mesures:archive";
 
 /**
  * Accès au localStorage pour la sauvegarde. Le stockage peut être indisponible

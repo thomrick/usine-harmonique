@@ -30,7 +30,7 @@ export function planFeed(ctx: MoveContext, to: Vec2, exit: Direction, probe: Ite
   const target = world.machines[index] ?? null;
 
   if (target?.kind === "collector") {
-    return receiverAccepts(target, probe) ? (token) => receive(world, target, token, events) : null;
+    return receiverAccepts(world, probe) ? (token) => receive(world, to, token, events) : null;
   }
   if (target?.kind === "printer") return planPrinterFeed(ctx, target, to, exit, probe);
   if (target?.kind === "merger") {

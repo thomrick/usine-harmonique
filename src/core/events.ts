@@ -22,15 +22,15 @@ export type GameEvent =
       readonly side: SplitSide;
       readonly token: ItemToken;
     }
-  /** Le Récepteur (x, y) absorbe `token` : une Note, jouée aussitôt, ou une Mesure, jouée dès que possible. */
+  /** Le Récepteur absorbe par son entrée (x, y) `token` : une Note, jouée aussitôt, ou une Mesure, jouée dès que possible. */
   | { readonly type: "COLLECT"; readonly x: number; readonly y: number; readonly token: ItemToken }
-  /** Le Récepteur (x, y) joue `token` : une Note reçue, ou celle de la case en cours de sa Mesure. */
+  /** Le Récepteur joue `token` : une Note reçue, ou celle de la case en cours de sa Mesure ; (x, y) : son entrée. */
   | { readonly type: "PLAY"; readonly x: number; readonly y: number; readonly token: MusicNoteToken }
-  /** Le Récepteur (x, y) commence la lecture de la Mesure `token`. */
+  /** Le Récepteur commence la lecture de la Mesure `token`, reçue par son entrée (x, y). */
   | { readonly type: "BAR_START"; readonly x: number; readonly y: number; readonly token: BarToken }
-  /** Le Récepteur (x, y) a fini sa Mesure (la suivante, s'il y en a une, commence au même tick). */
-  | { readonly type: "BAR_END"; readonly x: number; readonly y: number }
-  /** La Note `token` rejoint la pile de l'emplacement en (x, y), case d'un Imprimeur. */
+  /** Le Récepteur a fini sa Mesure (la suivante, s'il y en a une, commence au même tick). */
+  | { readonly type: "BAR_END" }
+  /** La Note `token` occupe l'emplacement en (x, y), case d'un Imprimeur. */
   | { readonly type: "STOCK"; readonly x: number; readonly y: number; readonly token: MusicNoteToken }
   /** L'Imprimeur (x, y) imprime ses Notes disponibles ; `token` = la Mesure imprimée (même id qu'à son entrée). */
   | { readonly type: "PRINT"; readonly x: number; readonly y: number; readonly token: BarToken }

@@ -1,51 +1,53 @@
 import { Graphics } from "pixi.js";
-import { BAR_SLOTS, machineAt, SLOT_TICKS, type BarToken, type GameEvent, type World } from "../core";
-import { cellCenter, type Layout } from "./layout";
+import { BAR_SLOTS, SLOT_TICKS, type BarToken, type GameEvent, type HubSpec } from "../core";
+import type { Layout } from "./layout";
 import { COLORS } from "./palette";
 import { drawBar } from "./shapes";
 
-interface Playback {
-  readonly x: number;
-  readonly y: number;
-  readonly bar: BarToken;
-  elapsed: number;
-}
-
 /**
- * Mesures en cours de jeu : posées sur leur Récepteur, avec un curseur sur la case jouée et un point
- * par Mesure en attente. Suit les événements, au temps audible.
+ * Lecture du Récepteur, au centre du bloc : la Mesure en cours de jeu, avec un curseur sur la case jouée,
+ * et au-dessous, en petit, les Mesures en attente dans l'ordre. Suit les événements, au temps audible.
  */
 export class ReceiverView {
   readonly view = new Graphics();
-  private readonly playing = new Map<string, Playback>();
+  private playing: BarToken | null = null;
+  private elapsed = 0;
+  private waiting: BarToken[] = [];
 
   constructor(
-    private readonly world: World,
+    private readonly hub: HubSpec,
     private readonly layout: Layout,
   ) {}
 
-  /** Événements d'un tick, puis nouveau dessin. */
+  /** Événements d'un tick, puis nouveau dessin s'il y a quelque chose à montrer. */
   handle(events: readonly GameEvent[]): void {
-    if (this.playing.size === 0 && !events.some((e) => e.type === "BAR_START")) return;
-    for (const playback of this.playing.values()) playback.elapsed += 1;
+    const wasEmpty = !this.playing && this.waiting.length === 0;
+    this.elapsed += 1;
     for (const event of events) {
-      if (event.type === "BAR_END") this.playing.delete(`${event.x}:${event.y}`);
-      if (event.type === "BAR_START") this.playing.set(`${event.x}:${event.y}`, { x: event.x, y: event.y, bar: event.token, elapsed: 0 });
+      if (event.type === "COLLECT" && "slots" in event.token) this.waiting.push(event.token);
+      if (event.type === "BAR_END") this.playing = null;
+      if (event.type === "BAR_START") {
+        this.playing = event.token;
+        this.elapsed = 0;
+        this.waiting = this.waiting.filter((bar) => bar.id !== event.token.id);
+      }
     }
-    this.view.clear();
-    for (const playback of this.playing.values()) this.draw(playback);
+    if (wasEmpty && !this.playing) return;
+    this.draw();
   }
 
-  private draw({ x, y, bar, elapsed }: Playback): void {
+  private draw(): void {
     const { cell } = this.layout;
-    const c = cellCenter(this.layout, x, y);
-    const width = cell * 0.9;
-    drawBar(this.view, bar.slots, c.x, c.y, width, cell * 0.42);
-    const slot = Math.min(BAR_SLOTS - 1, Math.floor(elapsed / SLOT_TICKS));
-    const cursor = c.x - width / 2 + ((slot + 0.5) * width) / BAR_SLOTS;
-    this.view.rect(cursor - 1.5, c.y - cell * 0.32, 3, cell * 0.64).fill(COLORS.cursor);
-    const collector = machineAt(this.world, x, y);
-    const waiting = collector?.kind === "collector" ? collector.queue.length : 0;
-    for (let i = 0; i < waiting; i++) this.view.circle(c.x + (i - (waiting - 1) / 2) * cell * 0.16, c.y + cell * 0.4, cell * 0.05).fill(COLORS.bar);
+    const cx = (this.hub.x + this.hub.size / 2) * cell;
+    const cy = (this.hub.y + this.hub.size / 2) * cell;
+    const g = this.view.clear();
+    if (this.playing) {
+      const [width, y] = [cell * 5, cy + cell * 0.9];
+      drawBar(g, this.playing.slots, cx, y, width, cell * 1.1);
+      const slot = Math.min(BAR_SLOTS - 1, Math.floor(this.elapsed / SLOT_TICKS));
+      const cursor = cx - width / 2 + ((slot + 0.5) * width) / BAR_SLOTS;
+      g.rect(cursor - 2, y - cell * 0.8, 4, cell * 1.6).fill(COLORS.cursor);
+    }
+    this.waiting.forEach((bar, i) => drawBar(g, bar.slots, cx + (i - (this.waiting.length - 1) / 2) * cell * 1.4, cy + cell * 2.3, cell * 1.1, cell * 0.4));
   }
 }

@@ -5,8 +5,8 @@ import { C_MAJOR_PENTATONIC } from "./scales";
 
 export const WORLD_SIZE = 200;
 
-/** Bloc central de 8 × 8 au milieu de la carte, 6 Récepteurs par côté. */
-export const WORLD_HUB: HubSpec = { x: 96, y: 96, size: 8, openSlotsPerSide: 6 };
+/** Bloc central de 7 × 7 au milieu de la carte. */
+export const WORLD_HUB: HubSpec = { x: 97, y: 97, size: 7 };
 
 /** Réglages de la répartition des gisements (distances en cases, de centre à centre). */
 const LAYOUT = {
@@ -43,7 +43,7 @@ function createDeposit(random: Random, x: number, y: number, shape: Resource): D
  */
 export function generateDeposits(seed: number): readonly DepositSpec[] {
   const random = createRandom(seed);
-  const center = WORLD_HUB.x + WORLD_HUB.size / 2;
+  const center = WORLD_HUB.x + (WORLD_HUB.size - 1) / 2;
   const deposits: DepositSpec[] = [];
   const angle = random.next() * 2 * Math.PI;
   const turn = (0.35 + 0.3 * random.next()) * 2 * Math.PI;

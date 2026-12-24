@@ -11,7 +11,7 @@ const at = ({ x, y }: FailParams): string => `(${x}, ${y})`;
 const machines: Readonly<Record<MachineKind, string>> = {
   source: "Source",
   belt: "Tapis",
-  collector: "Récepteur",
+  collector: "Entrée du Récepteur",
   transposer: "Transpositeur",
   splitter: "Diviseur",
   merger: "Fusionneur",
@@ -33,18 +33,21 @@ const pitches: Readonly<Record<string, string>> = { C: "Do", D: "Ré", E: "Mi", 
 const levels: Readonly<Record<string, LevelText>> = {
   "notes-charleston": {
     name: "Le Charleston",
-    hint: "Pose une Source sur un gisement de triangles et relie-la par des tapis à un Récepteur du bloc central. Chaque Note est jouée à l'instant où elle arrive.",
+    hint: "Pose une Source sur un gisement de triangles et relie-la par des tapis à l'une des 4 entrées du bloc central. Chaque Note est jouée à l'instant où elle arrive.",
   },
   "mesures-charleston": {
     name: "La Mesure",
-    hint: "Une Mesure est une bande de 8 cases. Extrais-en d'un gisement de Mesures et fais-les entrer par l'arrière d'un Imprimeur ; amène des triangles sur ses longs côtés, aux emplacements 1, 3, 5 et 7 (R tourne la machine avant de la poser). Chaque Mesure reçue imprime les Notes en regard, puis le Récepteur la joue en entier.",
+    hint: "Une Mesure est une bande de 8 cases. Extrais-en d'un gisement de Mesures et fais-les entrer par l'arrière d'un Imprimeur ; amène des triangles sur ses longs côtés, aux emplacements 1, 3, 5 et 7 (R tourne la machine avant de la poser). Chaque Mesure reçue imprime les Notes en regard, puis le bloc central la joue en entier.",
+  },
+  "croches-charleston": {
+    name: "Croches",
+    hint: "Remplis la Mesure : un triangle dans chacun des 8 emplacements de l'Imprimeur. Ses deux longs côtés acceptent les Notes, et une Mesure déjà imprimée peut traverser un second Imprimeur pour être complétée.",
   },
 };
 
 const errors: Readonly<Record<FailReason, (params: FailParams) => string>> = {
   "hub-reserved": () => "Le bloc central est réservé",
-  "collector-fixed": () => "Les Récepteurs sont attachés au bloc central",
-  "collector-slot-locked": () => "Emplacement de Récepteur verrouillé",
+  "collector-fixed": () => "Les entrées du Récepteur sont fixes",
   "source-needs-deposit": () => "Une Source se pose sur un gisement",
   "out-of-grid": (p) => `Case ${at(p)} hors de la grille`,
   "machine-unavailable": ({ kind }) => `${kind ? machines[kind] : "Machine"} indisponible dans ce niveau`,

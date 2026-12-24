@@ -25,13 +25,10 @@ export const BAR_TICKS = BAR_SLOTS * SLOT_TICKS;
 /** Une Source de Notes émet toutes les `SOURCE_INTERVAL` ticks (une noire). */
 export const SOURCE_INTERVAL = 4;
 
-/** Rythme d'extraction, fixe : une Note par temps, ou une Mesure par mesure (de quoi occuper un Récepteur). */
+/** Rythme d'extraction, fixe : une Note par temps, ou une Mesure par mesure (de quoi occuper le Récepteur). */
 export const sourceInterval = (resource: Resource): number => (resource === "bar" ? BAR_TICKS : SOURCE_INTERVAL);
 
-/** Notes empilées au plus dans un emplacement de l'Imprimeur ; au-delà, elles attendent sur le tapis. */
-export const PRINTER_STACK_MAX = 8;
-
-/** Mesures en attente au plus dans un Récepteur, en plus de celle qu'il joue ; au-delà, elles attendent sur le tapis. */
+/** Mesures en attente au plus dans le Récepteur, en plus de celle qu'il joue ; au-delà, elles attendent sur le tapis. */
 export const RECEIVER_QUEUE_MAX = 4;
 
 /** Nombre de passages d'un Boucleur quand la carte ne le précise pas (docs/04 §Boucleur). */

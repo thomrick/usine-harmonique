@@ -328,3 +328,6 @@ Le Diviseur et le Boucleur traitent un Accord comme une particule ordinaire.
 | 70 | Une lecture par Récepteur, ou une seule pour tout le bloc ? | Une par Récepteur : des voix peuvent se superposer. |
 | 71 | Gisements trop rangés. | Carte 200 × 200, répartition au hasard selon une graine ; triangles et Mesures garantis près du bloc. |
 | 72 | Losanges et hexagones. | Plus de gisement : une future machine changera l'instrument percussif des triangles. |
+| 73 | Plusieurs Récepteurs superposaient leurs Mesures (n° 70). | **Un seul Récepteur**, le bloc central (7 × 7), avec 4 entrées, une par côté. File commune ; à égalité : gauche, haut, droite, bas. |
+| 74 | Limite des piles de l'Imprimeur (n° 69). | **Une Note par emplacement** et une Mesure dans la machine ; le reste attend sur les tapis. |
+| 75 | Obtenir le charleston en croches du thème. | Niveau 3 : les 8 cases remplies. Le Diviseur attendra un prochain niveau, pour factoriser l'usine. |

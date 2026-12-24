@@ -1,28 +1,23 @@
 import { describe, expect, it } from "vitest";
-import { hubSlotAt, hubSlots, isHubCell, isSlotOpen, type HubSpec } from "../../src/core";
+import { hubEntries, hubEntryAt, isHubCell, type HubSpec } from "../../src/core";
 
-const HUB: HubSpec = { x: 46, y: 46, size: 8, openSlotsPerSide: 4 };
+const HUB: HubSpec = { x: 10, y: 20, size: 7 };
 
 describe("Bloc central", () => {
-  it("occupe un carré de 8 × 8 cases", () => {
-    expect(isHubCell(HUB, 46, 46)).toBe(true);
-    expect(isHubCell(HUB, 53, 53)).toBe(true);
-    expect(isHubCell(HUB, 54, 50)).toBe(false);
+  it("occupe un carré de 7 × 7 cases", () => {
+    expect(isHubCell(HUB, 10, 20)).toBe(true);
+    expect(isHubCell(HUB, 16, 26)).toBe(true);
+    expect(isHubCell(HUB, 17, 23)).toBe(false);
   });
 
-  it("offre 8 emplacements par côté, collés au bloc", () => {
-    expect(hubSlots(HUB)).toHaveLength(32);
-    expect(hubSlotAt(HUB, 46, 45)).toEqual({ side: "UP", index: 0 });
-    expect(hubSlotAt(HUB, 53, 54)).toEqual({ side: "DOWN", index: 7 });
-    expect(hubSlotAt(HUB, 45, 50)).toEqual({ side: "LEFT", index: 4 });
-    expect(hubSlotAt(HUB, 54, 46)).toEqual({ side: "RIGHT", index: 0 });
-    expect(hubSlotAt(HUB, 45, 45)).toBeNull();
-    expect(hubSlotAt(HUB, 50, 50)).toBeNull();
-  });
-
-  it("n'ouvre au départ que les 4 emplacements centraux de chaque côté", () => {
-    const open = [0, 1, 2, 3, 4, 5, 6, 7].filter((index) => isSlotOpen(HUB, 4, { side: "UP", index }));
-    expect(open).toEqual([2, 3, 4, 5]);
-    expect([0, 1, 2, 3, 4, 5, 6, 7].every((index) => isSlotOpen(HUB, 8, { side: "LEFT", index }))).toBe(true);
+  it("a une entrée au milieu de chaque côté, par priorité : gauche, haut, droite, bas", () => {
+    expect(hubEntries(HUB)).toEqual([
+      { side: "LEFT", x: 9, y: 23 },
+      { side: "UP", x: 13, y: 19 },
+      { side: "RIGHT", x: 17, y: 23 },
+      { side: "DOWN", x: 13, y: 27 },
+    ]);
+    expect(hubEntryAt(HUB, 13, 19)?.side).toBe("UP");
+    expect(hubEntryAt(HUB, 12, 19)).toBeNull();
   });
 });

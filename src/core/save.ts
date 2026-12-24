@@ -4,14 +4,14 @@ import { DIRECTIONS, type Direction } from "./grid";
 import type { PlaceableKind } from "./machines";
 import { isSeed } from "./random";
 import { fail, ok, type Result } from "./result";
-import { attachCollectors, eachMachine, occupy, type World } from "./world";
+import { eachMachine, occupy, type World } from "./world";
 
 /**
  * Version du format : à incrémenter si la structure change.
- * v4 : carte de 200 × 200 cases tirée d'une graine, Mesures et Imprimeurs ; les sauvegardes v1 à v3,
- * faites sur les anciennes cartes, ne sont plus reprises.
+ * v5 : carte de 200 × 200 cases tirée d'une graine, bloc central à 4 entrées ; les sauvegardes plus
+ * anciennes, faites sur d'autres cartes, ne sont plus reprises.
  */
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 
 export interface SavedMachine {
   readonly kind: PlaceableKind;
@@ -23,9 +23,8 @@ export interface SavedMachine {
 /**
  * Sauvegarde d'une partie, au format JSON. On garde la carte (sa graine) et ce que le joueur a construit
  * et gagné : machines posées, niveaux terminés et niveau en cours (par id, pour survivre aux changements
- * de la liste), progression, emplacements ouverts. Les particules (en circulation, empilées dans les
- * Imprimeurs, en attente dans les Récepteurs) ne sont pas gardées : l'usine les régénère en quelques
- * temps. Les Récepteurs se déduisent des emplacements ouverts.
+ * de la liste), progression. Les particules (en circulation, dans les Imprimeurs, en attente dans le
+ * Récepteur) ne sont pas gardées : l'usine les régénère en quelques temps.
  */
 export interface SaveData {
   readonly version: typeof SAVE_VERSION;
@@ -37,7 +36,6 @@ export interface SaveData {
   readonly levelId: string | null;
   /** Livraisons comptées pour chaque part du niveau `levelId`. */
   readonly counts: readonly number[];
-  readonly openSlotsPerSide: number;
   readonly machines: readonly SavedMachine[];
 }
 
@@ -54,7 +52,6 @@ export function serializeWorld(world: World): SaveData {
     completed: world.levels.slice(0, world.levelIndex).map((level) => level.id),
     levelId: world.levels[world.levelIndex]?.id ?? null,
     counts: [...world.counts],
-    openSlotsPerSide: world.openSlotsPerSide,
     machines,
   };
 }
@@ -79,7 +76,7 @@ export interface RestoreReport {
 export function restoreWorld(world: World, data: unknown): Result<RestoreReport> {
   const save = parseSave(data);
   if (!save.ok) return save;
-  const { seed, completed, levelId, counts, openSlotsPerSide, machines } = save.value;
+  const { seed, completed, levelId, counts, machines } = save.value;
   if (seed !== world.seed) return fail("save-invalid", { detail: "seed" });
 
   // Premier niveau non terminé, dans l'ordre de la liste actuelle ; sa progression n'est
@@ -90,10 +87,6 @@ export function restoreWorld(world: World, data: unknown): Result<RestoreReport>
   const level = world.levels[world.levelIndex] ?? null;
   world.counts = restoredCounts(level, level?.id === levelId ? counts : []);
   world.progress = world.counts.reduce((sum, n) => sum + n, 0);
-  if (world.hub) {
-    world.openSlotsPerSide = Math.min(world.hub.size, Math.max(world.openSlotsPerSide, openSlotsPerSide));
-    attachCollectors(world);
-  }
 
   let placed = 0;
   for (const { kind, x, y, dir } of machines) {
@@ -126,13 +119,12 @@ function parseMachine(value: unknown): SavedMachine | null {
 /** Vérifie la structure d'une sauvegarde lue depuis le stockage. */
 export function parseSave(data: unknown): Result<SaveData> {
   if (!isRecord(data)) return fail("save-unreadable");
-  if (data.version === 1 || data.version === 2 || data.version === 3) return fail("save-old-map");
+  if ([1, 2, 3, 4].some((v) => v === data.version)) return fail("save-old-map");
   if (data.version !== SAVE_VERSION) return fail("save-version", { detail: String(data.version) });
-  const { seed, levelId, counts, openSlotsPerSide, machines, completed } = data;
+  const { seed, levelId, counts, machines, completed } = data;
   if (!isSeed(seed)) return fail("save-invalid", { detail: "seed" });
   if (levelId !== null && typeof levelId !== "string") return fail("save-invalid", { detail: "levelId" });
   if (!Array.isArray(completed) || !completed.every((id) => typeof id === "string")) return fail("save-invalid", { detail: "completed" });
-  if (!isCount(openSlotsPerSide)) return fail("save-invalid", { detail: "openSlotsPerSide" });
   if (!Array.isArray(counts) || !counts.every(isCount)) return fail("save-invalid", { detail: "counts" });
   if (!Array.isArray(machines)) return fail("save-invalid", { detail: "machines" });
   const parsed = machines.map(parseMachine);
@@ -143,7 +135,6 @@ export function parseSave(data: unknown): Result<SaveData> {
     completed,
     levelId,
     counts,
-    openSlotsPerSide,
     machines: parsed.filter((m): m is SavedMachine => m !== null),
   });
 }

@@ -91,7 +91,7 @@ export class PlacementController {
     if (!existing) {
       this.report(this.actions.place(tool, cell.x, cell.y, dir));
     } else if (existing.kind === tool) {
-      // Le Collecteur n'a pas d'orientation : recliquer dessus ne fait rien.
+      // L'entrée du Récepteur n'a pas d'orientation : recliquer dessus ne fait rien.
       if (existing.dir !== undefined) this.report(this.actions.rotate(cell.x, cell.y));
     } else if (existing.dir !== undefined && tool !== "printer" && existing.kind !== "printer") {
       // Un Imprimeur, grand et plein de Notes, ne se remplace pas d'un clic : case occupée.

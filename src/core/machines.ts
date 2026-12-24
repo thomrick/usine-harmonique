@@ -1,15 +1,15 @@
 import { opposite, rotateClockwise, rotateCounterClockwise, type Direction } from "./grid";
 import { isChord } from "./notes";
 import type { PrinterMachine } from "./printer";
-import { isBar, type BarToken, type ItemToken, type MusicNoteToken, type Octave, type Resource } from "./types";
+import { isBar, type ItemToken, type MusicNoteToken, type Octave, type Resource } from "./types";
 
 /** Machines porteuses : elles transportent ou transforment une particule. */
 export type CarrierKind = "belt" | "transposer" | "splitter" | "merger" | "looper";
 
-/** Machines que le joueur peut poser et supprimer (les Récepteurs sont attachés au bloc central). */
+/** Machines que le joueur peut poser et supprimer (les entrées du Récepteur sont attachées au bloc central). */
 export type PlaceableKind = "source" | "printer" | CarrierKind;
 
-/** Toutes les machines, Récepteurs compris. */
+/** Toutes les machines, entrées du Récepteur comprises. */
 export type MachineKind = PlaceableKind | "collector";
 
 /** Côté d'une machine, relatif à son orientation (sorties du Diviseur, entrées du Fusionneur). */
@@ -93,25 +93,15 @@ export interface LooperMachine {
   dir: Direction;
 }
 
-/** Lecture d'une Mesure par un Récepteur, commencée au tick `startedAt`. */
-export interface BarPlayback {
-  readonly bar: BarToken;
-  readonly startedAt: number;
-}
-
 /**
- * Récepteur : accroché au bloc central, il absorbe Notes et Mesures. Une Note est jouée dès sa réception ;
- * une Mesure aussi, au tempo de l'usine, ou à la suite de celles déjà reçues (voir resolve/receiver.ts).
+ * Entrée du Récepteur, attachée au bloc central. Elle n'a pas d'état : le Récepteur est unique, partagé
+ * par ses 4 entrées (`World.receiver`, resolve/receiver.ts).
  */
 export interface CollectorMachine {
   readonly kind: "collector";
   readonly x: number;
   readonly y: number;
-  playing: BarPlayback | null;
-  readonly queue: BarToken[];
 }
-
-export const createCollector = (x: number, y: number): CollectorMachine => ({ kind: "collector", x, y, playing: null, queue: [] });
 
 export type Machine =
   | SourceMachine

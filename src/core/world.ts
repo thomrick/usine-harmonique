@@ -3,10 +3,10 @@ import type { DepositSpec, Disc, HubSpec, MapDefinition, SourceSpec } from "./co
 import type { ScaleDefinition } from "./config/scales";
 import { DEFAULT_LOOP_CYCLES, sourceInterval } from "./config/timing";
 import { cellIndex, inBounds, type Direction, type GridSize, type Vec2 } from "./grid";
-import { hubSlotAt, hubSlots, isHubCell, isSlotOpen } from "./hub";
-import { clearMerger, createCollector, type Machine, type MachineKind, type SourceMachine } from "./machines";
+import { hubEntries, hubEntryAt, isHubCell } from "./hub";
+import { clearMerger, type Machine, type MachineKind, type SourceMachine } from "./machines";
 import { printerCells } from "./printer";
-import type { ItemToken, Octave, Resource } from "./types";
+import type { BarToken, ItemToken, Octave, Resource } from "./types";
 
 /** Particule posée sur une machine porteuse (tapis ou transpositeur). */
 export interface ItemSlot {
@@ -24,6 +24,17 @@ export interface Deposit {
   readonly octaveOffset: Octave;
 }
 
+/** Mesure reçue par l'entrée (x, y). */
+export interface QueuedBar extends Vec2 {
+  readonly bar: BarToken;
+}
+
+/** Récepteur, unique : la Mesure en cours de jeu, commencée au tick `startedAt`, et celles qui attendent. */
+export interface ReceiverState {
+  playing: (QueuedBar & { readonly startedAt: number }) | null;
+  readonly queue: QueuedBar[];
+}
+
 /**
  * Monde persistant : la carte, les machines posées et la progression des niveaux.
  * Changer de niveau ne recrée pas le monde.
@@ -33,8 +44,9 @@ export interface World extends GridSize {
   /** Graine de la carte (0 : carte écrite à la main). */
   readonly seed: number;
   readonly hub: HubSpec | null;
-  /** Emplacements de Collecteur ouverts par côté du bloc central. */
-  openSlotsPerSide: number;
+  /** Entrées du Récepteur, par ordre de priorité (voir `hubEntries`). */
+  readonly entries: readonly Vec2[];
+  readonly receiver: ReceiverState;
   /** Gisement de chaque case (null : pas de gisement). */
   readonly deposits: readonly (Deposit | null)[];
   /** Passages d'une particule dans un Boucleur avant sa sortie définitive. */
@@ -62,7 +74,8 @@ export function createWorld(map: MapDefinition, levels: readonly LevelDefinition
     scale: map.scale,
     seed: map.seed ?? 0,
     hub: map.hub ?? null,
-    openSlotsPerSide: map.hub?.openSlotsPerSide ?? 0,
+    entries: [...(map.hub ? hubEntries(map.hub) : []), ...(map.collectors ?? [])],
+    receiver: { playing: null, queue: [] },
     deposits: paintDeposits(map, map.deposits),
     loopCycles: map.loopCycles ?? DEFAULT_LOOP_CYCLES,
     levels,
@@ -75,21 +88,11 @@ export function createWorld(map: MapDefinition, levels: readonly LevelDefinition
     version: 0,
   };
   for (const s of map.sources ?? []) putMachine(world, createSource(s));
-  for (const c of map.collectors ?? []) putMachine(world, createCollector(c.x, c.y));
-  attachCollectors(world);
+  for (const { x, y } of world.entries) putMachine(world, { kind: "collector", x, y });
   return world;
 }
 
-/** Attache un Collecteur à chaque emplacement ouvert du bloc central qui n'en a pas encore. */
-export function attachCollectors(world: World): void {
-  const { hub } = world;
-  if (!hub) return;
-  for (const { x, y, slot } of hubSlots(hub)) {
-    if (isSlotOpen(hub, world.openSlotsPerSide, slot) && !machineAt(world, x, y)) putMachine(world, createCollector(x, y));
-  }
-}
-
-/** Cases des gisements ; ils s'arrêtent au bord du bloc central et de ses emplacements. */
+/** Cases des gisements ; ils s'arrêtent au bord du bloc central et de ses entrées. */
 function paintDeposits(map: MapDefinition, deposits: readonly DepositSpec[]): (Deposit | null)[] {
   const cells = new Array<Deposit | null>(map.width * map.height).fill(null);
   for (const d of deposits) {
@@ -104,7 +107,7 @@ function paintDisc(map: MapDefinition, cells: (Deposit | null)[], disc: Disc, no
   for (let y = disc.y - r; y <= disc.y + r; y++) {
     for (let x = disc.x - r; x <= disc.x + r; x++) {
       const inDisc = (x - disc.x) ** 2 + (y - disc.y) ** 2 <= disc.radius * (disc.radius + 1);
-      const nearHub = map.hub && (isHubCell(map.hub, x, y) || hubSlotAt(map.hub, x, y));
+      const nearHub = map.hub && (isHubCell(map.hub, x, y) || hubEntryAt(map.hub, x, y));
       if (inDisc && !nearHub && inBounds(map, x, y)) cells[cellIndex(map, x, y)] = note;
     }
   }
@@ -192,15 +195,13 @@ export const availableTools = (world: World) =>
  */
 export function resetRun(world: World): void {
   world.items.fill(null);
+  world.receiver.playing = null;
+  world.receiver.queue.length = 0;
   world.nextTokenId = 0;
   for (const machine of eachMachine(world)) {
     if (machine.kind === "source") machine.held = null;
     if (machine.kind === "splitter") machine.nextSide = "LEFT";
     if (machine.kind === "merger") clearMerger(machine);
-    if (machine.kind === "printer") for (const stock of machine.stocks) stock.length = 0;
-    if (machine.kind === "collector") {
-      machine.playing = null;
-      machine.queue.length = 0;
-    }
+    if (machine.kind === "printer") machine.notes.fill(null);
   }
 }

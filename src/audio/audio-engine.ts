@@ -7,7 +7,7 @@ const NOTE_TICKS = 2;
 /**
  * Sonorise les événements de la simulation au temps audio exact, sans jamais modifier l'état du jeu
  * (docs/03-audio-engine.md), avec les instruments du thème.
- * Seuls les Récepteurs jouent (PLAY) : une Note dès sa réception, ou les Notes d'une Mesure à leur tour,
+ * Seul le Récepteur joue (PLAY) : une Note dès sa réception, ou les Notes d'une Mesure à leur tour,
  * avec la voix de leur forme. C'est l'usine, et elle seule, qui joue la musique.
  */
 export class AudioEngine {

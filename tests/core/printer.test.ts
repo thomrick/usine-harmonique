@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isBar, machineAt, PRINTER_STACK_MAX, Simulation, type ItemToken, type SourceSpec } from "../../src/core";
+import { isBar, machineAt, Simulation, type ItemToken, type SourceSpec } from "../../src/core";
 import { makeSetup, mustPlace, ofType, placeRow, run } from "./helpers";
 
 /** Formes imprimées sur une Mesure, case par case (« . » : silence). */
@@ -45,24 +45,26 @@ describe("Imprimeur", () => {
     expect(prints.map((e) => printed(e.token))).toEqual(["........"]);
   });
 
-  it("empile les Notes d'un même emplacement, une par Mesure, dans l'ordre d'arrivée", () => {
-    const sim = printerSim([NOTE(2, "triangle", 4)]);
-    run(sim, 16);
-    const printer = machineAt(sim.world, 2, 2);
-    // 4 Notes reçues (ticks 0, 4, 8, 12), une imprimée au tick 1.
-    expect(printer?.kind === "printer" && printer.stocks.map((s) => s.length)).toEqual([3, 0, 0, 0, 0, 0, 0, 0]);
-    expect(printer?.kind === "printer" && printer.stocks[0]?.map((n) => n.id)).toEqual(["n2", "n3", "n4"]);
-    const [next] = ofType(run(sim, 2).flat(), "PRINT");
-    expect(next && isBar(next.token) && next.token.slots[0]?.id).toBe("n2");
-  });
-
-  it("refuse une Note de plus quand la pile est pleine, puis reprend après une impression", () => {
-    const sim = printerSim([NOTE(2, "triangle", 1)], { interval: 32 });
-    const ticks = run(sim, 35);
-    const printer = machineAt(sim.world, 2, 2);
-    expect(printer?.kind === "printer" && printer.stocks[0]?.length).toBe(PRINTER_STACK_MAX);
-    expect(ofType(ticks[20] ?? [], "BLOCKED").map((e) => [e.x, e.y])).toContainEqual([2, 1]);
-    expect(ofType(ticks[33] ?? [], "STOCK")).toHaveLength(1);
+  it("garde une seule Note par emplacement ; les suivantes attendent sur le tapis, dans l'ordre", () => {
+    const sim = new Simulation(
+      makeSetup({ width: 14, height: 6, sources: [{ x: 0, y: 3, dir: "RIGHT", shape: "bar" }, { x: 2, y: 0, dir: "DOWN", shape: "triangle" }] }),
+    );
+    mustPlace(sim, "belt", 1, 3);
+    mustPlace(sim, "printer", 2, 3);
+    placeRow(sim, "belt", 10, 13, 3);
+    mustPlace(sim, "belt", 2, 1, "DOWN");
+    mustPlace(sim, "belt", 2, 2, "DOWN");
+    const ticks = run(sim, 17);
+    // La Mesure du tick 1 est passée avant la première Note (tick 2) : une Note est prête, deux attendent.
+    const printer = machineAt(sim.world, 2, 3);
+    expect(printer?.kind === "printer" && printer.notes.map((n) => n !== null)).toEqual([true, ...Array(7).fill(false)]);
+    expect(ofType(ticks.flat(), "STOCK")).toHaveLength(1);
+    expect(sim.world.items.filter((slot) => slot && !isBar(slot.token))).toHaveLength(2);
+    const [first] = ofType(ticks.flat(), "STOCK");
+    const after = run(sim, 2);
+    const [print] = ofType(after.flat(), "PRINT");
+    expect(print && isBar(print.token) && print.token.slots[0]?.id).toBe(first?.token.id);
+    expect(ofType(after.flat(), "STOCK")).toHaveLength(1);
   });
 
   it("reçoit les Notes par ses deux longs côtés, et refuse une Note par l'arrière ou une Mesure par le côté", () => {
@@ -90,8 +92,9 @@ describe("Imprimeur", () => {
     const sim = printerSim([], { interval: 1 });
     const spawned = ofType(run(sim, 40).flat(), "SPAWN").length;
     expect(sim.world.items.filter((slot) => slot !== null)).toHaveLength(spawned);
-    // 4 tapis de sortie, l'avant et l'arrière de l'Imprimeur, le tapis d'entrée.
-    expect(spawned).toBe(7);
+    // 4 tapis de sortie, une seule Mesure dans l'Imprimeur, une autre sur le tapis d'entrée.
+    expect(spawned).toBe(6);
+    expect([1, 2, 9].map((x) => sim.world.items[2 * 14 + x] !== null)).toEqual([true, false, true]);
   });
 });
 

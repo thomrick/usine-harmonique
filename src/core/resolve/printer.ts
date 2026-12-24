@@ -1,4 +1,3 @@
-import { PRINTER_STACK_MAX } from "../config/timing";
 import { cellAt, cellIndex, type Direction, type Vec2 } from "../grid";
 import { printBar, printerAccepts, printerFront, printerSlotAt, type PrinterMachine } from "../printer";
 import { isBar, type ItemToken } from "../types";
@@ -7,25 +6,27 @@ import { planDelivery, type Delivery, type MoveContext } from "./deliver";
 
 /**
  * Prépare l'entrée de `probe` dans la case `to` de l'Imprimeur, ou null si elle n'y a pas sa place.
- * - Une Note rejoint la pile de l'emplacement (STOCK), en attendant la prochaine Mesure.
- * - Une Mesure est imprimée dès sa réception avec les Notes disponibles (PRINT).
+ * - Une Note occupe l'emplacement (STOCK), s'il est vide, en attendant la prochaine Mesure.
+ * - Une Mesure est imprimée dès sa réception avec les Notes disponibles (PRINT) ; une seule à la fois dans la
+ *   machine : si la précédente n'a pas pu sortir, elle attend sur le tapis.
  */
 export function planPrinterFeed(ctx: MoveContext, printer: PrinterMachine, to: Vec2, exit: Direction, probe: ItemToken): Delivery | null {
   const { world, tick, events } = ctx;
   const slot = printerSlotAt(printer, to.x, to.y);
   if (!printerAccepts(printer, slot, exit, probe)) return null;
-  const stock = printer.stocks[slot];
   if (!isBar(probe)) {
-    if (!stock || stock.length >= PRINTER_STACK_MAX) return null;
+    if (printer.notes[slot]) return null;
     return (token) => {
       if (isBar(token)) return;
-      stock.push(token);
+      printer.notes[slot] = token;
       events.push({ type: "STOCK", x: to.x, y: to.y, token });
     };
   }
   const index = cellIndex(world, to.x, to.y);
-  if (world.items[index]) ctx.resolve(index);
-  if (world.items[index]) return null;
+  const front = printerFront(printer);
+  const inside = [cellIndex(world, front.x, front.y), index];
+  for (const cell of inside) if (world.items[cell]) ctx.resolve(cell);
+  if (inside.some((cell) => world.items[cell])) return null;
   return (token) => {
     if (!isBar(token)) return;
     const printed = printBar(printer, token);
@@ -48,14 +49,11 @@ export function resolvePrinter(ctx: MoveContext, index: number, printer: Printer
       world.items[index] = null;
       return delivery(token);
     }
-  } else {
-    if (world.items[frontIndex]) ctx.resolve(frontIndex);
-    if (!world.items[frontIndex]) {
-      world.items[index] = null;
-      world.items[frontIndex] = { token, enteredAt: tick, transposedAt: null };
-      events.push({ type: "MOVE", fromX: from.x, fromY: from.y, toX: front.x, toY: front.y, token });
-      return;
-    }
+  } else if (!world.items[frontIndex]) {
+    world.items[index] = null;
+    world.items[frontIndex] = { token, enteredAt: tick, transposedAt: null };
+    events.push({ type: "MOVE", fromX: from.x, fromY: from.y, toX: front.x, toY: front.y, token });
+    return;
   }
   events.push({ type: "BLOCKED", x: from.x, y: from.y, token });
 }

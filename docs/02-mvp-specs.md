@@ -1,14 +1,14 @@
 # Spécifications — L'Usine Harmonique
 
-> Refonte « Mesures » (décembre 2026) : ce document décrit le jeu actuel, arrêté au Niveau 2. Les raisons sont dans le [Journal des décisions](./04-levels-progression.md#journal-des-décisions), n° 66 et suivants.
+> Refonte « Mesures » (décembre 2026) : ce document décrit le jeu actuel, arrêté au Niveau 3. Les raisons sont dans le [Journal des décisions](./04-levels-progression.md#journal-des-décisions), n° 66 et suivants.
 
 ## 1. Le Monde
 
-- **Grille de 200 × 200 cases**, persistante d'un niveau à l'autre, avec le **bloc central** (8 × 8) au milieu et 6 **Récepteurs** déjà attachés par côté (`src/core/config/world-map.ts`).
+- **Grille de 200 × 200 cases**, persistante d'un niveau à l'autre, avec le **bloc central** (7 × 7) exactement au milieu : c'est l'unique **Récepteur**, avec **4 entrées** fixes, une au milieu de chaque côté (`src/core/config/world-map.ts`).
 - **Gisements répartis au hasard** : environ 90 taches irrégulières, espacées d'au moins 13 cases. La répartition est entièrement fixée par une **graine**, tirée à chaque nouvelle partie et gardée dans la sauvegarde. Seule garantie : un gisement de triangles et un gisement de Mesures à 14–18 cases du bloc, dans deux directions différentes.
 - **Ressources** : triangles (charleston), Mesures, cercles (mélodie) et carrés (basse), ces deux derniers avec une note. Pas de gisement de losanges ni d'hexagones : une future machine changera l'instrument percussif des triangles.
 - **Aucun réglage de vitesse ni de hauteur** : on construit et on assemble. Tempo fixe, 100 BPM ; 1 tick = 1 double-croche.
-- **Sauvegarde automatique** (`SAVE_VERSION` = 4, clé `usine-harmonique:save:v4`). Les parties des anciennes cartes gardent leur propre clé, intacte. Particules, piles et files ne sont pas sauvegardées.
+- **Sauvegarde automatique** (`SAVE_VERSION` = 5, clé `usine-harmonique:save:mesures`). Les parties des anciennes cartes gardent leur propre clé, intacte. Particules, Notes en machine et file ne sont pas sauvegardées.
 
 ## 2. Ce qui circule
 
@@ -22,7 +22,7 @@
 | **Source** | Sur un gisement. Rythme fixe : une Note par temps (4 ticks), ou une Mesure toutes les 16 ticks. |
 | **Tapis** | Une case par tick, de tous les côtés sauf par sa sortie. |
 | **Imprimeur** (Niveau 2) | 8 × 1 cases, voir ci-dessous. |
-| **Récepteur** | Fixe, attaché au bloc, voir ci-dessous. |
+| **Récepteur** | Le bloc central et ses 4 entrées, voir ci-dessous. |
 
 Transpositeur, Diviseur, Fusionneur et Boucleur restent implémentés et testés dans `core`, sans être proposés.
 
@@ -30,7 +30,8 @@ Transpositeur, Diviseur, Fusionneur et Boucleur restent implémentés et testés
 
 - La Mesure entre **par l'arrière** (emplacement 1) et sort **par l'avant** (emplacement 8). Chaque case est l'emplacement de Notes en regard de la case de même rang ; elle reçoit ses Notes par l'un ou l'autre des **longs côtés**.
 - **Mesure reçue** → elle est imprimée aussitôt avec les Notes disponibles, une par emplacement (`PRINT`). Un emplacement vide laisse un silence : la machine n'attend pas.
-- **Note reçue** → elle s'empile dans son emplacement (`STOCK`), première arrivée, première imprimée. Pile pleine à **8** : les suivantes attendent sur le tapis.
+- **Note reçue** → elle occupe son emplacement (`STOCK`), **une seule à la fois** : les suivantes attendent sur le tapis.
+- **Sortie bloquée** → la machine ne contient qu'une Mesure ; la suivante attend sur le tapis d'entrée.
 - Une case déjà imprimée garde sa Note : deux Imprimeurs en chaîne se complètent.
 - Il pivote autour de sa case arrière, si la place est libre.
 
@@ -39,7 +40,9 @@ Transpositeur, Diviseur, Fusionneur et Boucleur restent implémentés et testés
 - **Note reçue** → jouée à l'instant (`PLAY`) : le rythme est celui de la ligne.
 - **Mesure reçue** → jouée aussitôt, une case toutes les 2 ticks (`BAR_START`, `PLAY`, `BAR_END`), sans recalage sur le temps.
 - **Mesure reçue pendant une autre** → elle attend, puis s'enchaîne sans trou. File de **4** ; au-delà, les Mesures attendent sur le tapis.
-- Chaque Récepteur a sa propre lecture : plusieurs Récepteurs jouent en parallèle.
+- **Une seule lecture** pour tout le bloc : deux Mesures ne se superposent jamais. Arrivées au même tick, elles s'empilent par priorité d'entrée : **gauche, haut, droite, bas** (de même pour la dernière place de la file).
+- Une Note reçue pendant une Mesure est jouée aussitôt, par-dessus.
+- Au centre du bloc : la Mesure en cours avec son curseur, et les Mesures en attente au-dessous.
 
 ## 4. Les niveaux
 
@@ -49,6 +52,9 @@ Une demande compte des livraisons ; ce qui ne correspond pas est joué sans comp
 | --- | --- | --- |
 | 1 « Le Charleston » | 16 Notes ▲ livrées directement | Source, Tapis |
 | 2 « La Mesure » | 8 Mesures avec ▲ exactement aux cases 1, 3, 5 et 7 (chaque temps) | + Imprimeur |
+| 3 « Croches » | 8 Mesures avec ▲ dans les 8 cases (le charleston du thème) | les mêmes |
+
+Le Diviseur viendra dans un prochain niveau, pour factoriser l'usine ; d'ici là, le joueur exploite plusieurs Sources et gisements.
 
 Ensuite : écoute libre. La suite reste à concevoir.
 
@@ -57,10 +63,10 @@ Ensuite : écoute libre. La suite reste à concevoir.
 Voici les règles techniques à imposer pour que la grille se comporte de façon 100 % déterministe :
 
 1. **Ordre de résolution d'un tick (De l'aval vers l'amont) :**
-   - **Étape 1 :** Les Récepteurs absorbent les particules qui leur font face.
+   - **Étape 1 :** Le Récepteur absorbe les particules prêtes à ses entrées, par ordre de priorité.
    - **Étape 2 :** Les Transpositeurs et Tapis tentent de pousser leur particule vers la case cible (en commençant par les cases les plus proches des collecteurs, ou via un système de réservation de case sur le tick en cours) pour éviter qu'un tapis ne bloque artificiellement celui de derrière.
    - **Étape 3 :** Les Sources génèrent une nouvelle particule si `tick % interval === 0` et que la case devant est libre.
-   - **Étape 4 :** Les Récepteurs avancent la lecture de leur Mesure ; une Mesure reçue pendant le tick peut commencer aussitôt.
+   - **Étape 4 :** Le Récepteur avance la lecture de sa Mesure ; une Mesure reçue pendant le tick peut commencer aussitôt.
 2. **Un seul item par case :** Une case `(x, y)` ne peut jamais contenir deux particules simultanément.
 3. **Événements émis par `step(tick)`** (voir [§5.1](#51-événements-émis-par-steptick)).
 
@@ -74,10 +80,10 @@ Types : `src/core/events.ts`.
 | `SPAWN` | La Source pose une particule sur la case devant sa sortie. | Case où la particule apparaît (devant la Source). |
 | `MOVE` | Une particule passe d'une case à une autre (tapis → tapis, tapis → transpositeur, etc.). | `from` → `to`. |
 | `TRANSPOSE` | Le Transpositeur applique `degree + 1` (tick de traitement, voir §5.3). `token` porte le degré **après** transposition. | Case du Transpositeur. |
-| `COLLECT` | Le Récepteur absorbe une Note ou une Mesure (qu'elle compte ou non). | Case du Récepteur. |
-| `PLAY` | Le Récepteur joue une Note : reçue seule, ou case en cours de sa Mesure. C'est le seul événement sonore. | Case du Récepteur. |
-| `BAR_START` / `BAR_END` | Début et fin de lecture d'une Mesure. | Case du Récepteur. |
-| `STOCK` | Une Note rejoint la pile d'un emplacement d'Imprimeur. | Case de l'emplacement. |
+| `COLLECT` | Le Récepteur absorbe une Note ou une Mesure (qu'elle compte ou non). | Entrée du Récepteur. |
+| `PLAY` | Le Récepteur joue une Note : reçue seule, ou case en cours de sa Mesure. C'est le seul événement sonore. | Entrée du Récepteur. |
+| `BAR_START` / `BAR_END` | Début et fin de lecture d'une Mesure. | Entrée du Récepteur. |
+| `STOCK` | Une Note occupe un emplacement d'Imprimeur. | Case de l'emplacement. |
 | `PRINT` | L'Imprimeur imprime une Mesure ; `token` = la Mesure imprimée. | Case arrière de l'Imprimeur. |
 | `GOAL_PROGRESS` | Une livraison remplit une part de la demande (juste après son `COLLECT`). `progress` = total compté sur `target` ; `counts` = détail par part. | — |
 | `LEVEL_COMPLETE` | La demande est remplie, une seule fois. Le niveau `nextLevelId` commence aussitôt (absent : écoute libre). | — |

@@ -33,7 +33,7 @@ export class Stage {
   private readonly effects = new EffectsView();
   private readonly labels = new LabelView();
   private readonly printers: PrinterView;
-  private readonly receivers: ReceiverView;
+  private readonly receiver: ReceiverView | null;
   private readonly preview = new PreviewView();
   private controls: CameraControls | null = null;
   private lastTickAt = Number.NEGATIVE_INFINITY;
@@ -51,7 +51,7 @@ export class Stage {
     this.hub = world.hub ? new HubView(world, world.hub, this.layout) : null;
     this.machines = new MachineView(world, this.layout);
     this.printers = new PrinterView(world, this.layout);
-    this.receivers = new ReceiverView(world, this.layout);
+    this.receiver = world.hub ? new ReceiverView(world.hub, this.layout) : null;
     this.tokens = new TokenView(world.scale.intervals.length);
   }
 
@@ -61,7 +61,8 @@ export class Stage {
     this.app.canvas.addEventListener("contextmenu", (e) => e.preventDefault());
     this.scene.addChild(this.grid.view);
     if (this.hub) this.scene.addChild(this.hub.view);
-    this.scene.addChild(this.machines.view, this.printers.view, this.preview.view, this.tokens.view, this.receivers.view, this.effects.view, this.labels.view);
+    if (this.receiver) this.scene.addChild(this.receiver.view);
+    this.scene.addChild(this.machines.view, this.printers.view, this.preview.view, this.tokens.view, this.effects.view, this.labels.view);
     this.app.stage.addChild(this.scene);
     frameWorld(this.camera, this.world, this.layout.cell, this.app.screen);
     this.controls = new CameraControls(this.camera, this.app.canvas, () => this.app.screen);
@@ -74,7 +75,7 @@ export class Stage {
     this.lastTickAt = performance.now();
     this.tokens.beginTick();
     this.printers.tick();
-    this.receivers.handle(events);
+    this.receiver?.handle(events);
     for (const event of events) {
       this.tokens.handle(event);
       switch (event.type) {

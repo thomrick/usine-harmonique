@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { createCollector, machineAt, Simulation } from "../../src/core";
+import { machineAt, Simulation } from "../../src/core";
 import { makeSetup, run } from "./helpers";
 import { newGame as game } from "./levels/solutions";
 
-/** Le monde du jeu (graine de référence) : bloc central en (96..103, 96..103), triangles autour de (96, 83), Mesures autour de (114, 107). */
+/** Le monde du jeu (graine de référence) : bloc central en (97..103, 97..103), triangles autour de (96, 83), Mesures autour de (114, 107). */
 describe("Actions joueur", () => {
   it("pose un tapis sur une case libre", () => {
     const sim = game();
@@ -29,20 +29,20 @@ describe("Actions joueur", () => {
     expect(machineAt(sim.world, 114, 107)).toMatchObject({ shape: "bar", interval: 16 });
   });
 
-  it("les Récepteurs sont déjà attachés au bloc central : ni posés, ni tournés, ni supprimés", () => {
+  it("les entrées du Récepteur sont fixes : ni posés, ni tournés, ni supprimés", () => {
     const sim = game();
     const fixed = { ok: false, reason: "collector-fixed" };
-    expect(machineAt(sim.world, 95, 98)).toEqual(createCollector(95, 98));
-    expect(sim.place("belt", 95, 98, "RIGHT")).toEqual(fixed);
-    expect(sim.rotate(95, 98)).toEqual(fixed);
-    expect(sim.setDirection(95, 98, "UP")).toEqual(fixed);
-    expect(sim.remove(95, 98)).toEqual(fixed);
+    expect(machineAt(sim.world, 96, 100)).toEqual({ kind: "collector", x: 96, y: 100 });
+    expect(sim.place("belt", 96, 100, "RIGHT")).toEqual(fixed);
+    expect(sim.rotate(96, 100)).toEqual(fixed);
+    expect(sim.setDirection(96, 100, "UP")).toEqual(fixed);
+    expect(sim.remove(96, 100)).toEqual(fixed);
   });
 
-  it("garde libres les emplacements verrouillés du bloc", () => {
+  it("laisse construire tout autour du bloc, sauf sur ses entrées", () => {
     const sim = game();
-    expect(machineAt(sim.world, 95, 96)).toBeNull();
-    expect(sim.place("belt", 95, 96, "RIGHT")).toEqual({ ok: false, reason: "collector-slot-locked" });
+    expect(sim.place("belt", 96, 99, "DOWN").ok).toBe(true);
+    expect(sim.place("belt", 96, 97, "DOWN").ok).toBe(true);
   });
 
   it("tourne, oriente et supprime toutes les machines du joueur, Sources comprises", () => {

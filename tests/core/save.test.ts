@@ -8,30 +8,30 @@ const throughJson = (sim: Simulation): unknown => JSON.parse(JSON.stringify(sim.
 
 const ids = (n: number): string[] => LEVELS.slice(0, n).map((l) => l.id);
 
-const BASE = { version: SAVE_VERSION, seed: SEED, completed: [], levelId: null, counts: [], openSlotsPerSide: 6, machines: [] };
+const BASE = { version: SAVE_VERSION, seed: SEED, completed: [], levelId: null, counts: [], machines: [] };
 
 describe("Sauvegarde de la partie", () => {
-  it("garde la carte, les machines du joueur et le niveau, sans les Récepteurs ni les particules", () => {
+  it("garde la carte, les machines du joueur et le niveau, sans les entrées ni les particules", () => {
     const sim = newGame();
     buildLevel1(sim);
     run(sim, 30);
     const save = sim.save();
-    expect(save).toMatchObject({ version: SAVE_VERSION, seed: SEED, completed: [], levelId: "notes-charleston", openSlotsPerSide: 6 });
-    expect(save.machines).toHaveLength(9);
-    expect(save.machines).toContainEqual({ kind: "source", x: 97, y: 86, dir: "DOWN" });
+    expect(save).toMatchObject({ version: SAVE_VERSION, seed: SEED, completed: [], levelId: "notes-charleston" });
+    expect(save.machines).toHaveLength(16);
+    expect(save.machines).toContainEqual({ kind: "source", x: 95, y: 85, dir: "DOWN" });
   });
 
   it("recharge une partie, sur sa carte, qui reprend là où elle s'était arrêtée", () => {
     const first = newGame();
     buildLevel1(first);
-    run(first, 32);
+    run(first, 40);
     const { progress } = first.world;
     expect(progress).toBeGreaterThan(0);
     const data = throughJson(first);
     const second = new Simulation(gameSetup(savedSeed(data) ?? 0));
-    expect(second.load(data)).toEqual({ ok: true, value: { placed: 9, skipped: 0 } });
+    expect(second.load(data)).toEqual({ ok: true, value: { placed: 16, skipped: 0 } });
     expect(second.world.progress).toBe(progress);
-    expect(machineAt(second.world, 97, 86)).toEqual(machineAt(newWith(buildLevel1).world, 97, 86));
+    expect(machineAt(second.world, 95, 85)).toEqual(machineAt(newWith(buildLevel1).world, 95, 85));
     expect(ofType(run(second, 80).flat(), "LEVEL_COMPLETE")).toHaveLength(1);
     expect(second.level?.id).toBe("mesures-charleston");
   });
@@ -40,11 +40,11 @@ describe("Sauvegarde de la partie", () => {
     const sim = atLevel(2);
     buildLevel2(sim);
     const save = sim.save();
-    expect(save.machines.filter((m) => m.kind === "printer")).toEqual([{ kind: "printer", x: 106, y: 91, dir: "LEFT" }]);
+    expect(save.machines.filter((m) => m.kind === "printer")).toEqual([{ kind: "printer", x: 108, y: 91, dir: "LEFT" }]);
     const loaded = newGame();
     expect(loaded.load(throughJson(sim))).toEqual({ ok: true, value: { placed: save.machines.length, skipped: 0 } });
-    for (let x = 99; x <= 106; x++) expect(machineAt(loaded.world, x, 91)?.kind).toBe("printer");
-    expect(ofType(run(loaded, 200).flat(), "LEVEL_COMPLETE")).toHaveLength(1);
+    for (let x = 101; x <= 108; x++) expect(machineAt(loaded.world, x, 91)?.kind).toBe("printer");
+    expect(ofType(run(loaded, 220).flat(), "LEVEL_COMPLETE")).toHaveLength(1);
   });
 
   it("garde les niveaux terminés et l'écoute libre", () => {
@@ -67,7 +67,7 @@ describe("Sauvegarde de la partie", () => {
     const machines = [
       { kind: "source", x: 90, y: 100, dir: "UP" }, // hors gisement
       { kind: "belt", x: 99, y: 99, dir: "UP" }, // sur le bloc central
-      { kind: "belt", x: 95, y: 98, dir: "UP" }, // sur un Récepteur
+      { kind: "belt", x: 96, y: 100, dir: "UP" }, // sur une entrée
       { kind: "belt", x: 220, y: 0, dir: "UP" }, // hors carte
       { kind: "belt", x: 10, y: 10, dir: "DOWN" },
       { kind: "printer", x: 10, y: 5, dir: "DOWN" }, // chevauche le tapis précédent
@@ -82,7 +82,7 @@ describe("Sauvegarde de la partie", () => {
       "texte",
       { version: 99 },
       { version: 1, levelId: null, progress: 0, openSlotsPerSide: 4, machines: [] },
-      { ...BASE, version: 3 },
+      { ...BASE, version: 4 },
       { ...BASE, seed: SEED + 1 },
       { ...BASE, seed: -1 },
       { ...BASE, levelId: 3 },
@@ -96,7 +96,7 @@ describe("Sauvegarde de la partie", () => {
       expect(sim.load(data).ok).toBe(false);
       expect(sim.world.version).toBe(before);
     }
-    expect(savedSeed({ ...BASE, version: 3 })).toBeNull();
+    expect(savedSeed({ ...BASE, version: 4 })).toBeNull();
   });
 
   it("un niveau inconnu (liste modifiée) laisse le niveau en cours inchangé", () => {

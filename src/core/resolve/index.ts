@@ -8,7 +8,7 @@ import { spawnStep } from "./spawn";
 
 /**
  * Résout un tick : expirations du Fusionneur, puis de l'aval vers l'amont
- * (Récepteurs → déplacements → Sources). Les Récepteurs jouent en dernier : une Mesure reçue
+ * (Récepteur → déplacements → Sources). Le Récepteur joue en dernier : une Mesure reçue
  * pendant le tick commence aussitôt si rien n'est en cours de jeu.
  */
 export function resolveTick(world: World, tick: number): GameEvent[] {

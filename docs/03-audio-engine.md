@@ -1,6 +1,6 @@
 # 03-audio-engine.md — Moteur Audio & Mixage (Tone.js)
 
-> Depuis la refonte « Mesures », le seul événement sonore est `PLAY`, émis par les Récepteurs (voir [`02-mvp-specs.md`](./02-mvp-specs.md) §3).
+> Depuis la refonte « Mesures », le seul événement sonore est `PLAY`, émis par le Récepteur (voir [`02-mvp-specs.md`](./02-mvp-specs.md) §3).
 
 ## 1. Principes Directeurs
 Le module `src/audio/` traduit les événements déterministes émis par `src/core/` en sons musicaux précis et lisibles.
@@ -76,5 +76,5 @@ La musique du jeu, écoutable dans le menu d'accueil, et à terme **ce que l'usi
 | `hat` (charleston) | Bruit blanc filtré (passe-haut 7 kHz), très court | Triangle ▲ |
 
 - **Lecture** (`src/audio/theme-player.ts`) : une `Tone.Part` en boucle par piste sur le Transport, à 100 BPM. À l'arrêt, parts et instruments sont libérés et le Transport vidé (`cancel`) et remis à zéro, pour laisser la place à l'horloge de l'usine (120 BPM).
-- **Dans l'usine** (`src/audio/audio-engine.ts`) : les mêmes instruments. Un Récepteur joue chaque Note reçue, ou celles de sa Mesure (`PLAY`), une croche, avec la voix de sa forme (une même note d'une même voix une seule fois par tick). Rien d'autre ne joue : c'est l'usine qui fait la musique.
+- **Dans l'usine** (`src/audio/audio-engine.ts`) : les mêmes instruments. Le Récepteur joue chaque Note reçue, ou celles de sa Mesure (`PLAY`), une croche, avec la voix de sa forme (une même note d'une même voix une seule fois par tick). Rien d'autre ne joue : c'est l'usine qui fait la musique.
 - **Robustesse** : la mélodie et la basse sont polyphoniques (`PolySynth`) : dans l'usine, deux notes d'une même forme peuvent tomber au même instant (une voix monophonique lèverait « Start time must be strictly greater than previous start time »). Une erreur audio est signalée dans la console sans arrêter l'affichage, et l'horloge maître avance d'un tick même si son traitement échoue : l'usine ne se fige jamais.

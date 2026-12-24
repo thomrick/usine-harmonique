@@ -49,6 +49,12 @@ export const LEVELS: readonly LevelDefinition[] = [
     quotas: [{ kind: "bar", slots: [HAT, null, HAT, null, HAT, null, HAT, null], count: 8 }],
     tools: ["source", "belt", "printer"],
   },
+  {
+    id: "croches-charleston",
+    // Le charleston du thème : une croche dans chaque case.
+    quotas: [{ kind: "bar", slots: [HAT, HAT, HAT, HAT, HAT, HAT, HAT, HAT], count: 8 }],
+    tools: ["source", "belt", "printer"],
+  },
 ];
 
 export const findLevel = (id: string): LevelDefinition | undefined => LEVELS.find((level) => level.id === id);

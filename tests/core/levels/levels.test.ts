@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { BAR_TICKS, LEVELS, type Simulation } from "../../../src/core";
 import { ofType, run } from "../helpers";
-import { atLevel, buildLevel2, BUILDERS } from "./solutions";
+import { atLevel, buildLevel2, buildLevel3, BUILDERS } from "./solutions";
 
 /** Ticks avant la fin du niveau en cours (null : pas terminé en `limit` ticks). */
 function ticksUntilDone(sim: Simulation, limit = 400): number | null {
@@ -33,7 +33,7 @@ describe("Niveau 2 : l'usine de référence", () => {
   it("joue un charleston sur chaque temps, sans trou entre les Mesures", () => {
     const sim = atLevel(2);
     // Sans la ligne du Niveau 1, qui joue ses Notes directement.
-    sim.remove(97, 86);
+    sim.remove(95, 85);
     buildLevel2(sim);
     run(sim, 64);
     const ticks = run(sim, 64).map((events) => ofType(events, "PLAY").length);
@@ -45,9 +45,22 @@ describe("Niveau 2 : l'usine de référence", () => {
   it("contre-exemple : sans la ligne de l'emplacement 7, aucune Mesure ne compte", () => {
     const sim = atLevel(2);
     buildLevel2(sim);
-    sim.remove(100, 90);
+    sim.remove(102, 90);
     expect(ticksUntilDone(sim)).toBeNull();
     expect(sim.world.progress).toBe(0);
+  });
+});
+
+describe("Niveau 3 : l'usine de référence", () => {
+  it("joue le charleston du thème, en croches", () => {
+    const sim = atLevel(3);
+    sim.remove(95, 85);
+    buildLevel3(sim);
+    run(sim, 6 * BAR_TICKS);
+    const ticks = run(sim, 64).map((events) => ofType(events, "PLAY").length);
+    const first = ticks.findIndex((n) => n > 0);
+    expect(first).toBeLessThan(2);
+    expect(ticks).toEqual(ticks.map((_, i) => (i % 2 === first ? 1 : 0)));
   });
 });
 

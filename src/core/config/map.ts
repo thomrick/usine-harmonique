@@ -2,16 +2,11 @@ import type { Direction, Vec2 } from "../grid";
 import type { Octave, Resource } from "../types";
 import type { ScaleDefinition } from "./scales";
 
-/**
- * Bloc central : un carré de `size` cases ; chaque côté offre `size` emplacements de Récepteur.
- * Un Récepteur est déjà attaché à chaque emplacement ouvert ; le joueur n'en pose pas.
- */
+/** Bloc central : un carré de `size` cases (impair), avec une entrée du Récepteur au milieu de chaque côté. */
 export interface HubSpec {
   readonly x: number;
   readonly y: number;
   readonly size: number;
-  /** Emplacements ouverts (donc équipés d'un Récepteur) par côté au début de la partie, centrés. */
-  readonly openSlotsPerSide: number;
 }
 
 export interface Disc {
@@ -50,11 +45,11 @@ export interface MapDefinition {
   readonly scale: ScaleDefinition;
   /** Graine des gisements (0 : carte écrite à la main, pour les tests). */
   readonly seed?: number;
-  /** Absent : pas de bloc central ni de Récepteur attaché (cartes de test). */
+  /** Absent : pas de bloc central (cartes de test). */
   readonly hub?: HubSpec;
   readonly deposits: readonly DepositSpec[];
   readonly sources?: readonly SourceSpec[];
-  /** Récepteurs pré-posés (tests et scénarios). */
+  /** Entrées du Récepteur pré-posées, par ordre de priorité (tests et scénarios). */
   readonly collectors?: readonly Vec2[];
   /** Nombre de passages des Boucleurs (DEFAULT_LOOP_CYCLES si absent). */
   readonly loopCycles?: number;

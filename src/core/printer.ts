@@ -11,8 +11,8 @@ export interface PrinterMachine {
   readonly x: number;
   readonly y: number;
   dir: Direction;
-  /** Notes empilées dans chaque emplacement : la première arrivée est la première imprimée. */
-  readonly stocks: readonly MusicNoteToken[][];
+  /** Note prête dans chaque emplacement (null : vide) ; les suivantes attendent sur leur tapis. */
+  readonly notes: (MusicNoteToken | null)[];
 }
 
 /** Longueur d'un Imprimeur : un emplacement par case de Mesure. */
@@ -23,7 +23,7 @@ export const createPrinter = (x: number, y: number, dir: Direction): PrinterMach
   x,
   y,
   dir,
-  stocks: Array.from({ length: PRINTER_LENGTH }, () => []),
+  notes: Array.from({ length: PRINTER_LENGTH }, () => null),
 });
 
 /** Cases d'un Imprimeur posé en (x, y), de l'emplacement 1 (l'arrière) à l'emplacement 8 (l'avant). */
@@ -49,9 +49,15 @@ export function printerAccepts(printer: PrinterMachine, slot: number, moveDir: D
 }
 
 /**
- * Imprime sur la Mesure la première Note de chaque emplacement approvisionné ; un emplacement vide laisse
- * la case telle quelle. Une case déjà imprimée (second passage) garde sa Note, et le stock la sienne.
+ * Imprime sur la Mesure la Note prête de chaque emplacement ; un emplacement vide laisse la case telle
+ * quelle. Une case déjà imprimée (second passage) garde sa Note, et l'emplacement la sienne.
  */
 export function printBar(printer: PrinterMachine, bar: BarToken): BarToken {
-  return { ...bar, slots: bar.slots.map((note, i) => note ?? printer.stocks[i]?.shift() ?? null) };
+  const slots = bar.slots.map((printed, i) => {
+    const note = printer.notes[i] ?? null;
+    if (printed || !note) return printed;
+    printer.notes[i] = null;
+    return note;
+  });
+  return { ...bar, slots };
 }
