@@ -24,8 +24,8 @@ describe.each(LEVELS.map((level, i) => [i + 1, level.id] as const))("Niveau %i (
     BUILDERS[n - 1]?.(sim);
     const ticks = ticksUntilDone(sim);
     expect(ticks).not.toBeNull();
-    // Le compte des livraisons, plus la mise en route : trois mesures, six pour les longues lignes du Niveau 4.
-    expect(ticks ?? Infinity).toBeLessThanOrEqual((n === 1 ? 16 * 4 : 8 * BAR_TICKS) + (n === 4 ? 6 : 3) * BAR_TICKS);
+    // Le compte des livraisons, plus la mise en route : trois mesures, six pour les longues lignes à partir du Niveau 4.
+    expect(ticks ?? Infinity).toBeLessThanOrEqual((n === 1 ? 16 * 4 : 8 * BAR_TICKS) + (n >= 4 ? 6 : 3) * BAR_TICKS);
   });
 });
 
@@ -85,14 +85,21 @@ describe("Mesure ratée", () => {
   });
 });
 
-describe("Niveau 4 : l'usine de référence", () => {
-  it("joue la caisse claire sur les temps 2 et 4, avec le charleston en croches", () => {
-    const sim = atLevel(LEVELS.length + 1);
-    run(sim, BAR_TICKS);
-    const ticks = run(sim, 64).map((events) => ofType(events, "PLAY").map((e) => e.token.shape).sort().join("+"));
-    const first = ticks.indexOf("diamond+triangle");
-    expect(first).toBeLessThan(8);
-    expect(ticks).toEqual(ticks.map((_, i) => ["diamond+triangle", "", "triangle", "", "triangle", "", "triangle", ""][(i - first + 8) % 8]));
+describe("Niveaux 4 et 5 : l'usine de référence", () => {
+  it.each([
+    [4, ["triangle", "triangle", "diamond+triangle", "triangle", "triangle", "triangle", "diamond+triangle", "triangle"]],
+    [5, ["hexagon+triangle", "triangle", "diamond+triangle", "triangle", "hexagon+triangle", "hexagon+triangle", "diamond+triangle", "triangle"]],
+  ])("Niveau %i : joue toutes ses voix ensemble, Portée après Portée", (n, slots) => {
+    const sim = atLevel(n + 1);
+    if (n === 5) run(sim, BAR_TICKS);
+    const sheets: string[][] = [];
+    for (const events of run(sim, 4 * BAR_TICKS)) {
+      if (ofType(events, "BAR_START").length > 0) sheets.push([]);
+      const played = ofType(events, "PLAY").map((e) => e.token.shape).sort().join("+");
+      if (played) sheets.at(-1)?.push(played);
+    }
+    expect(sheets.length).toBeGreaterThanOrEqual(4);
+    for (const sheet of sheets.slice(0, 3)) expect(sheet).toEqual(slots);
   });
 });
 

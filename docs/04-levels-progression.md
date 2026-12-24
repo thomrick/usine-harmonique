@@ -341,3 +341,6 @@ Le Diviseur et le Boucleur traitent un Accord comme une particule ordinaire.
 | 83 | Contenu du niveau 4. | Le charleston en croches et une basse sur les temps : deux voix différentes, pour entendre la superposition, et l'usine du niveau 3 resservie telle quelle. |
 | 84 | Le niveau 4 introduisait la basse trop tôt (n° 83). | Rester aux **percussions** : le charleston et la caisse claire du thème (temps 2 et 4). |
 | 85 | Losanges et hexagones retirés (n° 72). | De nouveau en gisements, avec leurs couleurs d'origine. Les quatre premières ressources (triangles, Mesures, caisse claire, grosse caisse) sont garanties près du bloc ; mélodie et basse commencent à 45 cases. À ajuster en jouant. |
+| 86 | Empiler plus de deux voix. | L'Assembleur accepte **Mesures et Portées**, dans toutes les combinaisons ; il en sort toujours une Portée. Le niveau 5 ajoute la grosse caisse et complète la batterie du thème. |
+| 87 | Répartition des gisements selon l'avancée de la partie. | Trois couronnes : percussions, basse, mélodie. Toutes les hauteurs de basse et de mélodie sont garanties sur chaque carte. |
+| 88 | Les tapis ne se croisent pas, d'où de longs détours. | Voulu pendant les niveaux de découverte ; des **tunnels** viendront plus tard. |

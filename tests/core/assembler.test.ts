@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BAR_TICKS, isStave, LEVELS, machineAt, matchesQuota, RECEIVER_QUEUE_MAX, Simulation, type BarToken, type ItemToken, type MapDefinition, type Shape, type StaveToken } from "../../src/core";
+import { BAR_TICKS, isStave, LEVELS, machineAt, matchesQuota, RECEIVER_QUEUE_MAX, sheetBars, Simulation, type BarToken, type ItemToken, type MapDefinition, type Shape, type SheetToken, type StaveToken } from "../../src/core";
 import { makeSetup, mustPlace, ofType, run } from "./helpers";
 
 const SLOTS = 8;
@@ -51,13 +51,28 @@ describe("Assembleur", () => {
     expect(made?.token.bars.map((b) => b.id)).toEqual([partner.id, first.id]);
   });
 
-  it("refuse les Notes, les Portées et une entrée par l'arrière", () => {
-    const stave: StaveToken = { id: "p", bars: [bar("triangle", 0), bar("square", 0)] };
-    for (const token of [{ id: "x", degree: 0, octaveOffset: 0, shape: "triangle" } as const, stave]) {
-      const sim = assemblerSim();
-      put(sim, 2, 1, token);
-      expect(ofType(run(sim, 1).flat(), "BLOCKED")).toHaveLength(1);
-    }
+  it.each([
+    ["Mesure + Portée", 1, 2],
+    ["Portée + Mesure", 2, 1],
+    ["Portée + Portée", 2, 2],
+  ])("%s : une seule Portée, avec toutes les Mesures", (_name, left, right) => {
+    const sheet = (n: number): SheetToken => {
+      const bars = Array.from({ length: n }, () => bar("triangle", 0));
+      return n === 1 && bars[0] ? bars[0] : { id: `s${ids++}`, bars };
+    };
+    const [a, b] = [sheet(left), sheet(right)];
+    const sim = assemblerSim();
+    put(sim, 4, 1, a);
+    put(sim, 2, 1, b);
+    const [made] = ofType(run(sim, 1).flat(), "ASSEMBLE");
+    expect(made?.inputs.map((s) => s.id)).toEqual([a.id, b.id]);
+    expect(made?.token.bars).toEqual([...sheetBars(a), ...sheetBars(b)]);
+  });
+
+  it("refuse les Notes et une entrée par l'arrière", () => {
+    const notes = assemblerSim();
+    put(notes, 2, 1, { id: "x", degree: 0, octaveOffset: 0, shape: "triangle" });
+    expect(ofType(run(notes, 1).flat(), "BLOCKED")).toHaveLength(1);
     const sim = assemblerSim();
     mustPlace(sim, "belt", 3, 0, "DOWN");
     put(sim, 3, 0, bar("triangle", 0));

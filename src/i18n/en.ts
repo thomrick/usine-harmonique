@@ -32,6 +32,10 @@ const levels: Messages["levels"] = {
     name: "The Stave",
     hint: "A Stave holds two Bars played at the same time. Print a snare Bar (diamonds, in slots 3 and 7) in a second Printer, then feed it and your hi-hat Bar into opposite sides of an Assembler: the Stave comes out of the front. A Bar delivered on its own resets the count.",
   },
+  "portee-batterie": {
+    name: "The Drum Kit",
+    hint: "Add the kick (hexagons, in slots 1, 5 and 6). An Assembler also accepts Staves: join your level 4 Stave and your kick Bar in a second Assembler, or assemble the three Bars in any order you like.",
+  },
 };
 
 const errors: Messages["errors"] = {

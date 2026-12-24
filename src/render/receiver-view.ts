@@ -1,5 +1,5 @@
 import { Graphics } from "pixi.js";
-import { BAR_SLOTS, SLOT_TICKS, isSheet, type GameEvent, type HubSpec, type SheetToken } from "../core";
+import { BAR_SLOTS, sheetBars, SLOT_TICKS, isSheet, type GameEvent, type HubSpec, type SheetToken } from "../core";
 import type { Layout } from "./layout";
 import { COLORS } from "./palette";
 import { drawSheet } from "./shapes";
@@ -43,11 +43,12 @@ export class ReceiverView {
     const g = this.view.clear();
     if (this.playing) {
       const [width, y] = [cell * 5, cy + cell * 0.9];
-      drawSheet(g, this.playing, cx, y, width, cell * 0.9);
+      drawSheet(g, this.playing, cx, y, width, cell * 0.9, cell * 2.5);
       const slot = Math.min(BAR_SLOTS - 1, Math.floor(this.elapsed / SLOT_TICKS));
       const cursor = cx - width / 2 + ((slot + 0.5) * width) / BAR_SLOTS;
-      g.rect(cursor - 2, y - cell * 0.9, 4, cell * 1.8).fill(COLORS.cursor);
+      const height = cell * (sheetBars(this.playing).length > 2 ? 2.7 : 1.8);
+      g.rect(cursor - 2, y - height / 2, 4, height).fill(COLORS.cursor);
     }
-    this.waiting.forEach((bar, i) => drawSheet(g, bar, cx + (i - (this.waiting.length - 1) / 2) * cell * 1.4, cy + cell * 2.6, cell * 1.1, cell * 0.4));
+    this.waiting.forEach((bar, i) => drawSheet(g, bar, cx + (i - (this.waiting.length - 1) / 2) * cell * 1.4, cy + cell * 2.85, cell * 1.1, cell * 0.4, cell * 0.8));
   }
 }

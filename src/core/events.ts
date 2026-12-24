@@ -50,8 +50,14 @@ export type GameEvent =
    * déjà comptées sont perdues (suivi de GOAL_PROGRESS à 0 s'il y en avait).
    */
   | { readonly type: "SERIES_BREAK"; readonly x: number; readonly y: number; readonly token: ItemToken; readonly lost: number }
-  /** L'Assembleur (x, y) réunit deux Mesures en une Portée (`token`, dont elles sont les `bars`). */
-  | { readonly type: "ASSEMBLE"; readonly x: number; readonly y: number; readonly token: StaveToken }
+  /** L'Assembleur (x, y) réunit deux Mesures ou Portées (`inputs`) en une seule Portée (`token`). */
+  | {
+      readonly type: "ASSEMBLE";
+      readonly x: number;
+      readonly y: number;
+      readonly token: StaveToken;
+      readonly inputs: readonly [SheetToken, SheetToken];
+    }
   /** Deux particules fusionnent en un Accord (`token`) dans le Fusionneur (x, y). */
   | {
       readonly type: "FUSE";

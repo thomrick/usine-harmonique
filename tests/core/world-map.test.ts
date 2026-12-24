@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createWorld, createWorldMap, generateDeposits, hubEntries, hubSlots, LEVELS, WORLD_HUB, type Resource } from "../../src/core";
+import { ALL_PITCHES, createWorld, createWorldMap, generateDeposits, hubEntries, hubSlots, LEVELS, WORLD_HUB, type Resource } from "../../src/core";
 
 const SEEDS = Array.from({ length: 100 }, (_, i) => i * 7919);
 const world = (seed: number) => createWorld(createWorldMap(seed), LEVELS);
@@ -34,7 +34,7 @@ describe("Carte du jeu", () => {
   it("répartit partout des gisements espacés, à l'écart du bloc", () => {
     for (const seed of SEEDS.slice(0, 20)) {
       const deposits = generateDeposits(seed);
-      expect(deposits.length).toBeGreaterThan(70);
+      expect(deposits.length).toBeGreaterThan(65);
       deposits.forEach((a, i) => {
         for (const b of deposits.slice(i + 1)) expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(12);
       });
@@ -45,9 +45,30 @@ describe("Carte du jeu", () => {
     }
   });
 
-  it("propose toutes les ressources, mais mélodie et basse seulement loin du bloc", () => {
-    const deposits = SEEDS.flatMap((seed) => generateDeposits(seed));
-    expect(new Set(deposits.map((d) => d.shape))).toEqual(new Set<Resource>(["triangle", "bar", "diamond", "hexagon", "circle", "square"]));
-    for (const d of deposits) if (d.shape === "circle" || d.shape === "square") expect(distance(d)).toBeGreaterThanOrEqual(45);
+  it("propose la basse et la mélodie à toutes leurs hauteurs, sur chaque carte", () => {
+    const all = ALL_PITCHES.map((p) => `${p.degree}:${p.octaveOffset}`).sort();
+    expect(all).toHaveLength(15);
+    for (const seed of [...SEEDS, ...SEEDS.map((s) => s + 1), ...SEEDS.map((s) => s + 2)]) {
+      for (const shape of ["square", "circle"]) {
+        const pitches = generateDeposits(seed).filter((d) => d.shape === shape).map((d) => `${d.degree}:${d.octaveOffset}`);
+        expect([...new Set(pitches)].sort(), `graine ${seed}, ${shape}`).toEqual(all);
+      }
+    }
+  });
+
+  it("place les percussions près du bloc, la basse plus loin, la mélodie au plus loin, et des Mesures partout", () => {
+    for (const seed of SEEDS) {
+      const range = (...shapes: Resource[]): [number, number] => {
+        const at = generateDeposits(seed).filter((d) => shapes.includes(d.shape)).map(distance);
+        return [Math.min(...at), Math.max(...at)];
+      };
+      const [, drums] = range("triangle", "diamond", "hexagon");
+      const [bassMin, bassMax] = range("square");
+      const [melody] = range("circle");
+      expect(drums).toBeLessThan(bassMin);
+      expect(bassMax).toBeLessThan(melody);
+      const [barMin, barMax] = range("bar");
+      expect([barMin < drums, barMax > melody]).toEqual([true, true]);
+    }
   });
 });

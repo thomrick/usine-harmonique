@@ -1,11 +1,15 @@
 # Spécifications — L'Usine Harmonique
 
-> Refonte « Mesures » (décembre 2026) : ce document décrit le jeu actuel, arrêté au Niveau 4. Les raisons sont dans le [Journal des décisions](./04-levels-progression.md#journal-des-décisions), n° 66 et suivants.
+> Refonte « Mesures » (décembre 2026) : ce document décrit le jeu actuel, arrêté au Niveau 5. Les raisons sont dans le [Journal des décisions](./04-levels-progression.md#journal-des-décisions), n° 66 et suivants.
 
 ## 1. Le Monde
 
 - **Grille de 200 × 200 cases**, persistante d'un niveau à l'autre, avec le **bloc central** (8 × 8) au milieu : c'est l'unique **Récepteur**, avec **6 entrées** fixes par côté (les emplacements des coins sont verrouillés) (`src/core/config/world-map.ts`).
-- **Gisements répartis au hasard** : environ 90 taches irrégulières, espacées d'au moins 13 cases. La répartition est entièrement fixée par une **graine**, tirée à chaque nouvelle partie et gardée dans la sauvegarde. Garanties : dans quatre directions différentes, un gisement de triangles et un de Mesures à 14–18 cases du bloc, un de caisse claire et un de grosse caisse à 18–22 cases. Mélodie et basse n'apparaissent qu'à partir de 45 cases.
+- **Gisements répartis au hasard** : environ 80 taches irrégulières, espacées d'au moins 13 cases. La répartition est entièrement fixée par une **graine**, tirée à chaque nouvelle partie et gardée dans la sauvegarde. Du centre vers le bord :
+  - **percussions** (début de partie) : un gisement de triangles et un de Mesures garantis à 14–18 cases, un de caisse claire et un de grosse caisse à 18–22, dans quatre directions différentes, puis d'autres jusqu'à 40 ;
+  - **basse** (milieu de partie), de 44 à 68 cases ;
+  - **mélodie** (fin de partie), à partir de 72 cases.
+  - Basse et mélodie sont présentes à leurs **15 hauteurs** (5 degrés × 3 octaves) sur chaque carte. Des Mesures se trouvent partout.
 - **Ressources** : Mesures, triangles (charleston), losanges (caisse claire), hexagones (grosse caisse), et, avec une note, cercles (mélodie) et carrés (basse). Chaque forme a sa couleur de gisement (`DEPOSIT_COLORS`).
 - **Aucun réglage de vitesse ni de hauteur** : on construit et on assemble. Tempo fixe, 100 BPM ; 1 tick = 1 double-croche.
 - **Sauvegarde automatique** (`SAVE_VERSION` = 5, clé `usine-harmonique:save:mesures`). Les parties des anciennes cartes gardent leur propre clé, intacte. Particules, Notes en machine et file ne sont pas sauvegardées.
@@ -23,7 +27,7 @@
 | **Source** | Sur un gisement. Rythme fixe : une Note par temps (4 ticks), ou une Mesure toutes les 16 ticks. |
 | **Tapis** | Une case par tick, de tous les côtés sauf par sa sortie. |
 | **Imprimeur** (Niveau 2) | 8 × 1 cases, voir ci-dessous. |
-| **Assembleur** (Niveau 4) | Deux Mesures → une Portée, voir ci-dessous. |
+| **Assembleur** (Niveau 4) | Deux Mesures ou Portées → une Portée, voir ci-dessous. |
 | **Récepteur** | Le bloc central et ses 24 entrées, voir ci-dessous. |
 
 Transpositeur, Diviseur, Fusionneur et Boucleur restent implémentés et testés dans `core`, sans être proposés.
@@ -39,10 +43,10 @@ Transpositeur, Diviseur, Fusionneur et Boucleur restent implémentés et testés
 
 ### L'Assembleur (`src/core/resolve/assembler.ts`)
 
-- Une case. Deux entrées de **Mesures** sur ses côtés opposés (gauche et droit), une sortie de **Portées** vers l'avant.
-- La première Mesure attend sa partenaire, sans limite de temps ; une seule par côté, les suivantes attendent sur le tapis.
+- Une case. Deux entrées de **Mesures ou de Portées**, dans toutes les combinaisons, sur ses côtés opposés (gauche et droit), une sortie vers l'avant : toujours une **Portée**, avec toutes les Mesures reçues.
+- La première arrivée attend sa partenaire, sans limite de temps ; une seule par côté, les suivantes attendent sur le tapis.
 - À l'arrivée de la seconde, la Portée se forme (`ASSEMBLE`) et sort au tick suivant. Tant qu'elle est bloquée, plus rien n'entre.
-- Notes et Portées sont refusées : une Portée a toujours deux Mesures. Une Portée n'entre pas non plus dans un Imprimeur.
+- Les Notes sont refusées. Une Portée n'entre pas dans un Imprimeur.
 
 ### Le Récepteur (`src/core/resolve/receiver.ts`)
 
@@ -65,6 +69,7 @@ Une demande compte des livraisons ; ce qui ne correspond pas est joué sans comp
 | 2 « La Mesure » | 8 Mesures avec ▲ exactement aux cases 1, 3, 5 et 7 (chaque temps) | + Imprimeur |
 | 3 « Croches » | 8 Mesures avec ▲ dans les 8 cases, imprimées en une fois (le charleston du thème) | les mêmes |
 | 4 « La Portée » | 8 Portées : le charleston du niveau 3 et une caisse claire ◆ aux cases 3 et 7 (temps 2 et 4), l'une sur l'autre dans n'importe quel ordre | + Assembleur |
+| 5 « La Batterie » | 8 Portées de trois Mesures : celles du niveau 4 et une grosse caisse ⬢ aux cases 1, 5 et 6 (la batterie du thème) | les mêmes |
 
 Le Diviseur viendra dans un prochain niveau, pour factoriser l'usine ; d'ici là, le joueur exploite plusieurs Sources et gisements.
 
@@ -97,7 +102,7 @@ Types : `src/core/events.ts`.
 | `BAR_START` / `BAR_END` | Début et fin de lecture d'une Mesure. | Entrée du Récepteur. |
 | `STOCK` | Une Note occupe un emplacement d'Imprimeur. | Case de l'emplacement. |
 | `PRINT` | L'Imprimeur imprime une Mesure ; `token` = la Mesure imprimée. | Case arrière de l'Imprimeur. |
-| `ASSEMBLE` | L'Assembleur réunit deux Mesures ; `token` = la Portée. | Case de l'Assembleur. |
+| `ASSEMBLE` | L'Assembleur réunit ses deux entrées (`inputs`) ; `token` = la Portée. | Case de l'Assembleur. |
 | `SERIES_BREAK` | `token`, hors motif, casse la série demandée ; `lost` = livraisons perdues. | Entrée du Récepteur. |
 | `GOAL_PROGRESS` | Une livraison remplit une part de la demande (juste après son `COLLECT`). `progress` = total compté sur `target` ; `counts` = détail par part. | — |
 | `LEVEL_COMPLETE` | La demande est remplie, une seule fois. Le niveau `nextLevelId` commence aussitôt (absent : écoute libre). | — |

@@ -79,8 +79,8 @@ export class TokenView {
         break;
       }
       case "ASSEMBLE": {
-        for (const bar of event.token.bars) {
-          const sprite = this.active.get(bar.id);
+        for (const input of event.inputs) {
+          const sprite = this.active.get(input.id);
           if (sprite) sprite.fate = "collected";
         }
         this.acquire(event.token, event.x, event.y);
@@ -186,7 +186,7 @@ export class TokenView {
 function paint(g: Graphics, token: ItemToken, scaleLength: number): void {
   g.tint = 0xffffff;
   if (isSheet(token)) {
-    drawSheet(g.clear(), token, 0, 0, 3.9, 1.9);
+    drawSheet(g.clear(), token, 0, 0, 3.9, 1.9, 4);
   } else if (token.chordDegrees) {
     drawChordShape(g, token.shape, token.chordDegrees.map((n) => noteColor(n, scaleLength)));
   } else {

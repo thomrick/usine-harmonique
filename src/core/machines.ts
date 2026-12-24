@@ -1,7 +1,7 @@
 import { opposite, rotateClockwise, rotateCounterClockwise, type Direction } from "./grid";
 import { isChord } from "./notes";
 import type { PrinterMachine } from "./printer";
-import { isSheet, type BarToken, type ItemToken, type MusicNoteToken, type Octave, type Resource } from "./types";
+import { isSheet, type ItemToken, type MusicNoteToken, type Octave, type Resource, type SheetToken } from "./types";
 
 /** Machines porteuses : elles transportent ou transforment une particule. */
 export type CarrierKind = "belt" | "transposer" | "splitter" | "merger" | "looper" | "assembler";
@@ -94,15 +94,15 @@ export interface LooperMachine {
 }
 
 /**
- * Assembleur : deux entrées de Mesures, sur ses côtés gauche et droit, et une sortie de Portées vers l'avant.
- * Une Mesure attend sa partenaire dans `waiting` ; la Portée créée occupe la case (world.items).
+ * Assembleur : deux entrées de Mesures ou de Portées, sur ses côtés gauche et droit, et une sortie de Portées vers l'avant.
+ * La première arrivée attend sa partenaire dans `waiting` ; la Portée créée occupe la case (world.items).
  */
 export interface AssemblerMachine {
   readonly kind: "assembler";
   readonly x: number;
   readonly y: number;
   dir: Direction;
-  readonly waiting: Record<SplitSide, BarToken | null>;
+  readonly waiting: Record<SplitSide, SheetToken | null>;
 }
 
 /**

@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { BAR_SLOTS, findLevel, LEVELS, SLOT_TICKS, THEME } from "../../../src/core";
 
 describe("Liste des niveaux", () => {
-  it("compte quatre niveaux aux ids uniques, retrouvables par leur id", () => {
-    expect(LEVELS.map((l) => l.id)).toEqual(["notes-charleston", "mesures-charleston", "croches-charleston", "portee-charleston-caisse"]);
+  it("compte cinq niveaux aux ids uniques, retrouvables par leur id", () => {
+    expect(LEVELS.map((l) => l.id)).toEqual(["notes-charleston", "mesures-charleston", "croches-charleston", "portee-charleston-caisse", "portee-batterie"]);
     expect(findLevel("mesures-charleston")).toBe(LEVELS[1]);
     expect(findLevel("inconnu")).toBeUndefined();
   });
@@ -29,5 +29,14 @@ describe("Liste des niveaux", () => {
     const hat = THEME.tracks.find((t) => t.voice === "hat")?.notes.filter((n) => n.step >= bar && n.step < bar + 16) ?? [];
     const steps = quota?.kind === "bar" ? quota.slots.flatMap((shape, i) => (shape === "triangle" ? [i * SLOT_TICKS] : [])) : [];
     expect(steps).toEqual(hat.map((n) => n.step - bar));
+  });
+
+  it("le Niveau 5 demande la batterie complète du thème", () => {
+    const quota = LEVELS[4]?.quotas[0];
+    const bar = 4 * 16;
+    const steps = (voice: string): number[] =>
+      (THEME.tracks.find((t) => t.voice === voice)?.notes ?? []).filter((n) => n.step >= bar && n.step < bar + 16).map((n) => n.step - bar);
+    const asked = quota?.kind === "stave" ? quota.bars.map((slots) => slots.flatMap((shape, i) => (shape ? [i * SLOT_TICKS] : []))) : [];
+    expect(asked).toEqual([steps("hat"), steps("snare"), steps("kick")]);
   });
 });

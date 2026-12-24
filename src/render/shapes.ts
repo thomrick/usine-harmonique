@@ -74,11 +74,11 @@ export function drawBar(g: Graphics, slots: readonly (MusicNoteToken | null)[], 
   }
 }
 
-/** Mesure ou Portée : ses Mesures l'une sur l'autre, tenues par une attache de chaque côté. `height` : hauteur d'une Mesure seule. */
-export function drawSheet(g: Graphics, sheet: SheetToken, cx: number, cy: number, width: number, height: number): void {
+/** Mesure ou Portée : ses Mesures l'une sur l'autre, tenues par une attache de chaque côté. `height` : hauteur d'une Mesure seule ; `max` : d'une Portée. */
+export function drawSheet(g: Graphics, sheet: SheetToken, cx: number, cy: number, width: number, height: number, max: number): void {
   const bars = sheetBars(sheet);
   if (bars.length === 1) return bars.forEach((bar) => drawBar(g, bar.slots, cx, cy, width, height, 1, bar.printed));
-  const total = height * 1.9;
+  const total = Math.min(max, height * 0.95 * bars.length);
   const row = total / bars.length;
   bars.forEach((bar, i) => drawBar(g, bar.slots, cx, cy - total / 2 + row * (i + 0.5), width, row * 0.68, 1, bar.printed));
   const thick = width * 0.05;

@@ -43,9 +43,13 @@ export const levelTarget = (level: LevelDefinition): number => level.quotas.redu
 
 const HAT = "triangle";
 const SNARE = "diamond";
+const KICK = "hexagon";
 
 /** Charleston du thème : une croche dans chaque case. */
 const HAT_EIGHTHS = [HAT, HAT, HAT, HAT, HAT, HAT, HAT, HAT] as const;
+
+/** Caisse claire du thème : temps 2 et 4. */
+const SNARE_BACKBEAT = [null, null, SNARE, null, null, null, SNARE, null] as const;
 
 /** Progression du jeu. Noms et consignes : `src/i18n/`. */
 export const LEVELS: readonly LevelDefinition[] = [
@@ -67,8 +71,14 @@ export const LEVELS: readonly LevelDefinition[] = [
   },
   {
     id: "portee-charleston-caisse",
-    // Le charleston du niveau 3, et la caisse claire du thème : temps 2 et 4, cases 3 et 7.
-    quotas: [{ kind: "stave", bars: [HAT_EIGHTHS, [null, null, SNARE, null, null, null, SNARE, null]], count: 8 }],
+    // Le charleston du niveau 3, et la caisse claire du thème.
+    quotas: [{ kind: "stave", bars: [HAT_EIGHTHS, SNARE_BACKBEAT], count: 8 }],
+    tools: ["source", "belt", "printer", "assembler"],
+  },
+  {
+    id: "portee-batterie",
+    // La batterie complète du thème : la Portée du niveau 4, et la grosse caisse aux cases 1, 5 et 6.
+    quotas: [{ kind: "stave", bars: [HAT_EIGHTHS, SNARE_BACKBEAT, [KICK, null, null, null, KICK, KICK, null, null]], count: 8 }],
     tools: ["source", "belt", "printer", "assembler"],
   },
 ];

@@ -48,6 +48,10 @@ const levels: Readonly<Record<string, LevelText>> = {
     name: "La Portée",
     hint: "Une Portée réunit deux Mesures jouées en même temps. Imprime une Mesure de caisse claire (losanges, aux emplacements 3 et 7) dans un second Imprimeur, puis fais-la entrer avec ta Mesure de charleston par les deux côtés opposés d'un Assembleur : la Portée sort par l'avant. Livrée seule, une Mesure remet le compte à zéro.",
   },
+  "portee-batterie": {
+    name: "La Batterie",
+    hint: "Ajoute la grosse caisse (hexagones, aux emplacements 1, 5 et 6). Un Assembleur accepte aussi les Portées : réunis ta Portée du niveau 4 et ta Mesure de grosse caisse dans un second Assembleur, ou assemble les trois Mesures dans l'ordre de ton choix.",
+  },
 };
 
 const errors: Readonly<Record<FailReason, (params: FailParams) => string>> = {
